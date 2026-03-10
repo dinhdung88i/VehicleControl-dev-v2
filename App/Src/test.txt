@@ -1,0 +1,150 @@
+
+void RemoteControlTask(void *argument)
+{
+    static uint8_t prev_control_mode = STANDBY_MODE;
+    static uint8_t prev_motion_mode  = ACKERMAN_MODE;
+    static uint32_t last_can_rx_time = 0;
+    
+    // Biến lưu trạng thái trước đó của các kênh để bắt sự thay đổi (bắt cạnh)
+    static uint16_t last_ch5_val = 1000; 
+    static uint16_t last_ch6_val = 1000; 
+
+    for(;;)
+    {
+        // 1. CHỜ TÍN HIỆU TỪ TAY CẦM (Chỉ chờ 20ms thay vì WaitForever)
+        osStatus_t status = osSemaphoreAcquire(remoteControlSemaphoreHandle, 20);
+        
+        if(status == osOK)
+        {
+            memcpy(rc_cmd.channels, ibus_state.data.channels, sizeof(ibus_state.data.channels));
+
+            // --- TAY CẦM CƯỚP QUYỀN CHẾ ĐỘ ĐIỀU KHIỂN (KÊNH 5) ---
+            if (abs(rc_cmd.channels[5] - last_ch5_val) > 200) 
+            {
+                last_ch5_val = rc_cmd.channels[5]; 
+                
+                // Sử dụng khoảng giá trị để chống nhiễu iBus
+                if (rc_cmd.channels[5] < 1200)       system_control_mode = STANDBY_MODE;
+                else if (rc_cmd.channels[5] < 1800)  system_control_mode = REMOTE_CONTROL_MODE;
+                else                                 system_control_mode = CAN_CONTROL_MODE;
+            }
+
+            // --- TAY CẦM CƯỚP QUYỀN CHẾ ĐỘ DI CHUYỂN (KÊNH 6) ---
+            if (abs(rc_cmd.channels[6] - last_ch6_val) > 200) 
+            {
+                last_ch6_val = rc_cmd.channels[6]; 
+                
+                if (rc_cmd.channels[6] < 1200)       system_motion_mode = ACKERMAN_MODE;
+                else if (rc_cmd.channels[6] < 1800)  system_motion_mode = OBLIQUE_MODE;
+                else                                 system_motion_mode = SPIN_MODE;
+            }
+        }
+        else
+        {
+            // --- MẤT SÓNG TAY CẦM (Timeout 20ms) ---
+            // Tính năng an toàn: Nếu đang chạy bằng tay cầm mà mất sóng, xe tự đưa về Standby
+            if (system_control_mode == REMOTE_CONTROL_MODE) {
+                system_control_mode = STANDBY_MODE;
+            }
+        }
+        // 2. CẬP NHẬT TRẠNG THÁI (Đoạn này luôn chạy dù có tay cầm hay không)
+        uint8_t current_control_mode = system_control_mode;
+        uint8_t current_motion_mode  = system_motion_mode;
+
+        // Reset dữ liệu nếu phát hiện có sự chuyển đổi chế độ (Mode hoặc Motion)
+        if (current_control_mode != prev_control_mode || current_motion_mode != prev_motion_mode)
+        {
+            rc_cmd.linear_velocity  = 0.0f;
+            rc_cmd.steering_angle   = 0.0f;
+            rc_cmd.angular_velocity = 0.0f;
+            
+            // Xóa hàng đợi CAN để lệnh cũ không bị trôi
+            if (canCmdQueueHandle != NULL) {
+                osMessageQueueReset(canCmdQueueHandle);
+            }
+            
+            prev_control_mode   = current_control_mode;
+            prev_motion_mode    = current_motion_mode;
+            rc_cmd.control_mode = current_control_mode;
+            rc_cmd.motion_mode  = current_motion_mode;
+            
+            osMessageQueuePut(remoteCmdQueueHandle, &rc_cmd, 0, 100);
+            continue; 
+        }
+        
+        rc_cmd.control_mode = current_control_mode;
+        rc_cmd.motion_mode  = current_motion_mode;
+
+        // 3. TÍNH TOÁN VẬN TỐC TÙY THEO CHẾ ĐỘ ĐIỀU KHIỂN
+        if (rc_cmd.control_mode == REMOTE_CONTROL_MODE && status == osOK)
+        {
+            // --- ĐIỀU KHIỂN BẰNG TAY CẦM ---
+            if (rc_cmd.motion_mode == ACKERMAN_MODE || rc_cmd.motion_mode == OBLIQUE_MODE)
+            {
+                if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE) {
+                    rc_cmd.linear_velocity = 0.0f;
+                } else {
+                    if(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE > 0)
+                        rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE - DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_SPEED;
+                    else
+                        rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE + DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_SPEED;
+                }
+                
+                if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE) {
+                    rc_cmd.steering_angle = 0.0f;
+                } else {
+                    if(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE > 0)
+                        rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE - DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_STEERING_ANGLE_ACKERMAN;
+                    else
+                        rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE + DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_STEERING_ANGLE_ACKERMAN;
+                }
+                rc_cmd.angular_velocity = 0.0f;
+            }
+            else if (rc_cmd.motion_mode == SPIN_MODE)
+            {
+                if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE) {
+                    rc_cmd.angular_velocity = 0.0f;
+                } else {
+                    if(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE > 0)
+                        rc_cmd.angular_velocity = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE - DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_ANGULAR_VELOCITY;
+                    else
+                        rc_cmd.angular_velocity = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE + DEAD_ZONE) / (MAX_RANGE - DEAD_ZONE) * MAX_ANGULAR_VELOCITY;
+                }
+                rc_cmd.linear_velocity = 0.0f;
+                rc_cmd.steering_angle  = 0.0f;
+            }
+        }
+        else if (rc_cmd.control_mode == CAN_CONTROL_MODE)
+        {
+            // --- ĐIỀU KHIỂN QUA MẠNG CAN ---
+            CAN_Cmd_t can_data;
+            while (osMessageQueueGet(canCmdQueueHandle, &can_data, NULL, 0) == osOK)
+            {
+                // motion_mode đã được set thông qua lệnh 0x141 từ biến system_motion_mode ở trên
+                rc_cmd.linear_velocity  = can_data.linear_velocity;
+                rc_cmd.steering_angle   = can_data.steering_angle;
+                rc_cmd.angular_velocity = can_data.angular_velocity;
+                
+                last_can_rx_time = osKernelGetTickCount();
+            }
+            
+            // Timeout an toàn: Quá 500ms không có lệnh CAN thì tự phanh xe lại
+            if(osKernelGetTickCount() - last_can_rx_time > 500)
+            {
+                rc_cmd.linear_velocity  = 0.0f;
+                rc_cmd.steering_angle   = 0.0f;
+                rc_cmd.angular_velocity = 0.0f;
+            }
+        }
+        else 
+        {
+            // --- CHẾ ĐỘ STANDBY (HOẶC LỖI) ---
+            rc_cmd.linear_velocity  = 0.0f;
+            rc_cmd.steering_angle   = 0.0f;
+            rc_cmd.angular_velocity = 0.0f;
+        }
+        
+        // Xuất lệnh xuống bộ điều khiển động cơ
+        osMessageQueuePut(remoteCmdQueueHandle, &rc_cmd, 0, 100);
+    } 
+}

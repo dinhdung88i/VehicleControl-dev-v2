@@ -1,0 +1,806 @@
+ARM GAS  /tmp/ccj0Hueb.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stepMotor.c"
+  16              		.text
+  17              		.section	.text.pwm_set_frequency,"ax",%progbits
+  18              		.align	1
+  19              		.global	pwm_set_frequency
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	pwm_set_frequency:
+  25              		@ args = 0, pretend = 0, frame = 0
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27              		@ link register save eliminated.
+  28 0000 0268     		ldr	r2, [r0]
+  29 0002 936A     		ldr	r3, [r2, #40]
+  30 0004 03F1010C 		add	ip, r3, #1
+  31 0008 114B     		ldr	r3, .L3
+  32 000a B3FBFCF3 		udiv	r3, r3, ip
+  33 000e B3FBF1F3 		udiv	r3, r3, r1
+  34 0012 013B     		subs	r3, r3, #1
+  35 0014 D2F820C0 		ldr	ip, [r2, #32]
+  36 0018 41F21111 		movw	r1, #4369
+  37 001c 1CEA010F 		tst	ip, r1
+  38 0020 0AD1     		bne	.L2
+  39 0022 D2F820C0 		ldr	ip, [r2, #32]
+  40 0026 40F24441 		movw	r1, #1092
+  41 002a 1CEA010F 		tst	ip, r1
+  42 002e 03D1     		bne	.L2
+  43 0030 1168     		ldr	r1, [r2]
+  44 0032 21F00101 		bic	r1, r1, #1
+  45 0036 1160     		str	r1, [r2]
+  46              	.L2:
+  47 0038 0268     		ldr	r2, [r0]
+  48 003a D362     		str	r3, [r2, #44]
+  49 003c 0368     		ldr	r3, [r0]
+  50 003e 0122     		movs	r2, #1
+  51 0040 5A61     		str	r2, [r3, #20]
+  52 0042 0268     		ldr	r2, [r0]
+  53 0044 1368     		ldr	r3, [r2]
+  54 0046 43F00103 		orr	r3, r3, #1
+  55 004a 1360     		str	r3, [r2]
+  56 004c 7047     		bx	lr
+  57              	.L4:
+  58 004e 00BF     		.align	2
+ARM GAS  /tmp/ccj0Hueb.s 			page 2
+
+
+  59              	.L3:
+  60 0050 007A030A 		.word	168000000
+  62              		.section	.text.setRPM,"ax",%progbits
+  63              		.align	1
+  64              		.global	setRPM
+  65              		.syntax unified
+  66              		.thumb
+  67              		.thumb_func
+  69              	setRPM:
+  70              		@ args = 0, pretend = 0, frame = 0
+  71              		@ frame_needed = 0, uses_anonymous_args = 0
+  72 0000 08B5     		push	{r3, lr}
+  73 0002 4FF4C873 		mov	r3, #400
+  74 0006 03FB01F1 		mul	r1, r3, r1
+  75 000a 044B     		ldr	r3, .L7
+  76 000c A3FB0131 		umull	r3, r1, r3, r1
+  77 0010 4909     		lsrs	r1, r1, #5
+  78 0012 4900     		lsls	r1, r1, #1
+  79 0014 FFF7FEFF 		bl	pwm_set_frequency
+  80 0018 08BD     		pop	{r3, pc}
+  81              	.L8:
+  82 001a 00BF     		.align	2
+  83              	.L7:
+  84 001c 89888888 		.word	-2004318071
+  86              		.section	.text.stepMotorInit,"ax",%progbits
+  87              		.align	1
+  88              		.global	stepMotorInit
+  89              		.syntax unified
+  90              		.thumb
+  91              		.thumb_func
+  93              	stepMotorInit:
+  94              		@ args = 0, pretend = 0, frame = 0
+  95              		@ frame_needed = 0, uses_anonymous_args = 0
+  96 0000 10B5     		push	{r4, lr}
+  97 0002 0446     		mov	r4, r0
+  98 0004 FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+  99 0008 034B     		ldr	r3, .L11
+ 100 000a 1C60     		str	r4, [r3]
+ 101 000c 4FF49671 		mov	r1, #300
+ 102 0010 2046     		mov	r0, r4
+ 103 0012 FFF7FEFF 		bl	setRPM
+ 104 0016 10BD     		pop	{r4, pc}
+ 105              	.L12:
+ 106              		.align	2
+ 107              	.L11:
+ 108 0018 00000000 		.word	step_motor_timer
+ 110              		.section	.text.posCallback,"ax",%progbits
+ 111              		.align	1
+ 112              		.global	posCallback
+ 113              		.syntax unified
+ 114              		.thumb
+ 115              		.thumb_func
+ 117              	posCallback:
+ 118              		@ args = 0, pretend = 0, frame = 0
+ 119              		@ frame_needed = 0, uses_anonymous_args = 0
+ 120 0000 08B5     		push	{r3, lr}
+ 121 0002 0268     		ldr	r2, [r0]
+ARM GAS  /tmp/ccj0Hueb.s 			page 3
+
+
+ 122 0004 794B     		ldr	r3, .L31
+ 123 0006 9A42     		cmp	r2, r3
+ 124 0008 00D0     		beq	.L23
+ 125              	.L13:
+ 126 000a 08BD     		pop	{r3, pc}
+ 127              	.L23:
+ 128 000c 784B     		ldr	r3, .L31+4
+ 129 000e 93F90D30 		ldrsb	r3, [r3, #13]
+ 130 0012 002B     		cmp	r3, #0
+ 131 0014 3DD1     		bne	.L24
+ 132              	.L15:
+ 133 0016 774B     		ldr	r3, .L31+8
+ 134 0018 93F90D30 		ldrsb	r3, [r3, #13]
+ 135 001c 002B     		cmp	r3, #0
+ 136 001e 6DD1     		bne	.L25
+ 137              	.L17:
+ 138 0020 754B     		ldr	r3, .L31+12
+ 139 0022 93F90D30 		ldrsb	r3, [r3, #13]
+ 140 0026 002B     		cmp	r3, #0
+ 141 0028 40F09F80 		bne	.L26
+ 142              	.L19:
+ 143 002c 734B     		ldr	r3, .L31+16
+ 144 002e 93F90D30 		ldrsb	r3, [r3, #13]
+ 145 0032 002B     		cmp	r3, #0
+ 146 0034 E9D0     		beq	.L13
+ 147 0036 4FF40051 		mov	r1, #8192
+ 148 003a 7148     		ldr	r0, .L31+20
+ 149 003c FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 150 0040 6E4A     		ldr	r2, .L31+16
+ 151 0042 1368     		ldr	r3, [r2]
+ 152 0044 92F90C10 		ldrsb	r1, [r2, #12]
+ 153 0048 0B44     		add	r3, r3, r1
+ 154 004a 1360     		str	r3, [r2]
+ 155 004c 03EBD373 		add	r3, r3, r3, lsr #31
+ 156 0050 5B10     		asrs	r3, r3, #1
+ 157 0052 9360     		str	r3, [r2, #8]
+ 158 0054 5268     		ldr	r2, [r2, #4]
+ 159 0056 9342     		cmp	r3, r2
+ 160 0058 00F0BF80 		beq	.L27
+ 161              	.L21:
+ 162 005c 674B     		ldr	r3, .L31+16
+ 163 005e 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 164 0060 002B     		cmp	r3, #0
+ 165 0062 D2D0     		beq	.L13
+ 166 0064 4FF48071 		mov	r1, #256
+ 167 0068 6648     		ldr	r0, .L31+24
+ 168 006a FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 169 006e 0028     		cmp	r0, #0
+ 170 0070 CBD1     		bne	.L13
+ 171 0072 624B     		ldr	r3, .L31+16
+ 172 0074 0246     		mov	r2, r0
+ 173 0076 5873     		strb	r0, [r3, #13]
+ 174 0078 9873     		strb	r0, [r3, #14]
+ 175 007a 1860     		str	r0, [r3]
+ 176 007c 9860     		str	r0, [r3, #8]
+ 177 007e 5860     		str	r0, [r3, #4]
+ 178 0080 4FF40051 		mov	r1, #8192
+ARM GAS  /tmp/ccj0Hueb.s 			page 4
+
+
+ 179 0084 00F18040 		add	r0, r0, #1073741824
+ 180 0088 00F50430 		add	r0, r0, #135168
+ 181 008c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 182 0090 BBE7     		b	.L13
+ 183              	.L24:
+ 184 0092 4FF40071 		mov	r1, #512
+ 185 0096 5A48     		ldr	r0, .L31+20
+ 186 0098 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 187 009c 544A     		ldr	r2, .L31+4
+ 188 009e 1368     		ldr	r3, [r2]
+ 189 00a0 92F90C10 		ldrsb	r1, [r2, #12]
+ 190 00a4 0B44     		add	r3, r3, r1
+ 191 00a6 1360     		str	r3, [r2]
+ 192 00a8 03EBD373 		add	r3, r3, r3, lsr #31
+ 193 00ac 5B10     		asrs	r3, r3, #1
+ 194 00ae 9360     		str	r3, [r2, #8]
+ 195 00b0 5268     		ldr	r2, [r2, #4]
+ 196 00b2 9342     		cmp	r3, r2
+ 197 00b4 19D0     		beq	.L28
+ 198              	.L16:
+ 199 00b6 4E4B     		ldr	r3, .L31+4
+ 200 00b8 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 201 00ba 002B     		cmp	r3, #0
+ 202 00bc ABD0     		beq	.L15
+ 203 00be 2021     		movs	r1, #32
+ 204 00c0 5048     		ldr	r0, .L31+24
+ 205 00c2 FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 206 00c6 0028     		cmp	r0, #0
+ 207 00c8 A5D1     		bne	.L15
+ 208 00ca 494B     		ldr	r3, .L31+4
+ 209 00cc 0246     		mov	r2, r0
+ 210 00ce 5873     		strb	r0, [r3, #13]
+ 211 00d0 9873     		strb	r0, [r3, #14]
+ 212 00d2 1860     		str	r0, [r3]
+ 213 00d4 9860     		str	r0, [r3, #8]
+ 214 00d6 5860     		str	r0, [r3, #4]
+ 215 00d8 4FF40071 		mov	r1, #512
+ 216 00dc 00F18040 		add	r0, r0, #1073741824
+ 217 00e0 00F50430 		add	r0, r0, #135168
+ 218 00e4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 219 00e8 95E7     		b	.L15
+ 220              	.L28:
+ 221 00ea 0022     		movs	r2, #0
+ 222 00ec 404B     		ldr	r3, .L31+4
+ 223 00ee 5A73     		strb	r2, [r3, #13]
+ 224 00f0 4FF40071 		mov	r1, #512
+ 225 00f4 4248     		ldr	r0, .L31+20
+ 226 00f6 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 227 00fa DCE7     		b	.L16
+ 228              	.L25:
+ 229 00fc 4FF40061 		mov	r1, #2048
+ 230 0100 3F48     		ldr	r0, .L31+20
+ 231 0102 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 232 0106 3B4A     		ldr	r2, .L31+8
+ 233 0108 1368     		ldr	r3, [r2]
+ 234 010a 92F90C10 		ldrsb	r1, [r2, #12]
+ 235 010e 0B44     		add	r3, r3, r1
+ARM GAS  /tmp/ccj0Hueb.s 			page 5
+
+
+ 236 0110 1360     		str	r3, [r2]
+ 237 0112 03EBD373 		add	r3, r3, r3, lsr #31
+ 238 0116 5B10     		asrs	r3, r3, #1
+ 239 0118 9360     		str	r3, [r2, #8]
+ 240 011a 5268     		ldr	r2, [r2, #4]
+ 241 011c 9342     		cmp	r3, r2
+ 242 011e 1BD0     		beq	.L29
+ 243              	.L18:
+ 244 0120 344B     		ldr	r3, .L31+8
+ 245 0122 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 246 0124 002B     		cmp	r3, #0
+ 247 0126 3FF47BAF 		beq	.L17
+ 248 012a 4021     		movs	r1, #64
+ 249 012c 3548     		ldr	r0, .L31+24
+ 250 012e FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 251 0132 0028     		cmp	r0, #0
+ 252 0134 7FF474AF 		bne	.L17
+ 253 0138 2E4B     		ldr	r3, .L31+8
+ 254 013a 0246     		mov	r2, r0
+ 255 013c 5873     		strb	r0, [r3, #13]
+ 256 013e 9873     		strb	r0, [r3, #14]
+ 257 0140 1860     		str	r0, [r3]
+ 258 0142 9860     		str	r0, [r3, #8]
+ 259 0144 5860     		str	r0, [r3, #4]
+ 260 0146 4FF40061 		mov	r1, #2048
+ 261 014a 00F18040 		add	r0, r0, #1073741824
+ 262 014e 00F50430 		add	r0, r0, #135168
+ 263 0152 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 264 0156 63E7     		b	.L17
+ 265              	.L29:
+ 266 0158 0022     		movs	r2, #0
+ 267 015a 264B     		ldr	r3, .L31+8
+ 268 015c 5A73     		strb	r2, [r3, #13]
+ 269 015e 4FF40061 		mov	r1, #2048
+ 270 0162 2748     		ldr	r0, .L31+20
+ 271 0164 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 272 0168 DAE7     		b	.L18
+ 273              	.L26:
+ 274 016a 4FF48051 		mov	r1, #4096
+ 275 016e 2448     		ldr	r0, .L31+20
+ 276 0170 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 277 0174 204A     		ldr	r2, .L31+12
+ 278 0176 1368     		ldr	r3, [r2]
+ 279 0178 92F90C10 		ldrsb	r1, [r2, #12]
+ 280 017c 0B44     		add	r3, r3, r1
+ 281 017e 1360     		str	r3, [r2]
+ 282 0180 03EBD373 		add	r3, r3, r3, lsr #31
+ 283 0184 5B10     		asrs	r3, r3, #1
+ 284 0186 9360     		str	r3, [r2, #8]
+ 285 0188 5268     		ldr	r2, [r2, #4]
+ 286 018a 9342     		cmp	r3, r2
+ 287 018c 1CD0     		beq	.L30
+ 288              	.L20:
+ 289 018e 1A4B     		ldr	r3, .L31+12
+ 290 0190 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 291 0192 002B     		cmp	r3, #0
+ 292 0194 3FF44AAF 		beq	.L19
+ARM GAS  /tmp/ccj0Hueb.s 			page 6
+
+
+ 293 0198 8021     		movs	r1, #128
+ 294 019a 1A48     		ldr	r0, .L31+24
+ 295 019c FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 296 01a0 0028     		cmp	r0, #0
+ 297 01a2 7FF443AF 		bne	.L19
+ 298 01a6 144B     		ldr	r3, .L31+12
+ 299 01a8 0246     		mov	r2, r0
+ 300 01aa 5873     		strb	r0, [r3, #13]
+ 301 01ac 9873     		strb	r0, [r3, #14]
+ 302 01ae 1860     		str	r0, [r3]
+ 303 01b0 9860     		str	r0, [r3, #8]
+ 304 01b2 0F4B     		ldr	r3, .L31+4
+ 305 01b4 5860     		str	r0, [r3, #4]
+ 306 01b6 4FF48051 		mov	r1, #4096
+ 307 01ba 00F18040 		add	r0, r0, #1073741824
+ 308 01be 00F50430 		add	r0, r0, #135168
+ 309 01c2 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 310 01c6 31E7     		b	.L19
+ 311              	.L30:
+ 312 01c8 0022     		movs	r2, #0
+ 313 01ca 0B4B     		ldr	r3, .L31+12
+ 314 01cc 5A73     		strb	r2, [r3, #13]
+ 315 01ce 4FF48051 		mov	r1, #4096
+ 316 01d2 0B48     		ldr	r0, .L31+20
+ 317 01d4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 318 01d8 D9E7     		b	.L20
+ 319              	.L27:
+ 320 01da 0022     		movs	r2, #0
+ 321 01dc 074B     		ldr	r3, .L31+16
+ 322 01de 5A73     		strb	r2, [r3, #13]
+ 323 01e0 4FF40051 		mov	r1, #8192
+ 324 01e4 0648     		ldr	r0, .L31+20
+ 325 01e6 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 326 01ea 37E7     		b	.L21
+ 327              	.L32:
+ 328              		.align	2
+ 329              	.L31:
+ 330 01ec 00000140 		.word	1073807360
+ 331 01f0 00000000 		.word	step_motor1_pos
+ 332 01f4 00000000 		.word	step_motor2_pos
+ 333 01f8 00000000 		.word	step_motor3_pos
+ 334 01fc 00000000 		.word	step_motor4_pos
+ 335 0200 00100240 		.word	1073876992
+ 336 0204 00180240 		.word	1073879040
+ 338              		.section	.text.setMotorPos1,"ax",%progbits
+ 339              		.align	1
+ 340              		.global	setMotorPos1
+ 341              		.syntax unified
+ 342              		.thumb
+ 343              		.thumb_func
+ 345              	setMotorPos1:
+ 346              		@ args = 0, pretend = 0, frame = 0
+ 347              		@ frame_needed = 0, uses_anonymous_args = 0
+ 348 0000 08B5     		push	{r3, lr}
+ 349 0002 0E4B     		ldr	r3, .L39
+ 350 0004 5860     		str	r0, [r3, #4]
+ 351 0006 9B68     		ldr	r3, [r3, #8]
+ARM GAS  /tmp/ccj0Hueb.s 			page 7
+
+
+ 352 0008 C01A     		subs	r0, r0, r3
+ 353 000a 0028     		cmp	r0, #0
+ 354 000c 02DC     		bgt	.L37
+ 355 000e 0028     		cmp	r0, #0
+ 356 0010 09DB     		blt	.L38
+ 357              	.L33:
+ 358 0012 08BD     		pop	{r3, pc}
+ 359              	.L37:
+ 360 0014 094B     		ldr	r3, .L39
+ 361 0016 0121     		movs	r1, #1
+ 362 0018 1973     		strb	r1, [r3, #12]
+ 363 001a 5973     		strb	r1, [r3, #13]
+ 364 001c 0A46     		mov	r2, r1
+ 365 001e 0848     		ldr	r0, .L39+4
+ 366 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 367 0024 F5E7     		b	.L33
+ 368              	.L38:
+ 369 0026 054B     		ldr	r3, .L39
+ 370 0028 FF22     		movs	r2, #255
+ 371 002a 1A73     		strb	r2, [r3, #12]
+ 372 002c 0121     		movs	r1, #1
+ 373 002e 5973     		strb	r1, [r3, #13]
+ 374 0030 0022     		movs	r2, #0
+ 375 0032 0348     		ldr	r0, .L39+4
+ 376 0034 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 377 0038 EBE7     		b	.L33
+ 378              	.L40:
+ 379 003a 00BF     		.align	2
+ 380              	.L39:
+ 381 003c 00000000 		.word	step_motor1_pos
+ 382 0040 00100240 		.word	1073876992
+ 384              		.section	.text.setMotorPos2,"ax",%progbits
+ 385              		.align	1
+ 386              		.global	setMotorPos2
+ 387              		.syntax unified
+ 388              		.thumb
+ 389              		.thumb_func
+ 391              	setMotorPos2:
+ 392              		@ args = 0, pretend = 0, frame = 0
+ 393              		@ frame_needed = 0, uses_anonymous_args = 0
+ 394 0000 08B5     		push	{r3, lr}
+ 395 0002 0E4B     		ldr	r3, .L47
+ 396 0004 5860     		str	r0, [r3, #4]
+ 397 0006 9B68     		ldr	r3, [r3, #8]
+ 398 0008 C01A     		subs	r0, r0, r3
+ 399 000a 0028     		cmp	r0, #0
+ 400 000c 02DC     		bgt	.L45
+ 401 000e 0028     		cmp	r0, #0
+ 402 0010 09DB     		blt	.L46
+ 403              	.L41:
+ 404 0012 08BD     		pop	{r3, pc}
+ 405              	.L45:
+ 406 0014 094B     		ldr	r3, .L47
+ 407 0016 0122     		movs	r2, #1
+ 408 0018 1A73     		strb	r2, [r3, #12]
+ 409 001a 5A73     		strb	r2, [r3, #13]
+ 410 001c 0421     		movs	r1, #4
+ARM GAS  /tmp/ccj0Hueb.s 			page 8
+
+
+ 411 001e 0848     		ldr	r0, .L47+4
+ 412 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 413 0024 F5E7     		b	.L41
+ 414              	.L46:
+ 415 0026 054B     		ldr	r3, .L47
+ 416 0028 FF22     		movs	r2, #255
+ 417 002a 1A73     		strb	r2, [r3, #12]
+ 418 002c 0122     		movs	r2, #1
+ 419 002e 5A73     		strb	r2, [r3, #13]
+ 420 0030 0022     		movs	r2, #0
+ 421 0032 0421     		movs	r1, #4
+ 422 0034 0248     		ldr	r0, .L47+4
+ 423 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 424 003a EAE7     		b	.L41
+ 425              	.L48:
+ 426              		.align	2
+ 427              	.L47:
+ 428 003c 00000000 		.word	step_motor2_pos
+ 429 0040 00100240 		.word	1073876992
+ 431              		.section	.text.setMotorPos3,"ax",%progbits
+ 432              		.align	1
+ 433              		.global	setMotorPos3
+ 434              		.syntax unified
+ 435              		.thumb
+ 436              		.thumb_func
+ 438              	setMotorPos3:
+ 439              		@ args = 0, pretend = 0, frame = 0
+ 440              		@ frame_needed = 0, uses_anonymous_args = 0
+ 441 0000 08B5     		push	{r3, lr}
+ 442 0002 0E4B     		ldr	r3, .L55
+ 443 0004 5860     		str	r0, [r3, #4]
+ 444 0006 9B68     		ldr	r3, [r3, #8]
+ 445 0008 C01A     		subs	r0, r0, r3
+ 446 000a 0028     		cmp	r0, #0
+ 447 000c 02DC     		bgt	.L53
+ 448 000e 0028     		cmp	r0, #0
+ 449 0010 09DB     		blt	.L54
+ 450              	.L49:
+ 451 0012 08BD     		pop	{r3, pc}
+ 452              	.L53:
+ 453 0014 094B     		ldr	r3, .L55
+ 454 0016 0122     		movs	r2, #1
+ 455 0018 1A73     		strb	r2, [r3, #12]
+ 456 001a 5A73     		strb	r2, [r3, #13]
+ 457 001c 1021     		movs	r1, #16
+ 458 001e 0848     		ldr	r0, .L55+4
+ 459 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 460 0024 F5E7     		b	.L49
+ 461              	.L54:
+ 462 0026 054B     		ldr	r3, .L55
+ 463 0028 FF22     		movs	r2, #255
+ 464 002a 1A73     		strb	r2, [r3, #12]
+ 465 002c 0122     		movs	r2, #1
+ 466 002e 5A73     		strb	r2, [r3, #13]
+ 467 0030 0022     		movs	r2, #0
+ 468 0032 1021     		movs	r1, #16
+ 469 0034 0248     		ldr	r0, .L55+4
+ARM GAS  /tmp/ccj0Hueb.s 			page 9
+
+
+ 470 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 471 003a EAE7     		b	.L49
+ 472              	.L56:
+ 473              		.align	2
+ 474              	.L55:
+ 475 003c 00000000 		.word	step_motor3_pos
+ 476 0040 00100240 		.word	1073876992
+ 478              		.section	.text.setMotorPos4,"ax",%progbits
+ 479              		.align	1
+ 480              		.global	setMotorPos4
+ 481              		.syntax unified
+ 482              		.thumb
+ 483              		.thumb_func
+ 485              	setMotorPos4:
+ 486              		@ args = 0, pretend = 0, frame = 0
+ 487              		@ frame_needed = 0, uses_anonymous_args = 0
+ 488 0000 08B5     		push	{r3, lr}
+ 489 0002 0E4B     		ldr	r3, .L63
+ 490 0004 5860     		str	r0, [r3, #4]
+ 491 0006 9B68     		ldr	r3, [r3, #8]
+ 492 0008 C01A     		subs	r0, r0, r3
+ 493 000a 0028     		cmp	r0, #0
+ 494 000c 02DC     		bgt	.L61
+ 495 000e 0028     		cmp	r0, #0
+ 496 0010 09DB     		blt	.L62
+ 497              	.L57:
+ 498 0012 08BD     		pop	{r3, pc}
+ 499              	.L61:
+ 500 0014 094B     		ldr	r3, .L63
+ 501 0016 0122     		movs	r2, #1
+ 502 0018 1A73     		strb	r2, [r3, #12]
+ 503 001a 5A73     		strb	r2, [r3, #13]
+ 504 001c 4021     		movs	r1, #64
+ 505 001e 0848     		ldr	r0, .L63+4
+ 506 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 507 0024 F5E7     		b	.L57
+ 508              	.L62:
+ 509 0026 054B     		ldr	r3, .L63
+ 510 0028 FF22     		movs	r2, #255
+ 511 002a 1A73     		strb	r2, [r3, #12]
+ 512 002c 0122     		movs	r2, #1
+ 513 002e 5A73     		strb	r2, [r3, #13]
+ 514 0030 0022     		movs	r2, #0
+ 515 0032 4021     		movs	r1, #64
+ 516 0034 0248     		ldr	r0, .L63+4
+ 517 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 518 003a EAE7     		b	.L57
+ 519              	.L64:
+ 520              		.align	2
+ 521              	.L63:
+ 522 003c 00000000 		.word	step_motor4_pos
+ 523 0040 00100240 		.word	1073876992
+ 525              		.section	.text.setSteeringAngle,"ax",%progbits
+ 526              		.align	1
+ 527              		.global	setSteeringAngle
+ 528              		.syntax unified
+ 529              		.thumb
+ARM GAS  /tmp/ccj0Hueb.s 			page 10
+
+
+ 530              		.thumb_func
+ 532              	setSteeringAngle:
+ 533              		@ args = 0, pretend = 0, frame = 0
+ 534              		@ frame_needed = 0, uses_anonymous_args = 0
+ 535 0000 10B5     		push	{r4, lr}
+ 536 0002 0446     		mov	r4, r0
+ 537 0004 DFED187A 		vldr.32	s15, .L73+16
+ 538 0008 60EE277A 		vmul.f32	s15, s0, s15
+ 539 000c 17EE900A 		vmov	r0, s15
+ 540 0010 FFF7FEFF 		bl	__aeabi_f2d
+ 541 0014 10A3     		adr	r3, .L73
+ 542 0016 D3E90023 		ldrd	r2, [r3]
+ 543 001a FFF7FEFF 		bl	__aeabi_dmul
+ 544 001e 10A3     		adr	r3, .L73+8
+ 545 0020 D3E90023 		ldrd	r2, [r3]
+ 546 0024 FFF7FEFF 		bl	__aeabi_ddiv
+ 547 0028 FFF7FEFF 		bl	__aeabi_d2iz
+ 548 002c 032C     		cmp	r4, #3
+ 549 002e 0FD0     		beq	.L66
+ 550 0030 06DC     		bgt	.L67
+ 551 0032 012C     		cmp	r4, #1
+ 552 0034 09D0     		beq	.L68
+ 553 0036 022C     		cmp	r4, #2
+ 554 0038 09D1     		bne	.L65
+ 555 003a FFF7FEFF 		bl	setMotorPos2
+ 556 003e 06E0     		b	.L65
+ 557              	.L67:
+ 558 0040 042C     		cmp	r4, #4
+ 559 0042 04D1     		bne	.L65
+ 560 0044 FFF7FEFF 		bl	setMotorPos4
+ 561 0048 01E0     		b	.L65
+ 562              	.L68:
+ 563 004a FFF7FEFF 		bl	setMotorPos1
+ 564              	.L65:
+ 565 004e 10BD     		pop	{r4, pc}
+ 566              	.L66:
+ 567 0050 FFF7FEFF 		bl	setMotorPos3
+ 568 0054 FBE7     		b	.L65
+ 569              	.L74:
+ 570 0056 00BF     		.align	3
+ 571              	.L73:
+ 572 0058 4B4B4B4B 		.word	1263225675
+ 573 005c 4B4B5740 		.word	1079462731
+ 574 0060 00000020 		.word	536870912
+ 575 0064 FF210940 		.word	1074340351
+ 576 0068 0000C843 		.word	1137180672
+ 578              		.section	.text.returnOrigin1,"ax",%progbits
+ 579              		.align	1
+ 580              		.global	returnOrigin1
+ 581              		.syntax unified
+ 582              		.thumb
+ 583              		.thumb_func
+ 585              	returnOrigin1:
+ 586              		@ args = 0, pretend = 0, frame = 0
+ 587              		@ frame_needed = 0, uses_anonymous_args = 0
+ 588 0000 08B5     		push	{r3, lr}
+ 589 0002 044B     		ldr	r3, .L77
+ARM GAS  /tmp/ccj0Hueb.s 			page 11
+
+
+ 590 0004 0122     		movs	r2, #1
+ 591 0006 9A73     		strb	r2, [r3, #14]
+ 592 0008 4FF00040 		mov	r0, #-2147483648
+ 593 000c FFF7FEFF 		bl	setMotorPos1
+ 594 0010 08BD     		pop	{r3, pc}
+ 595              	.L78:
+ 596 0012 00BF     		.align	2
+ 597              	.L77:
+ 598 0014 00000000 		.word	step_motor1_pos
+ 600              		.section	.text.returnOrigin2,"ax",%progbits
+ 601              		.align	1
+ 602              		.global	returnOrigin2
+ 603              		.syntax unified
+ 604              		.thumb
+ 605              		.thumb_func
+ 607              	returnOrigin2:
+ 608              		@ args = 0, pretend = 0, frame = 0
+ 609              		@ frame_needed = 0, uses_anonymous_args = 0
+ 610 0000 08B5     		push	{r3, lr}
+ 611 0002 044B     		ldr	r3, .L81
+ 612 0004 0122     		movs	r2, #1
+ 613 0006 9A73     		strb	r2, [r3, #14]
+ 614 0008 4FF00040 		mov	r0, #-2147483648
+ 615 000c FFF7FEFF 		bl	setMotorPos2
+ 616 0010 08BD     		pop	{r3, pc}
+ 617              	.L82:
+ 618 0012 00BF     		.align	2
+ 619              	.L81:
+ 620 0014 00000000 		.word	step_motor2_pos
+ 622              		.section	.text.returnOrigin3,"ax",%progbits
+ 623              		.align	1
+ 624              		.global	returnOrigin3
+ 625              		.syntax unified
+ 626              		.thumb
+ 627              		.thumb_func
+ 629              	returnOrigin3:
+ 630              		@ args = 0, pretend = 0, frame = 0
+ 631              		@ frame_needed = 0, uses_anonymous_args = 0
+ 632 0000 08B5     		push	{r3, lr}
+ 633 0002 044B     		ldr	r3, .L85
+ 634 0004 0122     		movs	r2, #1
+ 635 0006 9A73     		strb	r2, [r3, #14]
+ 636 0008 4FF00040 		mov	r0, #-2147483648
+ 637 000c FFF7FEFF 		bl	setMotorPos3
+ 638 0010 08BD     		pop	{r3, pc}
+ 639              	.L86:
+ 640 0012 00BF     		.align	2
+ 641              	.L85:
+ 642 0014 00000000 		.word	step_motor3_pos
+ 644              		.section	.text.returnOrigin4,"ax",%progbits
+ 645              		.align	1
+ 646              		.global	returnOrigin4
+ 647              		.syntax unified
+ 648              		.thumb
+ 649              		.thumb_func
+ 651              	returnOrigin4:
+ 652              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  /tmp/ccj0Hueb.s 			page 12
+
+
+ 653              		@ frame_needed = 0, uses_anonymous_args = 0
+ 654 0000 08B5     		push	{r3, lr}
+ 655 0002 044B     		ldr	r3, .L89
+ 656 0004 0122     		movs	r2, #1
+ 657 0006 9A73     		strb	r2, [r3, #14]
+ 658 0008 4FF00040 		mov	r0, #-2147483648
+ 659 000c FFF7FEFF 		bl	setMotorPos4
+ 660 0010 08BD     		pop	{r3, pc}
+ 661              	.L90:
+ 662 0012 00BF     		.align	2
+ 663              	.L89:
+ 664 0014 00000000 		.word	step_motor4_pos
+ 666              		.global	step_motor4_pos
+ 667              		.section	.data.step_motor4_pos,"aw"
+ 668              		.align	2
+ 671              	step_motor4_pos:
+ 672 0000 00000000 		.word	0
+ 673 0004 00000000 		.word	0
+ 674 0008 00000000 		.word	0
+ 675 000c 01       		.byte	1
+ 676 000d 00       		.byte	0
+ 677 000e 00       		.byte	0
+ 678 000f 00       		.space	1
+ 679              		.global	step_motor3_pos
+ 680              		.section	.data.step_motor3_pos,"aw"
+ 681              		.align	2
+ 684              	step_motor3_pos:
+ 685 0000 00000000 		.word	0
+ 686 0004 00000000 		.word	0
+ 687 0008 00000000 		.word	0
+ 688 000c 01       		.byte	1
+ 689 000d 00       		.byte	0
+ 690 000e 00       		.byte	0
+ 691 000f 00       		.space	1
+ 692              		.global	step_motor2_pos
+ 693              		.section	.data.step_motor2_pos,"aw"
+ 694              		.align	2
+ 697              	step_motor2_pos:
+ 698 0000 00000000 		.word	0
+ 699 0004 00000000 		.word	0
+ 700 0008 00000000 		.word	0
+ 701 000c 01       		.byte	1
+ 702 000d 00       		.byte	0
+ 703 000e 00       		.byte	0
+ 704 000f 00       		.space	1
+ 705              		.global	step_motor1_pos
+ 706              		.section	.data.step_motor1_pos,"aw"
+ 707              		.align	2
+ 710              	step_motor1_pos:
+ 711 0000 00000000 		.word	0
+ 712 0004 00000000 		.word	0
+ 713 0008 00000000 		.word	0
+ 714 000c 01       		.byte	1
+ 715 000d 00       		.byte	0
+ 716 000e 00       		.byte	0
+ 717 000f 00       		.space	1
+ 718              		.global	steering_pos
+ARM GAS  /tmp/ccj0Hueb.s 			page 13
+
+
+ 719              		.section	.bss.steering_pos,"aw",%nobits
+ 720              		.align	2
+ 723              	steering_pos:
+ 724 0000 00000000 		.space	4
+ 725              		.global	step_motor_timer
+ 726              		.section	.bss.step_motor_timer,"aw",%nobits
+ 727              		.align	2
+ 730              	step_motor_timer:
+ 731 0000 00000000 		.space	4
+ 732              		.global	__aeabi_d2iz
+ 733              		.global	__aeabi_ddiv
+ 734              		.global	__aeabi_dmul
+ 735              		.global	__aeabi_f2d
+ 736              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccj0Hueb.s 			page 14
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stepMotor.c
+     /tmp/ccj0Hueb.s:18     .text.pwm_set_frequency:00000000 $t
+     /tmp/ccj0Hueb.s:24     .text.pwm_set_frequency:00000000 pwm_set_frequency
+     /tmp/ccj0Hueb.s:60     .text.pwm_set_frequency:00000050 $d
+     /tmp/ccj0Hueb.s:63     .text.setRPM:00000000 $t
+     /tmp/ccj0Hueb.s:69     .text.setRPM:00000000 setRPM
+     /tmp/ccj0Hueb.s:84     .text.setRPM:0000001c $d
+     /tmp/ccj0Hueb.s:87     .text.stepMotorInit:00000000 $t
+     /tmp/ccj0Hueb.s:93     .text.stepMotorInit:00000000 stepMotorInit
+     /tmp/ccj0Hueb.s:108    .text.stepMotorInit:00000018 $d
+     /tmp/ccj0Hueb.s:730    .bss.step_motor_timer:00000000 step_motor_timer
+     /tmp/ccj0Hueb.s:111    .text.posCallback:00000000 $t
+     /tmp/ccj0Hueb.s:117    .text.posCallback:00000000 posCallback
+     /tmp/ccj0Hueb.s:330    .text.posCallback:000001ec $d
+     /tmp/ccj0Hueb.s:710    .data.step_motor1_pos:00000000 step_motor1_pos
+     /tmp/ccj0Hueb.s:697    .data.step_motor2_pos:00000000 step_motor2_pos
+     /tmp/ccj0Hueb.s:684    .data.step_motor3_pos:00000000 step_motor3_pos
+     /tmp/ccj0Hueb.s:671    .data.step_motor4_pos:00000000 step_motor4_pos
+     /tmp/ccj0Hueb.s:339    .text.setMotorPos1:00000000 $t
+     /tmp/ccj0Hueb.s:345    .text.setMotorPos1:00000000 setMotorPos1
+     /tmp/ccj0Hueb.s:381    .text.setMotorPos1:0000003c $d
+     /tmp/ccj0Hueb.s:385    .text.setMotorPos2:00000000 $t
+     /tmp/ccj0Hueb.s:391    .text.setMotorPos2:00000000 setMotorPos2
+     /tmp/ccj0Hueb.s:428    .text.setMotorPos2:0000003c $d
+     /tmp/ccj0Hueb.s:432    .text.setMotorPos3:00000000 $t
+     /tmp/ccj0Hueb.s:438    .text.setMotorPos3:00000000 setMotorPos3
+     /tmp/ccj0Hueb.s:475    .text.setMotorPos3:0000003c $d
+     /tmp/ccj0Hueb.s:479    .text.setMotorPos4:00000000 $t
+     /tmp/ccj0Hueb.s:485    .text.setMotorPos4:00000000 setMotorPos4
+     /tmp/ccj0Hueb.s:522    .text.setMotorPos4:0000003c $d
+     /tmp/ccj0Hueb.s:526    .text.setSteeringAngle:00000000 $t
+     /tmp/ccj0Hueb.s:532    .text.setSteeringAngle:00000000 setSteeringAngle
+     /tmp/ccj0Hueb.s:572    .text.setSteeringAngle:00000058 $d
+     /tmp/ccj0Hueb.s:579    .text.returnOrigin1:00000000 $t
+     /tmp/ccj0Hueb.s:585    .text.returnOrigin1:00000000 returnOrigin1
+     /tmp/ccj0Hueb.s:598    .text.returnOrigin1:00000014 $d
+     /tmp/ccj0Hueb.s:601    .text.returnOrigin2:00000000 $t
+     /tmp/ccj0Hueb.s:607    .text.returnOrigin2:00000000 returnOrigin2
+     /tmp/ccj0Hueb.s:620    .text.returnOrigin2:00000014 $d
+     /tmp/ccj0Hueb.s:623    .text.returnOrigin3:00000000 $t
+     /tmp/ccj0Hueb.s:629    .text.returnOrigin3:00000000 returnOrigin3
+     /tmp/ccj0Hueb.s:642    .text.returnOrigin3:00000014 $d
+     /tmp/ccj0Hueb.s:645    .text.returnOrigin4:00000000 $t
+     /tmp/ccj0Hueb.s:651    .text.returnOrigin4:00000000 returnOrigin4
+     /tmp/ccj0Hueb.s:664    .text.returnOrigin4:00000014 $d
+     /tmp/ccj0Hueb.s:668    .data.step_motor4_pos:00000000 $d
+     /tmp/ccj0Hueb.s:681    .data.step_motor3_pos:00000000 $d
+     /tmp/ccj0Hueb.s:694    .data.step_motor2_pos:00000000 $d
+     /tmp/ccj0Hueb.s:707    .data.step_motor1_pos:00000000 $d
+     /tmp/ccj0Hueb.s:723    .bss.steering_pos:00000000 steering_pos
+     /tmp/ccj0Hueb.s:720    .bss.steering_pos:00000000 $d
+     /tmp/ccj0Hueb.s:727    .bss.step_motor_timer:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_TIM_Base_Start_IT
+HAL_GPIO_TogglePin
+ARM GAS  /tmp/ccj0Hueb.s 			page 15
+
+
+HAL_GPIO_ReadPin
+HAL_GPIO_WritePin
+__aeabi_f2d
+__aeabi_dmul
+__aeabi_ddiv
+__aeabi_d2iz

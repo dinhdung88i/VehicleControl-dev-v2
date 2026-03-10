@@ -1,0 +1,421 @@
+ARM GAS  /tmp/cc4OA4EN.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"iBus.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "BSP/iBus/iBus.c"
+  20              		.section	.text.iBus_FSM_Parse,"ax",%progbits
+  21              		.align	1
+  22              		.global	iBus_FSM_Parse
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	iBus_FSM_Parse:
+  28              	.LVL0:
+  29              	.LFB141:
+   1:BSP/iBus/iBus.c **** #include "iBus.h"
+   2:BSP/iBus/iBus.c **** 
+   3:BSP/iBus/iBus.c **** // Transiever Variables
+   4:BSP/iBus/iBus.c **** int8_t iBus_FSM_Parse(IBus_FSM_t *ibus, uint8_t byte) {
+  30              		.loc 1 4 55 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+   5:BSP/iBus/iBus.c ****     switch (ibus->state) {
+  35              		.loc 1 5 5 view .LVU1
+  36              		.loc 1 5 17 is_stmt 0 view .LVU2
+  37 0000 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+  38              		.loc 1 5 5 view .LVU3
+  39 0002 022B     		cmp	r3, #2
+  40 0004 45D0     		beq	.L2
+  41 0006 15D9     		bls	.L15
+  42 0008 032B     		cmp	r3, #3
+  43 000a 56D0     		beq	.L7
+  44 000c 042B     		cmp	r3, #4
+  45 000e 40F08980 		bne	.L6
+   6:BSP/iBus/iBus.c ****         case STATE_WAIT_HEADER_1:
+   7:BSP/iBus/iBus.c ****             if (byte == 0x20) {
+   8:BSP/iBus/iBus.c **** 				ibus->byte_idx = 0;
+   9:BSP/iBus/iBus.c **** 				ibus->check_sum = 0xFFFF;
+  10:BSP/iBus/iBus.c **** 				ibus->buffer[ibus->byte_idx++] = byte;
+  11:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+  12:BSP/iBus/iBus.c **** 				ibus->state = STATE_WAIT_HEADER_2;
+  13:BSP/iBus/iBus.c ****             }
+ARM GAS  /tmp/cc4OA4EN.s 			page 2
+
+
+  14:BSP/iBus/iBus.c ****             break;
+  15:BSP/iBus/iBus.c **** 
+  16:BSP/iBus/iBus.c ****         case STATE_WAIT_HEADER_2:
+  17:BSP/iBus/iBus.c ****             if (byte == 0x40) {
+  18:BSP/iBus/iBus.c ****                 ibus->buffer[ibus->byte_idx++] = byte;
+  19:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+  20:BSP/iBus/iBus.c **** 				ibus->state = STATE_RECEIVING;
+  21:BSP/iBus/iBus.c ****             } else {
+  22:BSP/iBus/iBus.c ****                 ibus->state = STATE_WAIT_HEADER_1; // Sai header, quay lại từ đầu
+  23:BSP/iBus/iBus.c ****             }
+  24:BSP/iBus/iBus.c ****             break;
+  25:BSP/iBus/iBus.c **** 
+  26:BSP/iBus/iBus.c ****         case STATE_RECEIVING:
+  27:BSP/iBus/iBus.c ****             ibus->buffer[ibus->byte_idx++] = byte;
+  28:BSP/iBus/iBus.c ****             ibus->check_sum -= byte;
+  29:BSP/iBus/iBus.c ****             if (ibus->byte_idx >= 30) { // Đã nhận xong 28 byte dữ liệu kênh
+  30:BSP/iBus/iBus.c ****                 ibus->state = STATE_CHECKSUM_1;
+  31:BSP/iBus/iBus.c ****             }
+  32:BSP/iBus/iBus.c ****             break;
+  33:BSP/iBus/iBus.c **** 
+  34:BSP/iBus/iBus.c ****         case STATE_CHECKSUM_1:
+  35:BSP/iBus/iBus.c **** 		    ibus->buffer[ibus->byte_idx++] = byte;
+  36:BSP/iBus/iBus.c **** 		    if(byte == (ibus->check_sum & 0xff)) ibus->state = STATE_CHECKSUM_2;
+  37:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+  38:BSP/iBus/iBus.c ****             break;
+  39:BSP/iBus/iBus.c **** 
+  40:BSP/iBus/iBus.c ****         case STATE_CHECKSUM_2:
+  41:BSP/iBus/iBus.c ****             ibus->buffer[ibus->byte_idx++] = byte;
+  46              		.loc 1 41 13 is_stmt 1 view .LVU4
+  47              		.loc 1 41 30 is_stmt 0 view .LVU5
+  48 0012 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+  49              		.loc 1 41 40 view .LVU6
+  50 0016 5A1C     		adds	r2, r3, #1
+  51 0018 80F84220 		strb	r2, [r0, #66]
+  52              		.loc 1 41 44 view .LVU7
+  53 001c 0344     		add	r3, r3, r0
+  54 001e 83F82210 		strb	r1, [r3, #34]
+  42:BSP/iBus/iBus.c **** 			if(byte == (ibus->check_sum >> 8))
+  55              		.loc 1 42 4 is_stmt 1 view .LVU8
+  56              		.loc 1 42 20 is_stmt 0 view .LVU9
+  57 0022 B0F84430 		ldrh	r3, [r0, #68]
+  58              		.loc 1 42 6 view .LVU10
+  59 0026 B1EB132F 		cmp	r1, r3, lsr #8
+  60 002a 5AD0     		beq	.L16
+  61              	.LVL1:
+  62              	.L12:
+  43:BSP/iBus/iBus.c **** 			{
+  44:BSP/iBus/iBus.c **** 				memcpy(&ibus->data,ibus->buffer,32);
+  45:BSP/iBus/iBus.c **** 			}
+  46:BSP/iBus/iBus.c ****             // Reset về trạng thái chờ gói tin tiếp theo
+  47:BSP/iBus/iBus.c ****             ibus->state = STATE_WAIT_HEADER_1;
+  63              		.loc 1 47 13 is_stmt 1 view .LVU11
+  64              		.loc 1 47 25 is_stmt 0 view .LVU12
+  65 002c 0023     		movs	r3, #0
+  66 002e 0370     		strb	r3, [r0]
+  48:BSP/iBus/iBus.c ****             return 1; // Gói tin hợp lệ đã được xử lý
+  67              		.loc 1 48 13 is_stmt 1 view .LVU13
+ARM GAS  /tmp/cc4OA4EN.s 			page 3
+
+
+  68              		.loc 1 48 20 is_stmt 0 view .LVU14
+  69 0030 0120     		movs	r0, #1
+  70              	.LVL2:
+  71              		.loc 1 48 20 view .LVU15
+  72 0032 7047     		bx	lr
+  73              	.LVL3:
+  74              	.L15:
+   5:BSP/iBus/iBus.c ****         case STATE_WAIT_HEADER_1:
+  75              		.loc 1 5 5 view .LVU16
+  76 0034 3BB1     		cbz	r3, .L4
+  77 0036 012B     		cmp	r3, #1
+  78 0038 74D1     		bne	.L6
+  17:BSP/iBus/iBus.c ****                 ibus->buffer[ibus->byte_idx++] = byte;
+  79              		.loc 1 17 13 is_stmt 1 view .LVU17
+  17:BSP/iBus/iBus.c ****                 ibus->buffer[ibus->byte_idx++] = byte;
+  80              		.loc 1 17 16 is_stmt 0 view .LVU18
+  81 003a 4029     		cmp	r1, #64
+  82 003c 18D0     		beq	.L17
+  22:BSP/iBus/iBus.c ****             }
+  83              		.loc 1 22 17 is_stmt 1 view .LVU19
+  22:BSP/iBus/iBus.c ****             }
+  84              		.loc 1 22 29 is_stmt 0 view .LVU20
+  85 003e 0023     		movs	r3, #0
+  86 0040 0370     		strb	r3, [r0]
+  49:BSP/iBus/iBus.c ****             break;
+  50:BSP/iBus/iBus.c ****         default:
+  51:BSP/iBus/iBus.c ****             ibus->state = STATE_WAIT_HEADER_1;
+  52:BSP/iBus/iBus.c ****             break;
+  53:BSP/iBus/iBus.c ****     }
+  54:BSP/iBus/iBus.c ****     return 0; // Gói tin chưa hoàn chỉnh hoặc không hợp lệ
+  87              		.loc 1 54 12 view .LVU21
+  88 0042 1846     		mov	r0, r3
+  89              	.LVL4:
+  90              		.loc 1 54 12 view .LVU22
+  91 0044 7047     		bx	lr
+  92              	.LVL5:
+  93              	.L4:
+   7:BSP/iBus/iBus.c **** 				ibus->byte_idx = 0;
+  94              		.loc 1 7 13 is_stmt 1 view .LVU23
+   7:BSP/iBus/iBus.c **** 				ibus->byte_idx = 0;
+  95              		.loc 1 7 16 is_stmt 0 view .LVU24
+  96 0046 2029     		cmp	r1, #32
+  97 0048 01D0     		beq	.L18
+  98              		.loc 1 54 12 view .LVU25
+  99 004a 0020     		movs	r0, #0
+ 100              	.LVL6:
+ 101              		.loc 1 54 12 view .LVU26
+ 102 004c 7047     		bx	lr
+ 103              	.LVL7:
+ 104              	.L18:
+   8:BSP/iBus/iBus.c **** 				ibus->check_sum = 0xFFFF;
+ 105              		.loc 1 8 5 is_stmt 1 view .LVU27
+   8:BSP/iBus/iBus.c **** 				ibus->check_sum = 0xFFFF;
+ 106              		.loc 1 8 20 is_stmt 0 view .LVU28
+ 107 004e 80F84230 		strb	r3, [r0, #66]
+   9:BSP/iBus/iBus.c **** 				ibus->buffer[ibus->byte_idx++] = byte;
+ 108              		.loc 1 9 5 is_stmt 1 view .LVU29
+ARM GAS  /tmp/cc4OA4EN.s 			page 4
+
+
+   9:BSP/iBus/iBus.c **** 				ibus->buffer[ibus->byte_idx++] = byte;
+ 109              		.loc 1 9 21 is_stmt 0 view .LVU30
+ 110 0052 4FF6FF72 		movw	r2, #65535
+ 111 0056 A0F84420 		strh	r2, [r0, #68]	@ movhi
+  10:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 112              		.loc 1 10 5 is_stmt 1 view .LVU31
+  10:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 113              		.loc 1 10 32 is_stmt 0 view .LVU32
+ 114 005a 0122     		movs	r2, #1
+ 115 005c 80F84220 		strb	r2, [r0, #66]
+  10:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 116              		.loc 1 10 36 view .LVU33
+ 117 0060 80F82210 		strb	r1, [r0, #34]
+  11:BSP/iBus/iBus.c **** 				ibus->state = STATE_WAIT_HEADER_2;
+ 118              		.loc 1 11 5 is_stmt 1 view .LVU34
+  11:BSP/iBus/iBus.c **** 				ibus->state = STATE_WAIT_HEADER_2;
+ 119              		.loc 1 11 21 is_stmt 0 view .LVU35
+ 120 0064 C943     		mvns	r1, r1
+ 121              	.LVL8:
+  11:BSP/iBus/iBus.c **** 				ibus->state = STATE_WAIT_HEADER_2;
+ 122              		.loc 1 11 21 view .LVU36
+ 123 0066 A0F84410 		strh	r1, [r0, #68]	@ movhi
+  12:BSP/iBus/iBus.c ****             }
+ 124              		.loc 1 12 5 is_stmt 1 view .LVU37
+  12:BSP/iBus/iBus.c ****             }
+ 125              		.loc 1 12 17 is_stmt 0 view .LVU38
+ 126 006a 0270     		strb	r2, [r0]
+ 127              		.loc 1 54 12 view .LVU39
+ 128 006c 1846     		mov	r0, r3
+ 129              	.LVL9:
+ 130              		.loc 1 54 12 view .LVU40
+ 131 006e 7047     		bx	lr
+ 132              	.LVL10:
+ 133              	.L17:
+  18:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 134              		.loc 1 18 17 is_stmt 1 view .LVU41
+  18:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 135              		.loc 1 18 34 is_stmt 0 view .LVU42
+ 136 0070 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+  18:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 137              		.loc 1 18 44 view .LVU43
+ 138 0074 5A1C     		adds	r2, r3, #1
+ 139 0076 80F84220 		strb	r2, [r0, #66]
+  18:BSP/iBus/iBus.c **** 				ibus->check_sum -= byte;
+ 140              		.loc 1 18 48 view .LVU44
+ 141 007a 0344     		add	r3, r3, r0
+ 142 007c 83F82210 		strb	r1, [r3, #34]
+  19:BSP/iBus/iBus.c **** 				ibus->state = STATE_RECEIVING;
+ 143              		.loc 1 19 5 is_stmt 1 view .LVU45
+  19:BSP/iBus/iBus.c **** 				ibus->state = STATE_RECEIVING;
+ 144              		.loc 1 19 9 is_stmt 0 view .LVU46
+ 145 0080 B0F84430 		ldrh	r3, [r0, #68]
+  19:BSP/iBus/iBus.c **** 				ibus->state = STATE_RECEIVING;
+ 146              		.loc 1 19 21 view .LVU47
+ 147 0084 5B1A     		subs	r3, r3, r1
+ 148 0086 A0F84430 		strh	r3, [r0, #68]	@ movhi
+  20:BSP/iBus/iBus.c ****             } else {
+ARM GAS  /tmp/cc4OA4EN.s 			page 5
+
+
+ 149              		.loc 1 20 5 is_stmt 1 view .LVU48
+  20:BSP/iBus/iBus.c ****             } else {
+ 150              		.loc 1 20 17 is_stmt 0 view .LVU49
+ 151 008a 0223     		movs	r3, #2
+ 152 008c 0370     		strb	r3, [r0]
+ 153              		.loc 1 54 12 view .LVU50
+ 154 008e 0020     		movs	r0, #0
+ 155              	.LVL11:
+ 156              		.loc 1 54 12 view .LVU51
+ 157 0090 7047     		bx	lr
+ 158              	.LVL12:
+ 159              	.L2:
+  27:BSP/iBus/iBus.c ****             ibus->check_sum -= byte;
+ 160              		.loc 1 27 13 is_stmt 1 view .LVU52
+  27:BSP/iBus/iBus.c ****             ibus->check_sum -= byte;
+ 161              		.loc 1 27 30 is_stmt 0 view .LVU53
+ 162 0092 90F84220 		ldrb	r2, [r0, #66]	@ zero_extendqisi2
+  27:BSP/iBus/iBus.c ****             ibus->check_sum -= byte;
+ 163              		.loc 1 27 40 view .LVU54
+ 164 0096 531C     		adds	r3, r2, #1
+ 165 0098 DBB2     		uxtb	r3, r3
+ 166 009a 80F84230 		strb	r3, [r0, #66]
+  27:BSP/iBus/iBus.c ****             ibus->check_sum -= byte;
+ 167              		.loc 1 27 44 view .LVU55
+ 168 009e 0244     		add	r2, r2, r0
+ 169 00a0 82F82210 		strb	r1, [r2, #34]
+  28:BSP/iBus/iBus.c ****             if (ibus->byte_idx >= 30) { // Đã nhận xong 28 byte dữ liệu kênh
+ 170              		.loc 1 28 13 is_stmt 1 view .LVU56
+  28:BSP/iBus/iBus.c ****             if (ibus->byte_idx >= 30) { // Đã nhận xong 28 byte dữ liệu kênh
+ 171              		.loc 1 28 17 is_stmt 0 view .LVU57
+ 172 00a4 B0F84420 		ldrh	r2, [r0, #68]
+  28:BSP/iBus/iBus.c ****             if (ibus->byte_idx >= 30) { // Đã nhận xong 28 byte dữ liệu kênh
+ 173              		.loc 1 28 29 view .LVU58
+ 174 00a8 521A     		subs	r2, r2, r1
+ 175 00aa A0F84420 		strh	r2, [r0, #68]	@ movhi
+  29:BSP/iBus/iBus.c ****                 ibus->state = STATE_CHECKSUM_1;
+ 176              		.loc 1 29 13 is_stmt 1 view .LVU59
+  29:BSP/iBus/iBus.c ****                 ibus->state = STATE_CHECKSUM_1;
+ 177              		.loc 1 29 16 is_stmt 0 view .LVU60
+ 178 00ae 1D2B     		cmp	r3, #29
+ 179 00b0 3CD9     		bls	.L14
+  30:BSP/iBus/iBus.c ****             }
+ 180              		.loc 1 30 17 is_stmt 1 view .LVU61
+  30:BSP/iBus/iBus.c ****             }
+ 181              		.loc 1 30 29 is_stmt 0 view .LVU62
+ 182 00b2 0323     		movs	r3, #3
+ 183 00b4 0370     		strb	r3, [r0]
+ 184              		.loc 1 54 12 view .LVU63
+ 185 00b6 0020     		movs	r0, #0
+ 186              	.LVL13:
+ 187              		.loc 1 54 12 view .LVU64
+ 188 00b8 7047     		bx	lr
+ 189              	.LVL14:
+ 190              	.L7:
+  35:BSP/iBus/iBus.c **** 		    if(byte == (ibus->check_sum & 0xff)) ibus->state = STATE_CHECKSUM_2;
+ 191              		.loc 1 35 7 is_stmt 1 view .LVU65
+  35:BSP/iBus/iBus.c **** 		    if(byte == (ibus->check_sum & 0xff)) ibus->state = STATE_CHECKSUM_2;
+ARM GAS  /tmp/cc4OA4EN.s 			page 6
+
+
+ 192              		.loc 1 35 24 is_stmt 0 view .LVU66
+ 193 00ba 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+  35:BSP/iBus/iBus.c **** 		    if(byte == (ibus->check_sum & 0xff)) ibus->state = STATE_CHECKSUM_2;
+ 194              		.loc 1 35 34 view .LVU67
+ 195 00be 5A1C     		adds	r2, r3, #1
+ 196 00c0 80F84220 		strb	r2, [r0, #66]
+  35:BSP/iBus/iBus.c **** 		    if(byte == (ibus->check_sum & 0xff)) ibus->state = STATE_CHECKSUM_2;
+ 197              		.loc 1 35 38 view .LVU68
+ 198 00c4 0344     		add	r3, r3, r0
+ 199 00c6 83F82210 		strb	r1, [r3, #34]
+  36:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+ 200              		.loc 1 36 7 is_stmt 1 view .LVU69
+  36:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+ 201              		.loc 1 36 35 is_stmt 0 view .LVU70
+ 202 00ca 90F84430 		ldrb	r3, [r0, #68]	@ zero_extendqisi2
+  36:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+ 203              		.loc 1 36 9 view .LVU71
+ 204 00ce 9942     		cmp	r1, r3
+ 205 00d0 03D0     		beq	.L19
+  37:BSP/iBus/iBus.c ****             break;
+ 206              		.loc 1 37 9 is_stmt 1 view .LVU72
+  37:BSP/iBus/iBus.c ****             break;
+ 207              		.loc 1 37 21 is_stmt 0 view .LVU73
+ 208 00d2 0023     		movs	r3, #0
+ 209 00d4 0370     		strb	r3, [r0]
+ 210              		.loc 1 54 12 view .LVU74
+ 211 00d6 1846     		mov	r0, r3
+ 212              	.LVL15:
+ 213              		.loc 1 54 12 view .LVU75
+ 214 00d8 7047     		bx	lr
+ 215              	.LVL16:
+ 216              	.L19:
+  36:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+ 217              		.loc 1 36 44 is_stmt 1 discriminator 1 view .LVU76
+  36:BSP/iBus/iBus.c **** 			else ibus->state = STATE_WAIT_HEADER_1 ;
+ 218              		.loc 1 36 56 is_stmt 0 discriminator 1 view .LVU77
+ 219 00da 0423     		movs	r3, #4
+ 220 00dc 0370     		strb	r3, [r0]
+ 221              		.loc 1 54 12 view .LVU78
+ 222 00de 0020     		movs	r0, #0
+ 223              	.LVL17:
+ 224              		.loc 1 54 12 view .LVU79
+ 225 00e0 7047     		bx	lr
+ 226              	.LVL18:
+ 227              	.L16:
+  44:BSP/iBus/iBus.c **** 			}
+ 228              		.loc 1 44 5 is_stmt 1 view .LVU80
+ 229 00e2 D0F822C0 		ldr	ip, [r0, #34]	@ unaligned
+ 230 00e6 D0F82610 		ldr	r1, [r0, #38]	@ unaligned
+ 231              	.LVL19:
+  44:BSP/iBus/iBus.c **** 			}
+ 232              		.loc 1 44 5 is_stmt 0 view .LVU81
+ 233 00ea D0F82A20 		ldr	r2, [r0, #42]	@ unaligned
+ 234              	.LVL20:
+  44:BSP/iBus/iBus.c **** 			}
+ 235              		.loc 1 44 5 view .LVU82
+ 236 00ee D0F82E30 		ldr	r3, [r0, #46]	@ unaligned
+ARM GAS  /tmp/cc4OA4EN.s 			page 7
+
+
+ 237 00f2 C0F802C0 		str	ip, [r0, #2]	@ unaligned
+  44:BSP/iBus/iBus.c **** 			}
+ 238              		.loc 1 44 5 view .LVU83
+ 239 00f6 C0F80610 		str	r1, [r0, #6]	@ unaligned
+ 240 00fa C0F80A20 		str	r2, [r0, #10]	@ unaligned
+ 241 00fe C0F80E30 		str	r3, [r0, #14]	@ unaligned
+ 242 0102 D0F832C0 		ldr	ip, [r0, #50]	@ unaligned
+ 243 0106 D0F83610 		ldr	r1, [r0, #54]	@ unaligned
+ 244 010a D0F83A20 		ldr	r2, [r0, #58]	@ unaligned
+ 245 010e D0F83E30 		ldr	r3, [r0, #62]	@ unaligned
+ 246 0112 C0F812C0 		str	ip, [r0, #18]	@ unaligned
+ 247 0116 C0F81610 		str	r1, [r0, #22]	@ unaligned
+ 248 011a C0F81A20 		str	r2, [r0, #26]	@ unaligned
+ 249 011e C0F81E30 		str	r3, [r0, #30]	@ unaligned
+ 250 0122 83E7     		b	.L12
+ 251              	.LVL21:
+ 252              	.L6:
+  49:BSP/iBus/iBus.c ****         default:
+ 253              		.loc 1 49 13 is_stmt 1 view .LVU84
+  51:BSP/iBus/iBus.c ****             break;
+ 254              		.loc 1 51 13 view .LVU85
+  51:BSP/iBus/iBus.c ****             break;
+ 255              		.loc 1 51 25 is_stmt 0 view .LVU86
+ 256 0124 0023     		movs	r3, #0
+ 257 0126 0370     		strb	r3, [r0]
+  52:BSP/iBus/iBus.c ****     }
+ 258              		.loc 1 52 13 is_stmt 1 view .LVU87
+ 259              		.loc 1 54 12 is_stmt 0 view .LVU88
+ 260 0128 1846     		mov	r0, r3
+ 261              	.LVL22:
+  52:BSP/iBus/iBus.c ****     }
+ 262              		.loc 1 52 13 view .LVU89
+ 263 012a 7047     		bx	lr
+ 264              	.LVL23:
+ 265              	.L14:
+ 266              		.loc 1 54 12 view .LVU90
+ 267 012c 0020     		movs	r0, #0
+ 268              	.LVL24:
+  55:BSP/iBus/iBus.c **** }
+ 269              		.loc 1 55 1 view .LVU91
+ 270 012e 7047     		bx	lr
+ 271              		.cfi_endproc
+ 272              	.LFE141:
+ 274              		.text
+ 275              	.Letext0:
+ 276              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 277              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 278              		.file 4 "BSP/iBus/iBus.h"
+ 279              		.file 5 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ARM GAS  /tmp/cc4OA4EN.s 			page 8
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 iBus.c
+     /tmp/cc4OA4EN.s:21     .text.iBus_FSM_Parse:00000000 $t
+     /tmp/cc4OA4EN.s:27     .text.iBus_FSM_Parse:00000000 iBus_FSM_Parse
+
+NO UNDEFINED SYMBOLS

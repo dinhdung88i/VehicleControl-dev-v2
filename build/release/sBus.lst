@@ -1,0 +1,354 @@
+ARM GAS  /tmp/ccMc7Z0p.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"sBus.c"
+  16              		.text
+  17              		.section	.text.init_sBus,"ax",%progbits
+  18              		.align	1
+  19              		.global	init_sBus
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	init_sBus:
+  25              		@ args = 0, pretend = 0, frame = 0
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27 0000 08B5     		push	{r3, lr}
+  28 0002 034B     		ldr	r3, .L3
+  29 0004 1860     		str	r0, [r3]
+  30 0006 0122     		movs	r2, #1
+  31 0008 0249     		ldr	r1, .L3+4
+  32 000a FFF7FEFF 		bl	HAL_UART_Receive_DMA
+  33 000e 08BD     		pop	{r3, pc}
+  34              	.L4:
+  35              		.align	2
+  36              	.L3:
+  37 0010 00000000 		.word	sbus_huart
+  38 0014 00000000 		.word	pre_catch_buf
+  40              		.section	.text.sBusProcessPacket,"ax",%progbits
+  41              		.align	1
+  42              		.global	sBusProcessPacket
+  43              		.syntax unified
+  44              		.thumb
+  45              		.thumb_func
+  47              	sBusProcessPacket:
+  48              		@ args = 0, pretend = 0, frame = 0
+  49              		@ frame_needed = 0, uses_anonymous_args = 0
+  50 0000 744B     		ldr	r3, .L23
+  51 0002 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  52 0004 0F2B     		cmp	r3, #15
+  53 0006 00F0B580 		beq	.L20
+  54              	.L6:
+  55 000a 734B     		ldr	r3, .L23+4
+  56 000c 1B68     		ldr	r3, [r3]
+  57 000e 172B     		cmp	r3, #23
+  58 0010 04DC     		bgt	.L7
+  59 0012 724A     		ldr	r2, .L23+8
+  60 0014 1278     		ldrb	r2, [r2]	@ zero_extendqisi2
+ARM GAS  /tmp/ccMc7Z0p.s 			page 2
+
+
+  61 0016 002A     		cmp	r2, #0
+  62 0018 40F0B080 		bne	.L21
+  63              	.L7:
+  64 001c 10B5     		push	{r4, lr}
+  65 001e 704B     		ldr	r3, .L23+12
+  66 0020 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  67 0022 002B     		cmp	r3, #0
+  68 0024 00F0AE80 		beq	.L22
+  69 0028 6E4B     		ldr	r3, .L23+16
+  70 002a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  71 002c 0F2B     		cmp	r3, #15
+  72 002e 40F0BF80 		bne	.L10
+  73 0032 6C4B     		ldr	r3, .L23+16
+  74 0034 5978     		ldrb	r1, [r3, #1]	@ zero_extendqisi2
+  75 0036 93F802C0 		ldrb	ip, [r3, #2]	@ zero_extendqisi2
+  76 003a 41EA0C21 		orr	r1, r1, ip, lsl #8
+  77 003e C1F30A01 		ubfx	r1, r1, #0, #11
+  78 0042 694A     		ldr	r2, .L23+20
+  79 0044 1180     		strh	r1, [r2]	@ movhi
+  80 0046 D878     		ldrb	r0, [r3, #3]	@ zero_extendqisi2
+  81 0048 4101     		lsls	r1, r0, #5
+  82 004a 41EADC01 		orr	r1, r1, ip, lsr #3
+  83 004e C1F30A01 		ubfx	r1, r1, #0, #11
+  84 0052 5180     		strh	r1, [r2, #2]	@ movhi
+  85 0054 1979     		ldrb	r1, [r3, #4]	@ zero_extendqisi2
+  86 0056 8900     		lsls	r1, r1, #2
+  87 0058 41EA9011 		orr	r1, r1, r0, lsr #6
+  88 005c 5879     		ldrb	r0, [r3, #5]	@ zero_extendqisi2
+  89 005e 41EA8021 		orr	r1, r1, r0, lsl #10
+  90 0062 C1F30A01 		ubfx	r1, r1, #0, #11
+  91 0066 9180     		strh	r1, [r2, #4]	@ movhi
+  92 0068 93F806C0 		ldrb	ip, [r3, #6]	@ zero_extendqisi2
+  93 006c 4FEACC11 		lsl	r1, ip, #7
+  94 0070 41EA5001 		orr	r1, r1, r0, lsr #1
+  95 0074 C1F30A01 		ubfx	r1, r1, #0, #11
+  96 0078 D180     		strh	r1, [r2, #6]	@ movhi
+  97 007a D879     		ldrb	r0, [r3, #7]	@ zero_extendqisi2
+  98 007c 0101     		lsls	r1, r0, #4
+  99 007e 41EA1C11 		orr	r1, r1, ip, lsr #4
+ 100 0082 C1F30A01 		ubfx	r1, r1, #0, #11
+ 101 0086 1181     		strh	r1, [r2, #8]	@ movhi
+ 102 0088 197A     		ldrb	r1, [r3, #8]	@ zero_extendqisi2
+ 103 008a 4900     		lsls	r1, r1, #1
+ 104 008c 41EAD011 		orr	r1, r1, r0, lsr #7
+ 105 0090 93F809C0 		ldrb	ip, [r3, #9]	@ zero_extendqisi2
+ 106 0094 41EA4C21 		orr	r1, r1, ip, lsl #9
+ 107 0098 C1F30A01 		ubfx	r1, r1, #0, #11
+ 108 009c 5181     		strh	r1, [r2, #10]	@ movhi
+ 109 009e 987A     		ldrb	r0, [r3, #10]	@ zero_extendqisi2
+ 110 00a0 8101     		lsls	r1, r0, #6
+ 111 00a2 41EA9C01 		orr	r1, r1, ip, lsr #2
+ 112 00a6 C1F30A01 		ubfx	r1, r1, #0, #11
+ 113 00aa 9181     		strh	r1, [r2, #12]	@ movhi
+ 114 00ac D97A     		ldrb	r1, [r3, #11]	@ zero_extendqisi2
+ 115 00ae C900     		lsls	r1, r1, #3
+ 116 00b0 41EA5011 		orr	r1, r1, r0, lsr #5
+ 117 00b4 D181     		strh	r1, [r2, #14]	@ movhi
+ARM GAS  /tmp/ccMc7Z0p.s 			page 3
+
+
+ 118 00b6 197B     		ldrb	r1, [r3, #12]	@ zero_extendqisi2
+ 119 00b8 93F80DC0 		ldrb	ip, [r3, #13]	@ zero_extendqisi2
+ 120 00bc 41EA0C21 		orr	r1, r1, ip, lsl #8
+ 121 00c0 C1F30A01 		ubfx	r1, r1, #0, #11
+ 122 00c4 1182     		strh	r1, [r2, #16]	@ movhi
+ 123 00c6 987B     		ldrb	r0, [r3, #14]	@ zero_extendqisi2
+ 124 00c8 4101     		lsls	r1, r0, #5
+ 125 00ca 41EADC01 		orr	r1, r1, ip, lsr #3
+ 126 00ce C1F30A01 		ubfx	r1, r1, #0, #11
+ 127 00d2 5182     		strh	r1, [r2, #18]	@ movhi
+ 128 00d4 D97B     		ldrb	r1, [r3, #15]	@ zero_extendqisi2
+ 129 00d6 8900     		lsls	r1, r1, #2
+ 130 00d8 41EA9011 		orr	r1, r1, r0, lsr #6
+ 131 00dc 187C     		ldrb	r0, [r3, #16]	@ zero_extendqisi2
+ 132 00de 41EA8021 		orr	r1, r1, r0, lsl #10
+ 133 00e2 C1F30A01 		ubfx	r1, r1, #0, #11
+ 134 00e6 9182     		strh	r1, [r2, #20]	@ movhi
+ 135 00e8 93F811C0 		ldrb	ip, [r3, #17]	@ zero_extendqisi2
+ 136 00ec 4FEACC11 		lsl	r1, ip, #7
+ 137 00f0 41EA5001 		orr	r1, r1, r0, lsr #1
+ 138 00f4 C1F30A01 		ubfx	r1, r1, #0, #11
+ 139 00f8 D182     		strh	r1, [r2, #22]	@ movhi
+ 140 00fa 987C     		ldrb	r0, [r3, #18]	@ zero_extendqisi2
+ 141 00fc 0101     		lsls	r1, r0, #4
+ 142 00fe 41EA1C11 		orr	r1, r1, ip, lsr #4
+ 143 0102 C1F30A01 		ubfx	r1, r1, #0, #11
+ 144 0106 1183     		strh	r1, [r2, #24]	@ movhi
+ 145 0108 D97C     		ldrb	r1, [r3, #19]	@ zero_extendqisi2
+ 146 010a 4900     		lsls	r1, r1, #1
+ 147 010c 41EAD011 		orr	r1, r1, r0, lsr #7
+ 148 0110 93F814C0 		ldrb	ip, [r3, #20]	@ zero_extendqisi2
+ 149 0114 41EA4C21 		orr	r1, r1, ip, lsl #9
+ 150 0118 C1F30A01 		ubfx	r1, r1, #0, #11
+ 151 011c 5183     		strh	r1, [r2, #26]	@ movhi
+ 152 011e 587D     		ldrb	r0, [r3, #21]	@ zero_extendqisi2
+ 153 0120 8101     		lsls	r1, r0, #6
+ 154 0122 41EA9C01 		orr	r1, r1, ip, lsr #2
+ 155 0126 C1F30A01 		ubfx	r1, r1, #0, #11
+ 156 012a 9183     		strh	r1, [r2, #28]	@ movhi
+ 157 012c 997D     		ldrb	r1, [r3, #22]	@ zero_extendqisi2
+ 158 012e C900     		lsls	r1, r1, #3
+ 159 0130 41EA5011 		orr	r1, r1, r0, lsr #5
+ 160 0134 D183     		strh	r1, [r2, #30]	@ movhi
+ 161 0136 DB7D     		ldrb	r3, [r3, #23]	@ zero_extendqisi2
+ 162 0138 13F0010F 		tst	r3, #1
+ 163 013c 30D0     		beq	.L11
+ 164 013e 0121     		movs	r1, #1
+ 165 0140 1184     		strh	r1, [r2, #32]	@ movhi
+ 166              	.L12:
+ 167 0142 13F0020F 		tst	r3, #2
+ 168 0146 2FD0     		beq	.L13
+ 169 0148 274A     		ldr	r2, .L23+20
+ 170 014a 0121     		movs	r1, #1
+ 171 014c 5184     		strh	r1, [r2, #34]	@ movhi
+ 172              	.L14:
+ 173 014e 274A     		ldr	r2, .L23+24
+ 174 0150 0021     		movs	r1, #0
+ARM GAS  /tmp/ccMc7Z0p.s 			page 4
+
+
+ 175 0152 1180     		strh	r1, [r2]	@ movhi
+ 176 0154 13F0040F 		tst	r3, #4
+ 177 0158 01D0     		beq	.L15
+ 178 015a 0121     		movs	r1, #1
+ 179 015c 1180     		strh	r1, [r2]	@ movhi
+ 180              	.L15:
+ 181 015e 13F0080F 		tst	r3, #8
+ 182 0162 02D0     		beq	.L16
+ 183 0164 214B     		ldr	r3, .L23+24
+ 184 0166 0322     		movs	r2, #3
+ 185 0168 1A80     		strh	r2, [r3]	@ movhi
+ 186              	.L16:
+ 187 016a 1E4B     		ldr	r3, .L23+16
+ 188 016c 1A7E     		ldrb	r2, [r3, #24]	@ zero_extendqisi2
+ 189 016e 204B     		ldr	r3, .L23+28
+ 190 0170 1A80     		strh	r2, [r3]	@ movhi
+ 191              	.L5:
+ 192 0172 10BD     		pop	{r4, pc}
+ 193              	.L20:
+ 194 0174 194B     		ldr	r3, .L23+8
+ 195 0176 0122     		movs	r2, #1
+ 196 0178 1A70     		strb	r2, [r3]
+ 197 017a 46E7     		b	.L6
+ 198              	.L21:
+ 199 017c 0133     		adds	r3, r3, #1
+ 200 017e 164A     		ldr	r2, .L23+4
+ 201 0180 1360     		str	r3, [r2]
+ 202 0182 7047     		bx	lr
+ 203              	.L22:
+ 204 0184 164B     		ldr	r3, .L23+12
+ 205 0186 0122     		movs	r2, #1
+ 206 0188 1A70     		strb	r2, [r3]
+ 207 018a 1A4B     		ldr	r3, .L23+32
+ 208 018c 1C46     		mov	r4, r3
+ 209 018e 1868     		ldr	r0, [r3]
+ 210 0190 FFF7FEFF 		bl	HAL_UART_AbortReceive
+ 211 0194 1922     		movs	r2, #25
+ 212 0196 1349     		ldr	r1, .L23+16
+ 213 0198 2068     		ldr	r0, [r4]
+ 214 019a FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 215 019e E8E7     		b	.L5
+ 216              	.L11:
+ 217 01a0 114A     		ldr	r2, .L23+20
+ 218 01a2 0021     		movs	r1, #0
+ 219 01a4 1184     		strh	r1, [r2, #32]	@ movhi
+ 220 01a6 CCE7     		b	.L12
+ 221              	.L13:
+ 222 01a8 0F4A     		ldr	r2, .L23+20
+ 223 01aa 0021     		movs	r1, #0
+ 224 01ac 5184     		strh	r1, [r2, #34]	@ movhi
+ 225 01ae CEE7     		b	.L14
+ 226              	.L10:
+ 227 01b0 0023     		movs	r3, #0
+ 228 01b2 0B4A     		ldr	r2, .L23+12
+ 229 01b4 1370     		strb	r3, [r2]
+ 230 01b6 094A     		ldr	r2, .L23+8
+ 231 01b8 1370     		strb	r3, [r2]
+ARM GAS  /tmp/ccMc7Z0p.s 			page 5
+
+
+ 232 01ba 074A     		ldr	r2, .L23+4
+ 233 01bc 1360     		str	r3, [r2]
+ 234 01be 0D4B     		ldr	r3, .L23+32
+ 235 01c0 1C46     		mov	r4, r3
+ 236 01c2 1868     		ldr	r0, [r3]
+ 237 01c4 FFF7FEFF 		bl	HAL_UART_AbortReceive
+ 238 01c8 0122     		movs	r2, #1
+ 239 01ca 0249     		ldr	r1, .L23
+ 240 01cc 2068     		ldr	r0, [r4]
+ 241 01ce FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 242 01d2 CEE7     		b	.L5
+ 243              	.L24:
+ 244              		.align	2
+ 245              	.L23:
+ 246 01d4 00000000 		.word	pre_catch_buf
+ 247 01d8 00000000 		.word	pre_init_counter
+ 248 01dc 00000000 		.word	start_counting
+ 249 01e0 00000000 		.word	catch_signal
+ 250 01e4 00000000 		.word	buf
+ 251 01e8 00000000 		.word	CH
+ 252 01ec 00000000 		.word	failsafe_status
+ 253 01f0 00000000 		.word	SBUS_footer
+ 254 01f4 00000000 		.word	sbus_huart
+ 256              		.global	sbus_huart
+ 257              		.section	.bss.sbus_huart,"aw",%nobits
+ 258              		.align	2
+ 261              	sbus_huart:
+ 262 0000 00000000 		.space	4
+ 263              		.global	catch_signal
+ 264              		.section	.bss.catch_signal,"aw",%nobits
+ 267              	catch_signal:
+ 268 0000 00       		.space	1
+ 269              		.global	start_counting
+ 270              		.section	.bss.start_counting,"aw",%nobits
+ 273              	start_counting:
+ 274 0000 00       		.space	1
+ 275              		.global	pre_init_counter
+ 276              		.section	.bss.pre_init_counter,"aw",%nobits
+ 277              		.align	2
+ 280              	pre_init_counter:
+ 281 0000 00000000 		.space	4
+ 282              		.global	pre_catch_buf
+ 283              		.section	.bss.pre_catch_buf,"aw",%nobits
+ 284              		.align	2
+ 287              	pre_catch_buf:
+ 288 0000 00       		.space	1
+ 289              		.global	CH
+ 290              		.section	.bss.CH,"aw",%nobits
+ 291              		.align	2
+ 294              	CH:
+ 295 0000 00000000 		.space	36
+ 295      00000000 
+ 295      00000000 
+ 295      00000000 
+ 295      00000000 
+ 296              		.global	buf
+ 297              		.section	.bss.buf,"aw",%nobits
+ARM GAS  /tmp/ccMc7Z0p.s 			page 6
+
+
+ 298              		.align	2
+ 301              	buf:
+ 302 0000 00000000 		.space	25
+ 302      00000000 
+ 302      00000000 
+ 302      00000000 
+ 302      00000000 
+ 303              		.global	SBUS_footer
+ 304              		.section	.bss.SBUS_footer,"aw",%nobits
+ 305              		.align	1
+ 308              	SBUS_footer:
+ 309 0000 0000     		.space	2
+ 310              		.global	failsafe_status
+ 311              		.section	.bss.failsafe_status,"aw",%nobits
+ 312              		.align	1
+ 315              	failsafe_status:
+ 316 0000 0000     		.space	2
+ 317              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccMc7Z0p.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 sBus.c
+     /tmp/ccMc7Z0p.s:18     .text.init_sBus:00000000 $t
+     /tmp/ccMc7Z0p.s:24     .text.init_sBus:00000000 init_sBus
+     /tmp/ccMc7Z0p.s:37     .text.init_sBus:00000010 $d
+     /tmp/ccMc7Z0p.s:261    .bss.sbus_huart:00000000 sbus_huart
+     /tmp/ccMc7Z0p.s:287    .bss.pre_catch_buf:00000000 pre_catch_buf
+     /tmp/ccMc7Z0p.s:41     .text.sBusProcessPacket:00000000 $t
+     /tmp/ccMc7Z0p.s:47     .text.sBusProcessPacket:00000000 sBusProcessPacket
+     /tmp/ccMc7Z0p.s:246    .text.sBusProcessPacket:000001d4 $d
+     /tmp/ccMc7Z0p.s:280    .bss.pre_init_counter:00000000 pre_init_counter
+     /tmp/ccMc7Z0p.s:273    .bss.start_counting:00000000 start_counting
+     /tmp/ccMc7Z0p.s:267    .bss.catch_signal:00000000 catch_signal
+     /tmp/ccMc7Z0p.s:301    .bss.buf:00000000 buf
+     /tmp/ccMc7Z0p.s:294    .bss.CH:00000000 CH
+     /tmp/ccMc7Z0p.s:315    .bss.failsafe_status:00000000 failsafe_status
+     /tmp/ccMc7Z0p.s:308    .bss.SBUS_footer:00000000 SBUS_footer
+     /tmp/ccMc7Z0p.s:258    .bss.sbus_huart:00000000 $d
+     /tmp/ccMc7Z0p.s:268    .bss.catch_signal:00000000 $d
+     /tmp/ccMc7Z0p.s:274    .bss.start_counting:00000000 $d
+     /tmp/ccMc7Z0p.s:277    .bss.pre_init_counter:00000000 $d
+     /tmp/ccMc7Z0p.s:284    .bss.pre_catch_buf:00000000 $d
+     /tmp/ccMc7Z0p.s:291    .bss.CH:00000000 $d
+     /tmp/ccMc7Z0p.s:298    .bss.buf:00000000 $d
+     /tmp/ccMc7Z0p.s:305    .bss.SBUS_footer:00000000 $d
+     /tmp/ccMc7Z0p.s:312    .bss.failsafe_status:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_UART_Receive_DMA
+HAL_UART_AbortReceive

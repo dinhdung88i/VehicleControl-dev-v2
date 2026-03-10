@@ -1,0 +1,534 @@
+ARM GAS  /tmp/ccnWVsTz.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"remote_control.c"
+  16              		.text
+  17              		.section	.text.RemoteControlTask,"ax",%progbits
+  18              		.align	1
+  19              		.global	RemoteControlTask
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	RemoteControlTask:
+  25              		@ Volatile: function does not return.
+  26              		@ args = 0, pretend = 0, frame = 0
+  27              		@ frame_needed = 0, uses_anonymous_args = 0
+  28 0000 08B5     		push	{r3, lr}
+  29 0002 4CE0     		b	.L2
+  30              	.L3:
+  31 0004 A54B     		ldr	r3, .L28
+  32 0006 0122     		movs	r2, #1
+  33 0008 1A70     		strb	r2, [r3]
+  34 000a 6FE0     		b	.L6
+  35              	.L4:
+  36 000c A34B     		ldr	r3, .L28
+  37 000e 0222     		movs	r2, #2
+  38 0010 1A70     		strb	r2, [r3]
+  39 0012 6BE0     		b	.L6
+  40              	.L5:
+  41 0014 A14B     		ldr	r3, .L28
+  42 0016 0022     		movs	r2, #0
+  43 0018 1A70     		strb	r2, [r3]
+  44 001a 67E0     		b	.L6
+  45              	.L10:
+  46 001c 40F2DC52 		movw	r2, #1500
+  47 0020 9342     		cmp	r3, r2
+  48 0022 0DD9     		bls	.L12
+  49 0024 A3F5BE63 		sub	r3, r3, #1520
+  50 0028 07EE903A 		vmov	s15, r3	@ int
+  51 002c F8EEE77A 		vcvt.f32.s32	s15, s15
+  52 0030 DFED9B6A 		vldr.32	s13, .L28+4
+  53 0034 87EEA67A 		vdiv.f32	s14, s15, s13
+  54 0038 984B     		ldr	r3, .L28
+  55 003a 83ED087A 		vstr.32	s14, [r3, #32]
+  56 003e 6FE0     		b	.L11
+  57              	.L12:
+  58 0040 A3F5B963 		sub	r3, r3, #1480
+ARM GAS  /tmp/ccnWVsTz.s 			page 2
+
+
+  59 0044 07EE903A 		vmov	s15, r3	@ int
+  60 0048 F8EEE77A 		vcvt.f32.s32	s15, s15
+  61 004c DFED946A 		vldr.32	s13, .L28+4
+  62 0050 87EEA67A 		vdiv.f32	s14, s15, s13
+  63 0054 914B     		ldr	r3, .L28
+  64 0056 83ED087A 		vstr.32	s14, [r3, #32]
+  65 005a 61E0     		b	.L11
+  66              	.L13:
+  67 005c 40F2DC52 		movw	r2, #1500
+  68 0060 9342     		cmp	r3, r2
+  69 0062 68D9     		bls	.L15
+  70 0064 A3F5BE63 		sub	r3, r3, #1520
+  71 0068 07EE903A 		vmov	s15, r3	@ int
+  72 006c F8EEE77A 		vcvt.f32.s32	s15, s15
+  73 0070 F1EE677A 		vneg.f32	s15, s15
+  74 0074 DFED8A6A 		vldr.32	s13, .L28+4
+  75 0078 87EEA67A 		vdiv.f32	s14, s15, s13
+  76 007c DFED897A 		vldr.32	s15, .L28+8
+  77 0080 67EE277A 		vmul.f32	s15, s14, s15
+  78 0084 854B     		ldr	r3, .L28
+  79 0086 C3ED097A 		vstr.32	s15, [r3, #36]
+  80              	.L14:
+  81 008a 844B     		ldr	r3, .L28
+  82 008c 0022     		movs	r2, #0
+  83 008e 9A62     		str	r2, [r3, #40]	@ float
+  84              	.L16:
+  85 0090 6423     		movs	r3, #100
+  86 0092 0022     		movs	r2, #0
+  87 0094 8149     		ldr	r1, .L28
+  88 0096 8448     		ldr	r0, .L28+12
+  89 0098 0068     		ldr	r0, [r0]
+  90 009a FFF7FEFF 		bl	osMessageQueuePut
+  91              	.L2:
+  92 009e 4FF0FF31 		mov	r1, #-1
+  93 00a2 824B     		ldr	r3, .L28+16
+  94 00a4 1868     		ldr	r0, [r3]
+  95 00a6 FFF7FEFF 		bl	osSemaphoreAcquire
+  96 00aa 0028     		cmp	r0, #0
+  97 00ac F7D1     		bne	.L2
+  98 00ae 7B4D     		ldr	r5, .L28
+  99 00b0 7F4C     		ldr	r4, .L28+20
+ 100 00b2 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 101 00b4 C5F80200 		str	r0, [r5, #2]	@ unaligned
+ 102 00b8 C5F80610 		str	r1, [r5, #6]	@ unaligned
+ 103 00bc C5F80A20 		str	r2, [r5, #10]	@ unaligned
+ 104 00c0 C5F80E30 		str	r3, [r5, #14]	@ unaligned
+ 105 00c4 07CC     		ldmia	r4!, {r0, r1, r2}
+ 106 00c6 C5F81200 		str	r0, [r5, #18]	@ unaligned
+ 107 00ca C5F81610 		str	r1, [r5, #22]	@ unaligned
+ 108 00ce C5F81A20 		str	r2, [r5, #26]	@ unaligned
+ 109 00d2 AB89     		ldrh	r3, [r5, #12]
+ 110 00d4 40F2DC52 		movw	r2, #1500
+ 111 00d8 9342     		cmp	r3, r2
+ 112 00da 93D0     		beq	.L3
+ 113 00dc B3F5FA6F 		cmp	r3, #2000
+ 114 00e0 94D0     		beq	.L4
+ 115 00e2 B3F57A7F 		cmp	r3, #1000
+ARM GAS  /tmp/ccnWVsTz.s 			page 3
+
+
+ 116 00e6 95D1     		bne	.L5
+ 117 00e8 0022     		movs	r2, #0
+ 118 00ea 2A70     		strb	r2, [r5]
+ 119              	.L6:
+ 120 00ec 6B4B     		ldr	r3, .L28
+ 121 00ee DB89     		ldrh	r3, [r3, #14]
+ 122 00f0 40F2DC52 		movw	r2, #1500
+ 123 00f4 9342     		cmp	r3, r2
+ 124 00f6 32D0     		beq	.L7
+ 125 00f8 B3F5FA6F 		cmp	r3, #2000
+ 126 00fc 00F09580 		beq	.L8
+ 127 0100 B3F57A7F 		cmp	r3, #1000
+ 128 0104 40F0C680 		bne	.L9
+ 129 0108 644B     		ldr	r3, .L28
+ 130 010a 0022     		movs	r2, #0
+ 131 010c 5A70     		strb	r2, [r3, #1]
+ 132 010e 9B88     		ldrh	r3, [r3, #4]
+ 133 0110 A3F2C952 		subw	r2, r3, #1481
+ 134 0114 92B2     		uxth	r2, r2
+ 135 0116 262A     		cmp	r2, #38
+ 136 0118 80D8     		bhi	.L10
+ 137 011a 604B     		ldr	r3, .L28
+ 138 011c 0022     		movs	r2, #0
+ 139 011e 1A62     		str	r2, [r3, #32]	@ float
+ 140              	.L11:
+ 141 0120 5E4B     		ldr	r3, .L28
+ 142 0122 5B88     		ldrh	r3, [r3, #2]
+ 143 0124 A3F2C952 		subw	r2, r3, #1481
+ 144 0128 92B2     		uxth	r2, r2
+ 145 012a 262A     		cmp	r2, #38
+ 146 012c 96D8     		bhi	.L13
+ 147 012e 5B4B     		ldr	r3, .L28
+ 148 0130 0022     		movs	r2, #0
+ 149 0132 5A62     		str	r2, [r3, #36]	@ float
+ 150 0134 A9E7     		b	.L14
+ 151              	.L15:
+ 152 0136 A3F5B963 		sub	r3, r3, #1480
+ 153 013a 07EE903A 		vmov	s15, r3	@ int
+ 154 013e F8EEE77A 		vcvt.f32.s32	s15, s15
+ 155 0142 F1EE677A 		vneg.f32	s15, s15
+ 156 0146 DFED566A 		vldr.32	s13, .L28+4
+ 157 014a 87EEA67A 		vdiv.f32	s14, s15, s13
+ 158 014e DFED557A 		vldr.32	s15, .L28+8
+ 159 0152 67EE277A 		vmul.f32	s15, s14, s15
+ 160 0156 514B     		ldr	r3, .L28
+ 161 0158 C3ED097A 		vstr.32	s15, [r3, #36]
+ 162 015c 95E7     		b	.L14
+ 163              	.L7:
+ 164 015e 4F4B     		ldr	r3, .L28
+ 165 0160 0122     		movs	r2, #1
+ 166 0162 5A70     		strb	r2, [r3, #1]
+ 167 0164 9B88     		ldrh	r3, [r3, #4]
+ 168 0166 A3F2C952 		subw	r2, r3, #1481
+ 169 016a 92B2     		uxth	r2, r2
+ 170 016c 262A     		cmp	r2, #38
+ 171 016e 10D8     		bhi	.L17
+ 172 0170 4A4B     		ldr	r3, .L28
+ARM GAS  /tmp/ccnWVsTz.s 			page 4
+
+
+ 173 0172 0022     		movs	r2, #0
+ 174 0174 1A62     		str	r2, [r3, #32]	@ float
+ 175              	.L18:
+ 176 0176 494B     		ldr	r3, .L28
+ 177 0178 5B88     		ldrh	r3, [r3, #2]
+ 178 017a A3F2C952 		subw	r2, r3, #1481
+ 179 017e 92B2     		uxth	r2, r2
+ 180 0180 262A     		cmp	r2, #38
+ 181 0182 26D8     		bhi	.L20
+ 182 0184 454B     		ldr	r3, .L28
+ 183 0186 0022     		movs	r2, #0
+ 184 0188 5A62     		str	r2, [r3, #36]	@ float
+ 185              	.L21:
+ 186 018a 444B     		ldr	r3, .L28
+ 187 018c 0022     		movs	r2, #0
+ 188 018e 9A62     		str	r2, [r3, #40]	@ float
+ 189 0190 7EE7     		b	.L16
+ 190              	.L17:
+ 191 0192 40F2DC52 		movw	r2, #1500
+ 192 0196 9342     		cmp	r3, r2
+ 193 0198 0DD9     		bls	.L19
+ 194 019a A3F5BE63 		sub	r3, r3, #1520
+ 195 019e 07EE903A 		vmov	s15, r3	@ int
+ 196 01a2 F8EEE77A 		vcvt.f32.s32	s15, s15
+ 197 01a6 DFED3E6A 		vldr.32	s13, .L28+4
+ 198 01aa 87EEA67A 		vdiv.f32	s14, s15, s13
+ 199 01ae 3B4B     		ldr	r3, .L28
+ 200 01b0 83ED087A 		vstr.32	s14, [r3, #32]
+ 201 01b4 DFE7     		b	.L18
+ 202              	.L19:
+ 203 01b6 A3F5B963 		sub	r3, r3, #1480
+ 204 01ba 07EE903A 		vmov	s15, r3	@ int
+ 205 01be F8EEE77A 		vcvt.f32.s32	s15, s15
+ 206 01c2 DFED376A 		vldr.32	s13, .L28+4
+ 207 01c6 87EEA67A 		vdiv.f32	s14, s15, s13
+ 208 01ca 344B     		ldr	r3, .L28
+ 209 01cc 83ED087A 		vstr.32	s14, [r3, #32]
+ 210 01d0 D1E7     		b	.L18
+ 211              	.L20:
+ 212 01d2 40F2DC52 		movw	r2, #1500
+ 213 01d6 9342     		cmp	r3, r2
+ 214 01d8 13D9     		bls	.L22
+ 215 01da A3F5BE63 		sub	r3, r3, #1520
+ 216 01de 07EE903A 		vmov	s15, r3	@ int
+ 217 01e2 F8EEE77A 		vcvt.f32.s32	s15, s15
+ 218 01e6 F1EE677A 		vneg.f32	s15, s15
+ 219 01ea DFED2D6A 		vldr.32	s13, .L28+4
+ 220 01ee 87EEA67A 		vdiv.f32	s14, s15, s13
+ 221 01f2 DFED2C7A 		vldr.32	s15, .L28+8
+ 222 01f6 67EE277A 		vmul.f32	s15, s14, s15
+ 223 01fa 284B     		ldr	r3, .L28
+ 224 01fc C3ED097A 		vstr.32	s15, [r3, #36]
+ 225 0200 C3E7     		b	.L21
+ 226              	.L22:
+ 227 0202 A3F5B963 		sub	r3, r3, #1480
+ 228 0206 07EE903A 		vmov	s15, r3	@ int
+ 229 020a F8EEE77A 		vcvt.f32.s32	s15, s15
+ARM GAS  /tmp/ccnWVsTz.s 			page 5
+
+
+ 230 020e F1EE677A 		vneg.f32	s15, s15
+ 231 0212 DFED236A 		vldr.32	s13, .L28+4
+ 232 0216 87EEA67A 		vdiv.f32	s14, s15, s13
+ 233 021a DFED227A 		vldr.32	s15, .L28+8
+ 234 021e 67EE277A 		vmul.f32	s15, s14, s15
+ 235 0222 1E4B     		ldr	r3, .L28
+ 236 0224 C3ED097A 		vstr.32	s15, [r3, #36]
+ 237 0228 AFE7     		b	.L21
+ 238              	.L8:
+ 239 022a 1C4B     		ldr	r3, .L28
+ 240 022c 0222     		movs	r2, #2
+ 241 022e 5A70     		strb	r2, [r3, #1]
+ 242 0230 5B88     		ldrh	r3, [r3, #2]
+ 243 0232 A3F2C952 		subw	r2, r3, #1481
+ 244 0236 92B2     		uxth	r2, r2
+ 245 0238 262A     		cmp	r2, #38
+ 246 023a 07D8     		bhi	.L23
+ 247 023c 174B     		ldr	r3, .L28
+ 248 023e 0022     		movs	r2, #0
+ 249 0240 9A62     		str	r2, [r3, #40]	@ float
+ 250              	.L24:
+ 251 0242 164B     		ldr	r3, .L28
+ 252 0244 0022     		movs	r2, #0
+ 253 0246 1A62     		str	r2, [r3, #32]	@ float
+ 254 0248 5A62     		str	r2, [r3, #36]	@ float
+ 255 024a 21E7     		b	.L16
+ 256              	.L23:
+ 257 024c 40F2DC52 		movw	r2, #1500
+ 258 0250 9342     		cmp	r3, r2
+ 259 0252 0FD9     		bls	.L25
+ 260 0254 A3F5BE63 		sub	r3, r3, #1520
+ 261 0258 07EE903A 		vmov	s15, r3	@ int
+ 262 025c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 263 0260 F1EE677A 		vneg.f32	s15, s15
+ 264 0264 DFED0E6A 		vldr.32	s13, .L28+4
+ 265 0268 87EEA67A 		vdiv.f32	s14, s15, s13
+ 266 026c 0B4B     		ldr	r3, .L28
+ 267 026e 83ED0A7A 		vstr.32	s14, [r3, #40]
+ 268 0272 E6E7     		b	.L24
+ 269              	.L25:
+ 270 0274 A3F5B963 		sub	r3, r3, #1480
+ 271 0278 07EE903A 		vmov	s15, r3	@ int
+ 272 027c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 273 0280 F1EE677A 		vneg.f32	s15, s15
+ 274 0284 DFED066A 		vldr.32	s13, .L28+4
+ 275 0288 87EEA67A 		vdiv.f32	s14, s15, s13
+ 276 028c 034B     		ldr	r3, .L28
+ 277 028e 83ED0A7A 		vstr.32	s14, [r3, #40]
+ 278 0292 D6E7     		b	.L24
+ 279              	.L9:
+ 280 0294 014B     		ldr	r3, .L28
+ 281 0296 0022     		movs	r2, #0
+ 282 0298 5A70     		strb	r2, [r3, #1]
+ 283 029a F9E6     		b	.L16
+ 284              	.L29:
+ 285              		.align	2
+ 286              	.L28:
+ARM GAS  /tmp/ccnWVsTz.s 			page 6
+
+
+ 287 029c 00000000 		.word	rc_cmd
+ 288 02a0 0000F043 		.word	1139802112
+ 289 02a4 DDB8323F 		.word	1060288733
+ 290 02a8 00000000 		.word	remoteCmdQueueHandle
+ 291 02ac 00000000 		.word	remoteControlSemaphoreHandle
+ 292 02b0 04000000 		.word	ibus_state+4
+ 294              		.section	.rodata.RemoteControl_Init.str1.4,"aMS",%progbits,1
+ 295              		.align	2
+ 296              	.LC0:
+ 297 0000 72656D6F 		.ascii	"remoteControlTask\000"
+ 297      7465436F 
+ 297      6E74726F 
+ 297      6C546173 
+ 297      6B00
+ 298              		.section	.text.RemoteControl_Init,"ax",%progbits
+ 299              		.align	1
+ 300              		.global	RemoteControl_Init
+ 301              		.syntax unified
+ 302              		.thumb
+ 303              		.thumb_func
+ 305              	RemoteControl_Init:
+ 306              		@ args = 0, pretend = 0, frame = 40
+ 307              		@ frame_needed = 0, uses_anonymous_args = 0
+ 308 0000 30B5     		push	{r4, r5, lr}
+ 309 0002 8BB0     		sub	sp, sp, #44
+ 310 0004 0024     		movs	r4, #0
+ 311 0006 154B     		ldr	r3, .L32
+ 312 0008 1C70     		strb	r4, [r3]
+ 313 000a 0122     		movs	r2, #1
+ 314 000c 1449     		ldr	r1, .L32+4
+ 315 000e FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 316 0012 01AD     		add	r5, sp, #4
+ 317 0014 2422     		movs	r2, #36
+ 318 0016 2146     		mov	r1, r4
+ 319 0018 2846     		mov	r0, r5
+ 320 001a FFF7FEFF 		bl	memset
+ 321 001e 114B     		ldr	r3, .L32+8
+ 322 0020 0193     		str	r3, [sp, #4]
+ 323 0022 4FF40073 		mov	r3, #512
+ 324 0026 0693     		str	r3, [sp, #24]
+ 325 0028 1823     		movs	r3, #24
+ 326 002a 0793     		str	r3, [sp, #28]
+ 327 002c 2A46     		mov	r2, r5
+ 328 002e 2146     		mov	r1, r4
+ 329 0030 0D48     		ldr	r0, .L32+12
+ 330 0032 FFF7FEFF 		bl	osThreadNew
+ 331 0036 0D4B     		ldr	r3, .L32+16
+ 332 0038 1860     		str	r0, [r3]
+ 333 003a 0D4A     		ldr	r2, .L32+20
+ 334 003c 2146     		mov	r1, r4
+ 335 003e 0120     		movs	r0, #1
+ 336 0040 FFF7FEFF 		bl	osSemaphoreNew
+ 337 0044 0B4B     		ldr	r3, .L32+24
+ 338 0046 1860     		str	r0, [r3]
+ 339 0048 0B4A     		ldr	r2, .L32+28
+ 340 004a 2C21     		movs	r1, #44
+ 341 004c 0120     		movs	r0, #1
+ARM GAS  /tmp/ccnWVsTz.s 			page 7
+
+
+ 342 004e FFF7FEFF 		bl	osMessageQueueNew
+ 343 0052 0A4B     		ldr	r3, .L32+32
+ 344 0054 1860     		str	r0, [r3]
+ 345 0056 0BB0     		add	sp, sp, #44
+ 346              		@ sp needed
+ 347 0058 30BD     		pop	{r4, r5, pc}
+ 348              	.L33:
+ 349 005a 00BF     		.align	2
+ 350              	.L32:
+ 351 005c 00000000 		.word	ibus_state
+ 352 0060 00000000 		.word	byte
+ 353 0064 00000000 		.word	.LC0
+ 354 0068 00000000 		.word	RemoteControlTask
+ 355 006c 00000000 		.word	remoteControlTaskHandle
+ 356 0070 00000000 		.word	remoteControlSemaphore_attributes
+ 357 0074 00000000 		.word	remoteControlSemaphoreHandle
+ 358 0078 00000000 		.word	remoteCmdQueue_attributes
+ 359 007c 00000000 		.word	remoteCmdQueueHandle
+ 361              		.section	.text.RemoteControlCallback,"ax",%progbits
+ 362              		.align	1
+ 363              		.global	RemoteControlCallback
+ 364              		.syntax unified
+ 365              		.thumb
+ 366              		.thumb_func
+ 368              	RemoteControlCallback:
+ 369              		@ args = 0, pretend = 0, frame = 0
+ 370              		@ frame_needed = 0, uses_anonymous_args = 0
+ 371 0000 10B5     		push	{r4, lr}
+ 372 0002 0446     		mov	r4, r0
+ 373 0004 084B     		ldr	r3, .L38
+ 374 0006 1978     		ldrb	r1, [r3]	@ zero_extendqisi2
+ 375 0008 0848     		ldr	r0, .L38+4
+ 376 000a FFF7FEFF 		bl	iBus_FSM_Parse
+ 377 000e 28B9     		cbnz	r0, .L37
+ 378              	.L35:
+ 379 0010 0122     		movs	r2, #1
+ 380 0012 0549     		ldr	r1, .L38
+ 381 0014 2046     		mov	r0, r4
+ 382 0016 FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 383 001a 10BD     		pop	{r4, pc}
+ 384              	.L37:
+ 385 001c 044B     		ldr	r3, .L38+8
+ 386 001e 1868     		ldr	r0, [r3]
+ 387 0020 FFF7FEFF 		bl	osSemaphoreRelease
+ 388 0024 F4E7     		b	.L35
+ 389              	.L39:
+ 390 0026 00BF     		.align	2
+ 391              	.L38:
+ 392 0028 00000000 		.word	byte
+ 393 002c 00000000 		.word	ibus_state
+ 394 0030 00000000 		.word	remoteControlSemaphoreHandle
+ 396              		.global	remoteCmdQueue_attributes
+ 397              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 398              		.align	2
+ 399              	.LC1:
+ 400 0000 72656D6F 		.ascii	"remoteCmdQueue\000"
+ 400      7465436D 
+ARM GAS  /tmp/ccnWVsTz.s 			page 8
+
+
+ 400      64517565 
+ 400      756500
+ 401              		.section	.rodata.remoteCmdQueue_attributes,"a"
+ 402              		.align	2
+ 405              	remoteCmdQueue_attributes:
+ 406 0000 00000000 		.word	.LC1
+ 407 0004 00000000 		.space	20
+ 407      00000000 
+ 407      00000000 
+ 407      00000000 
+ 407      00000000 
+ 408              		.global	remoteCmdQueueHandle
+ 409              		.section	.bss.remoteCmdQueueHandle,"aw",%nobits
+ 410              		.align	2
+ 413              	remoteCmdQueueHandle:
+ 414 0000 00000000 		.space	4
+ 415              		.global	rc_cmd
+ 416              		.section	.bss.rc_cmd,"aw",%nobits
+ 417              		.align	2
+ 420              	rc_cmd:
+ 421 0000 00000000 		.space	44
+ 421      00000000 
+ 421      00000000 
+ 421      00000000 
+ 421      00000000 
+ 422              		.global	remoteControlSemaphore_attributes
+ 423              		.section	.rodata.str1.4
+ 424 000f 00       		.align	2
+ 425              	.LC2:
+ 426 0010 72656D6F 		.ascii	"remoteControlSemaphore\000"
+ 426      7465436F 
+ 426      6E74726F 
+ 426      6C53656D 
+ 426      6170686F 
+ 427              		.section	.data.remoteControlSemaphore_attributes,"aw"
+ 428              		.align	2
+ 431              	remoteControlSemaphore_attributes:
+ 432 0000 10000000 		.word	.LC2
+ 433 0004 00000000 		.space	12
+ 433      00000000 
+ 433      00000000 
+ 434              		.global	remoteControlSemaphoreHandle
+ 435              		.section	.bss.remoteControlSemaphoreHandle,"aw",%nobits
+ 436              		.align	2
+ 439              	remoteControlSemaphoreHandle:
+ 440 0000 00000000 		.space	4
+ 441              		.global	byte
+ 442              		.section	.bss.byte,"aw",%nobits
+ 445              	byte:
+ 446 0000 00       		.space	1
+ 447              		.global	ibus_state
+ 448              		.section	.bss.ibus_state,"aw",%nobits
+ 449              		.align	2
+ 452              	ibus_state:
+ 453 0000 00000000 		.space	70
+ 453      00000000 
+ 453      00000000 
+ARM GAS  /tmp/ccnWVsTz.s 			page 9
+
+
+ 453      00000000 
+ 453      00000000 
+ 454              		.global	remoteControlTaskHandle
+ 455              		.section	.bss.remoteControlTaskHandle,"aw",%nobits
+ 456              		.align	2
+ 459              	remoteControlTaskHandle:
+ 460 0000 00000000 		.space	4
+ 461              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccnWVsTz.s 			page 10
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 remote_control.c
+     /tmp/ccnWVsTz.s:18     .text.RemoteControlTask:00000000 $t
+     /tmp/ccnWVsTz.s:24     .text.RemoteControlTask:00000000 RemoteControlTask
+     /tmp/ccnWVsTz.s:287    .text.RemoteControlTask:0000029c $d
+     /tmp/ccnWVsTz.s:420    .bss.rc_cmd:00000000 rc_cmd
+     /tmp/ccnWVsTz.s:413    .bss.remoteCmdQueueHandle:00000000 remoteCmdQueueHandle
+     /tmp/ccnWVsTz.s:439    .bss.remoteControlSemaphoreHandle:00000000 remoteControlSemaphoreHandle
+     /tmp/ccnWVsTz.s:452    .bss.ibus_state:00000000 ibus_state
+     /tmp/ccnWVsTz.s:295    .rodata.RemoteControl_Init.str1.4:00000000 $d
+     /tmp/ccnWVsTz.s:299    .text.RemoteControl_Init:00000000 $t
+     /tmp/ccnWVsTz.s:305    .text.RemoteControl_Init:00000000 RemoteControl_Init
+     /tmp/ccnWVsTz.s:351    .text.RemoteControl_Init:0000005c $d
+     /tmp/ccnWVsTz.s:445    .bss.byte:00000000 byte
+     /tmp/ccnWVsTz.s:459    .bss.remoteControlTaskHandle:00000000 remoteControlTaskHandle
+     /tmp/ccnWVsTz.s:431    .data.remoteControlSemaphore_attributes:00000000 remoteControlSemaphore_attributes
+     /tmp/ccnWVsTz.s:405    .rodata.remoteCmdQueue_attributes:00000000 remoteCmdQueue_attributes
+     /tmp/ccnWVsTz.s:362    .text.RemoteControlCallback:00000000 $t
+     /tmp/ccnWVsTz.s:368    .text.RemoteControlCallback:00000000 RemoteControlCallback
+     /tmp/ccnWVsTz.s:392    .text.RemoteControlCallback:00000028 $d
+     /tmp/ccnWVsTz.s:398    .rodata.str1.4:00000000 $d
+     /tmp/ccnWVsTz.s:402    .rodata.remoteCmdQueue_attributes:00000000 $d
+     /tmp/ccnWVsTz.s:410    .bss.remoteCmdQueueHandle:00000000 $d
+     /tmp/ccnWVsTz.s:417    .bss.rc_cmd:00000000 $d
+     /tmp/ccnWVsTz.s:428    .data.remoteControlSemaphore_attributes:00000000 $d
+     /tmp/ccnWVsTz.s:436    .bss.remoteControlSemaphoreHandle:00000000 $d
+     /tmp/ccnWVsTz.s:446    .bss.byte:00000000 $d
+     /tmp/ccnWVsTz.s:449    .bss.ibus_state:00000000 $d
+     /tmp/ccnWVsTz.s:456    .bss.remoteControlTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+osMessageQueuePut
+osSemaphoreAcquire
+HAL_UART_Receive_DMA
+memset
+osThreadNew
+osSemaphoreNew
+osMessageQueueNew
+iBus_FSM_Parse
+osSemaphoreRelease

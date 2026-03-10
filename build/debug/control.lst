@@ -1,0 +1,2086 @@
+ARM GAS  /tmp/cckas6V4.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"control.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/Src/control.c"
+  20              		.section	.text.checkNewControlMode,"ax",%progbits
+  21              		.align	1
+  22              		.global	checkNewControlMode
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	checkNewControlMode:
+  28              	.LFB138:
+   1:App/Src/control.c **** #include "control.h"
+   2:App/Src/control.c **** #include "cmsis_os.h"
+   3:App/Src/control.c **** #include "app_typedef.h"
+   4:App/Src/control.c **** #include "global.h"
+   5:App/Src/control.c **** #include "bldcMotor.h"
+   6:App/Src/control.c **** #include "stepMotor.h"
+   7:App/Src/control.c **** #include "math.h"
+   8:App/Src/control.c **** #include "config.h"
+   9:App/Src/control.c **** #include "can.h"
+  10:App/Src/control.c **** #include "cmsis_os2.h"
+  11:App/Src/control.c **** #include "stdlib.h"
+  12:App/Src/control.c **** 
+  13:App/Src/control.c **** osThreadId_t controlTaskHandle;
+  14:App/Src/control.c **** osThreadAttr_t controlTask_attributes = {
+  15:App/Src/control.c ****   .name = "controlTask",
+  16:App/Src/control.c ****   .stack_size = 128 * 4,
+  17:App/Src/control.c ****   .priority = (osPriority_t) osPriorityNormal,
+  18:App/Src/control.c **** };
+  19:App/Src/control.c **** MotionMode_t motion_mode = ACKERMAN_MODE;
+  20:App/Src/control.c **** ControlMode_t control_mode = STANDBY_MODE;
+  21:App/Src/control.c **** 
+  22:App/Src/control.c **** RC_Cmd_t rc_cmd_received;
+  23:App/Src/control.c **** CAN_Cmd_t can_cmd_received;
+  24:App/Src/control.c **** MotionMode_t motion_cmd;
+  25:App/Src/control.c **** 
+  26:App/Src/control.c **** VehicleState_t vehicle_state;
+  27:App/Src/control.c **** 
+  28:App/Src/control.c **** float linear_vel_cmd = 0.0f;
+  29:App/Src/control.c **** float steering_angle_cmd = 0.0f;
+  30:App/Src/control.c **** float angular_vel_cmd = 0.0f;
+ARM GAS  /tmp/cckas6V4.s 			page 2
+
+
+  31:App/Src/control.c **** 
+  32:App/Src/control.c **** double duty1 = 0.0f;
+  33:App/Src/control.c **** double duty2 = 0.0f;
+  34:App/Src/control.c **** 
+  35:App/Src/control.c **** double alpha1 ;
+  36:App/Src/control.c **** double alpha2 ;
+  37:App/Src/control.c **** 
+  38:App/Src/control.c **** uint8_t check_rc_on_off = 0x00; 
+  39:App/Src/control.c **** uint32_t last_rc_time = 0;
+  40:App/Src/control.c **** uint32_t now_rc;
+  41:App/Src/control.c **** 
+  42:App/Src/control.c **** extern volatile uint8_t system_control_mode; 
+  43:App/Src/control.c **** extern volatile uint8_t system_motion_mode;
+  44:App/Src/control.c **** 
+  45:App/Src/control.c **** ControlMode_t checkNewControlMode()
+  46:App/Src/control.c **** {
+  29              		.loc 1 46 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 48
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33 0000 10B5     		push	{r4, lr}
+  34              		.cfi_def_cfa_offset 8
+  35              		.cfi_offset 4, -8
+  36              		.cfi_offset 14, -4
+  37 0002 8CB0     		sub	sp, sp, #48
+  38              		.cfi_def_cfa_offset 56
+  47:App/Src/control.c ****     static uint16_t last_ch5_val = 0; // 0 để khởi tạo lần đầu
+  39              		.loc 1 47 5 view .LVU1
+  48:App/Src/control.c ****     
+  49:App/Src/control.c ****     now_rc = osKernelGetTickCount();
+  40              		.loc 1 49 5 view .LVU2
+  41              		.loc 1 49 14 is_stmt 0 view .LVU3
+  42 0004 FFF7FEFF 		bl	osKernelGetTickCount
+  43              	.LVL0:
+  44              		.loc 1 49 12 discriminator 1 view .LVU4
+  45 0008 364B     		ldr	r3, .L12
+  46 000a 1860     		str	r0, [r3]
+  50:App/Src/control.c ****     
+  51:App/Src/control.c ****     // 1. RÚT SẠCH HÀNG ĐỢI ĐỂ CHỐNG LAG: Luôn lấy gói tin RC mới nhất
+  52:App/Src/control.c ****     osStatus_t status_rc = osError;
+  47              		.loc 1 52 5 is_stmt 1 view .LVU5
+  48              	.LVL1:
+  53:App/Src/control.c ****     RC_Cmd_t temp_rc;
+  49              		.loc 1 53 5 view .LVU6
+  54:App/Src/control.c ****     while(osMessageQueueGet(remoteCmdQueueHandle, &temp_rc, NULL, 0) == osOK)
+  50              		.loc 1 54 5 view .LVU7
+  52:App/Src/control.c ****     RC_Cmd_t temp_rc;
+  51              		.loc 1 52 16 is_stmt 0 view .LVU8
+  52 000c 4FF0FF34 		mov	r4, #-1
+  53              		.loc 1 54 10 view .LVU9
+  54 0010 0DE0     		b	.L2
+  55              	.LVL2:
+  56              	.L3:
+  55:App/Src/control.c ****     {
+  56:App/Src/control.c ****         rc_cmd_received = temp_rc;
+  57              		.loc 1 56 9 is_stmt 1 view .LVU10
+  58              		.loc 1 56 25 is_stmt 0 view .LVU11
+ARM GAS  /tmp/cckas6V4.s 			page 3
+
+
+  59 0012 354C     		ldr	r4, .L12+4
+  60              	.LVL3:
+  61              		.loc 1 56 25 view .LVU12
+  62 0014 0DF1040E 		add	lr, sp, #4
+  63 0018 BEE80F00 		ldmia	lr!, {r0, r1, r2, r3}
+  64 001c 0FC4     		stmia	r4!, {r0, r1, r2, r3}
+  65 001e BEE80F00 		ldmia	lr!, {r0, r1, r2, r3}
+  66 0022 0FC4     		stmia	r4!, {r0, r1, r2, r3}
+  67 0024 9EE80700 		ldm	lr, {r0, r1, r2}
+  68 0028 84E80700 		stm	r4, {r0, r1, r2}
+  57:App/Src/control.c ****         status_rc = osOK;
+  69              		.loc 1 57 9 is_stmt 1 view .LVU13
+  70              	.LVL4:
+  71              		.loc 1 57 19 is_stmt 0 view .LVU14
+  72 002c 6446     		mov	r4, ip
+  73              	.LVL5:
+  74              	.L2:
+  54:App/Src/control.c ****     {
+  75              		.loc 1 54 70 is_stmt 1 view .LVU15
+  54:App/Src/control.c ****     {
+  76              		.loc 1 54 11 is_stmt 0 view .LVU16
+  77 002e 0023     		movs	r3, #0
+  78 0030 1A46     		mov	r2, r3
+  79 0032 01A9     		add	r1, sp, #4
+  80 0034 2D48     		ldr	r0, .L12+8
+  81 0036 0068     		ldr	r0, [r0]
+  82 0038 FFF7FEFF 		bl	osMessageQueueGet
+  83              	.LVL6:
+  54:App/Src/control.c ****     {
+  84              		.loc 1 54 70 discriminator 1 view .LVU17
+  85 003c 8446     		mov	ip, r0
+  86 003e 0028     		cmp	r0, #0
+  87 0040 E7D0     		beq	.L3
+  58:App/Src/control.c ****     }
+  59:App/Src/control.c **** 
+  60:App/Src/control.c ****     if(status_rc == osOK)
+  88              		.loc 1 60 5 is_stmt 1 view .LVU18
+  89              		.loc 1 60 7 is_stmt 0 view .LVU19
+  90 0042 54BB     		cbnz	r4, .L4
+  61:App/Src/control.c ****     {
+  62:App/Src/control.c ****         last_rc_time = now_rc;
+  91              		.loc 1 62 9 is_stmt 1 view .LVU20
+  92              		.loc 1 62 22 is_stmt 0 view .LVU21
+  93 0044 274B     		ldr	r3, .L12
+  94 0046 1A68     		ldr	r2, [r3]
+  95 0048 294B     		ldr	r3, .L12+12
+  96 004a 1A60     		str	r2, [r3]
+  63:App/Src/control.c ****         check_rc_on_off = 0x00;
+  97              		.loc 1 63 9 is_stmt 1 view .LVU22
+  98              		.loc 1 63 25 is_stmt 0 view .LVU23
+  99 004c 294B     		ldr	r3, .L12+16
+ 100 004e 1C70     		strb	r4, [r3]
+  64:App/Src/control.c **** 
+  65:App/Src/control.c ****         // Khởi tạo vị trí công tắc ở lần đọc đầu tiên
+  66:App/Src/control.c ****         if (last_ch5_val == 0) last_ch5_val = rc_cmd_received.channels[5];
+ 101              		.loc 1 66 9 is_stmt 1 view .LVU24
+ 102              		.loc 1 66 26 is_stmt 0 view .LVU25
+ARM GAS  /tmp/cckas6V4.s 			page 4
+
+
+ 103 0050 294B     		ldr	r3, .L12+20
+ 104 0052 1B88     		ldrh	r3, [r3]
+ 105              		.loc 1 66 12 view .LVU26
+ 106 0054 1BB9     		cbnz	r3, .L5
+ 107              		.loc 1 66 32 is_stmt 1 discriminator 1 view .LVU27
+ 108              		.loc 1 66 71 is_stmt 0 discriminator 1 view .LVU28
+ 109 0056 244B     		ldr	r3, .L12+4
+ 110 0058 9A89     		ldrh	r2, [r3, #12]
+ 111              		.loc 1 66 45 discriminator 1 view .LVU29
+ 112 005a 274B     		ldr	r3, .L12+20
+ 113 005c 1A80     		strh	r2, [r3]	@ movhi
+ 114              	.L5:
+  67:App/Src/control.c **** 
+  68:App/Src/control.c ****         // --- TAY CẦM CƯỚP QUYỀN ĐIỀU KHIỂN ---
+  69:App/Src/control.c ****         if (abs(rc_cmd_received.channels[5] - last_ch5_val) > 200) 
+ 115              		.loc 1 69 9 is_stmt 1 view .LVU30
+ 116              		.loc 1 69 41 is_stmt 0 view .LVU31
+ 117 005e 224B     		ldr	r3, .L12+4
+ 118 0060 9A89     		ldrh	r2, [r3, #12]
+ 119              		.loc 1 69 45 view .LVU32
+ 120 0062 254B     		ldr	r3, .L12+20
+ 121 0064 1B88     		ldrh	r3, [r3]
+ 122 0066 D31A     		subs	r3, r2, r3
+ 123              		.loc 1 69 13 view .LVU33
+ 124 0068 002B     		cmp	r3, #0
+ 125 006a B8BF     		it	lt
+ 126 006c 5B42     		rsblt	r3, r3, #0
+ 127              		.loc 1 69 12 view .LVU34
+ 128 006e C82B     		cmp	r3, #200
+ 129 0070 21DD     		ble	.L6
+  70:App/Src/control.c ****         {
+  71:App/Src/control.c ****             last_ch5_val = rc_cmd_received.channels[5]; 
+ 130              		.loc 1 71 13 is_stmt 1 view .LVU35
+ 131              		.loc 1 71 26 is_stmt 0 view .LVU36
+ 132 0072 214B     		ldr	r3, .L12+20
+ 133 0074 1A80     		strh	r2, [r3]	@ movhi
+  72:App/Src/control.c ****             
+  73:App/Src/control.c ****             if (rc_cmd_received.channels[5] < 1200)      system_control_mode = STANDBY_MODE;
+ 134              		.loc 1 73 13 is_stmt 1 view .LVU37
+ 135              		.loc 1 73 16 is_stmt 0 view .LVU38
+ 136 0076 B2F5966F 		cmp	r2, #1200
+ 137 007a 03D2     		bcs	.L7
+ 138              		.loc 1 73 58 is_stmt 1 discriminator 1 view .LVU39
+ 139              		.loc 1 73 78 is_stmt 0 discriminator 1 view .LVU40
+ 140 007c 1F4B     		ldr	r3, .L12+24
+ 141 007e 0022     		movs	r2, #0
+ 142 0080 1A70     		strb	r2, [r3]
+ 143 0082 18E0     		b	.L6
+ 144              	.L7:
+  74:App/Src/control.c ****             else if (rc_cmd_received.channels[5] < 1800) system_control_mode = REMOTE_CONTROL_MODE;
+ 145              		.loc 1 74 18 is_stmt 1 view .LVU41
+ 146              		.loc 1 74 21 is_stmt 0 view .LVU42
+ 147 0084 B2F5E16F 		cmp	r2, #1800
+ 148 0088 03D2     		bcs	.L8
+ 149              		.loc 1 74 58 is_stmt 1 discriminator 1 view .LVU43
+ 150              		.loc 1 74 78 is_stmt 0 discriminator 1 view .LVU44
+ 151 008a 1C4B     		ldr	r3, .L12+24
+ARM GAS  /tmp/cckas6V4.s 			page 5
+
+
+ 152 008c 0122     		movs	r2, #1
+ 153 008e 1A70     		strb	r2, [r3]
+ 154 0090 11E0     		b	.L6
+ 155              	.L8:
+  75:App/Src/control.c ****             else                                         system_control_mode = CAN_CONTROL_MODE;
+ 156              		.loc 1 75 58 is_stmt 1 view .LVU45
+ 157              		.loc 1 75 78 is_stmt 0 view .LVU46
+ 158 0092 1A4B     		ldr	r3, .L12+24
+ 159 0094 0222     		movs	r2, #2
+ 160 0096 1A70     		strb	r2, [r3]
+ 161 0098 0DE0     		b	.L6
+ 162              	.L4:
+  76:App/Src/control.c ****         }
+  77:App/Src/control.c ****     }
+  78:App/Src/control.c ****     else
+  79:App/Src/control.c ****     {
+  80:App/Src/control.c ****         // --- TIMEOUT TAY CẦM (> 200ms) ---
+  81:App/Src/control.c ****         if(now_rc - last_rc_time > 200)
+ 163              		.loc 1 81 9 is_stmt 1 view .LVU47
+ 164              		.loc 1 81 19 is_stmt 0 view .LVU48
+ 165 009a 124B     		ldr	r3, .L12
+ 166 009c 1B68     		ldr	r3, [r3]
+ 167 009e 144A     		ldr	r2, .L12+12
+ 168 00a0 1268     		ldr	r2, [r2]
+ 169 00a2 9B1A     		subs	r3, r3, r2
+ 170              		.loc 1 81 11 view .LVU49
+ 171 00a4 C82B     		cmp	r3, #200
+ 172 00a6 06D9     		bls	.L6
+  82:App/Src/control.c ****         {
+  83:App/Src/control.c ****             check_rc_on_off = 0x02; 
+ 173              		.loc 1 83 13 is_stmt 1 view .LVU50
+ 174              		.loc 1 83 29 is_stmt 0 view .LVU51
+ 175 00a8 124B     		ldr	r3, .L12+16
+ 176 00aa 0222     		movs	r2, #2
+ 177 00ac 1A70     		strb	r2, [r3]
+  84:App/Src/control.c ****             if (system_control_mode == REMOTE_CONTROL_MODE) {
+ 178              		.loc 1 84 13 is_stmt 1 view .LVU52
+ 179              		.loc 1 84 37 is_stmt 0 view .LVU53
+ 180 00ae 134B     		ldr	r3, .L12+24
+ 181 00b0 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 182              		.loc 1 84 16 view .LVU54
+ 183 00b2 012B     		cmp	r3, #1
+ 184 00b4 11D0     		beq	.L11
+ 185              	.L6:
+  85:App/Src/control.c ****                 system_control_mode = STANDBY_MODE;
+  86:App/Src/control.c ****             }
+  87:App/Src/control.c ****         }
+  88:App/Src/control.c ****     }
+  89:App/Src/control.c **** 
+  90:App/Src/control.c ****     ControlMode_t new_mode = (ControlMode_t)system_control_mode;
+ 186              		.loc 1 90 5 is_stmt 1 view .LVU55
+ 187              		.loc 1 90 19 is_stmt 0 view .LVU56
+ 188 00b6 114B     		ldr	r3, .L12+24
+ 189 00b8 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 190 00ba D8B2     		uxtb	r0, r3
+ 191              	.LVL7:
+  91:App/Src/control.c **** 
+ARM GAS  /tmp/cckas6V4.s 			page 6
+
+
+  92:App/Src/control.c ****     // BẮT SỰ KIỆN ĐỔI MODE ĐỂ RESET VẬN TỐC
+  93:App/Src/control.c ****     static ControlMode_t prev_control_mode = STANDBY_MODE;
+ 192              		.loc 1 93 5 is_stmt 1 view .LVU57
+  94:App/Src/control.c ****     if (new_mode != prev_control_mode)
+ 193              		.loc 1 94 5 view .LVU58
+ 194              		.loc 1 94 18 is_stmt 0 view .LVU59
+ 195 00bc 104A     		ldr	r2, .L12+28
+ 196 00be 1278     		ldrb	r2, [r2]	@ zero_extendqisi2
+ 197              		.loc 1 94 8 view .LVU60
+ 198 00c0 9342     		cmp	r3, r2
+ 199 00c2 08D0     		beq	.L9
+  95:App/Src/control.c ****     {
+  96:App/Src/control.c ****         linear_vel_cmd = 0.0f;
+ 200              		.loc 1 96 9 is_stmt 1 view .LVU61
+ 201              		.loc 1 96 24 is_stmt 0 view .LVU62
+ 202 00c4 0023     		movs	r3, #0
+ 203 00c6 0F4A     		ldr	r2, .L12+32
+ 204 00c8 1360     		str	r3, [r2]	@ float
+  97:App/Src/control.c ****         steering_angle_cmd = 0.0f;
+ 205              		.loc 1 97 9 is_stmt 1 view .LVU63
+ 206              		.loc 1 97 28 is_stmt 0 view .LVU64
+ 207 00ca 0F4A     		ldr	r2, .L12+36
+ 208 00cc 1360     		str	r3, [r2]	@ float
+  98:App/Src/control.c ****         angular_vel_cmd = 0.0f;
+ 209              		.loc 1 98 9 is_stmt 1 view .LVU65
+ 210              		.loc 1 98 25 is_stmt 0 view .LVU66
+ 211 00ce 0F4A     		ldr	r2, .L12+40
+ 212 00d0 1360     		str	r3, [r2]	@ float
+  99:App/Src/control.c ****         prev_control_mode = new_mode;
+ 213              		.loc 1 99 9 is_stmt 1 view .LVU67
+ 214              		.loc 1 99 27 is_stmt 0 view .LVU68
+ 215 00d2 0B4B     		ldr	r3, .L12+28
+ 216 00d4 1870     		strb	r0, [r3]
+ 217              	.L9:
+ 100:App/Src/control.c ****     }
+ 101:App/Src/control.c **** 
+ 102:App/Src/control.c ****     return new_mode;
+ 218              		.loc 1 102 5 is_stmt 1 view .LVU69
+ 103:App/Src/control.c **** }
+ 219              		.loc 1 103 1 is_stmt 0 view .LVU70
+ 220 00d6 0CB0     		add	sp, sp, #48
+ 221              		.cfi_remember_state
+ 222              		.cfi_def_cfa_offset 8
+ 223              		@ sp needed
+ 224 00d8 10BD     		pop	{r4, pc}
+ 225              	.LVL8:
+ 226              	.L11:
+ 227              		.cfi_restore_state
+  85:App/Src/control.c ****             }
+ 228              		.loc 1 85 17 is_stmt 1 view .LVU71
+  85:App/Src/control.c ****             }
+ 229              		.loc 1 85 37 is_stmt 0 view .LVU72
+ 230 00da 084B     		ldr	r3, .L12+24
+ 231 00dc 0022     		movs	r2, #0
+ 232 00de 1A70     		strb	r2, [r3]
+ 233 00e0 E9E7     		b	.L6
+ 234              	.L13:
+ARM GAS  /tmp/cckas6V4.s 			page 7
+
+
+ 235 00e2 00BF     		.align	2
+ 236              	.L12:
+ 237 00e4 00000000 		.word	now_rc
+ 238 00e8 00000000 		.word	rc_cmd_received
+ 239 00ec 00000000 		.word	remoteCmdQueueHandle
+ 240 00f0 00000000 		.word	last_rc_time
+ 241 00f4 00000000 		.word	check_rc_on_off
+ 242 00f8 00000000 		.word	last_ch5_val.3
+ 243 00fc 00000000 		.word	system_control_mode
+ 244 0100 00000000 		.word	prev_control_mode.2
+ 245 0104 00000000 		.word	linear_vel_cmd
+ 246 0108 00000000 		.word	steering_angle_cmd
+ 247 010c 00000000 		.word	angular_vel_cmd
+ 248              		.cfi_endproc
+ 249              	.LFE138:
+ 251              		.section	.text.preTransistionMode,"ax",%progbits
+ 252              		.align	1
+ 253              		.global	preTransistionMode
+ 254              		.syntax unified
+ 255              		.thumb
+ 256              		.thumb_func
+ 258              	preTransistionMode:
+ 259              	.LFB139:
+ 104:App/Src/control.c **** void preTransistionMode()
+ 105:App/Src/control.c **** {
+ 260              		.loc 1 105 1 is_stmt 1 view -0
+ 261              		.cfi_startproc
+ 262              		@ args = 0, pretend = 0, frame = 0
+ 263              		@ frame_needed = 0, uses_anonymous_args = 0
+ 264 0000 08B5     		push	{r3, lr}
+ 265              		.cfi_def_cfa_offset 8
+ 266              		.cfi_offset 3, -8
+ 267              		.cfi_offset 14, -4
+ 106:App/Src/control.c ****     // Implement any necessary logic for pre-transition mode here
+ 107:App/Src/control.c ****     // For example, you might want to gradually reduce speed or perform safety checks before switch
+ 108:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_1, 0);
+ 268              		.loc 1 108 5 view .LVU74
+ 269 0002 0021     		movs	r1, #0
+ 270 0004 0846     		mov	r0, r1
+ 271 0006 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 272              	.LVL9:
+ 109:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_2, 0);
+ 273              		.loc 1 109 5 view .LVU75
+ 274 000a 0021     		movs	r1, #0
+ 275 000c 0420     		movs	r0, #4
+ 276 000e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 277              	.LVL10:
+ 110:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_3, 0);
+ 278              		.loc 1 110 5 view .LVU76
+ 279 0012 0021     		movs	r1, #0
+ 280 0014 0820     		movs	r0, #8
+ 281 0016 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 282              	.LVL11:
+ 111:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_4, 0);
+ 283              		.loc 1 111 5 view .LVU77
+ 284 001a 0021     		movs	r1, #0
+ 285 001c 0C20     		movs	r0, #12
+ARM GAS  /tmp/cckas6V4.s 			page 8
+
+
+ 286 001e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 287              	.LVL12:
+ 112:App/Src/control.c **** }
+ 288              		.loc 1 112 1 is_stmt 0 view .LVU78
+ 289 0022 08BD     		pop	{r3, pc}
+ 290              		.cfi_endproc
+ 291              	.LFE139:
+ 293              		.section	.text.inTransitionMode,"ax",%progbits
+ 294              		.align	1
+ 295              		.global	inTransitionMode
+ 296              		.syntax unified
+ 297              		.thumb
+ 298              		.thumb_func
+ 300              	inTransitionMode:
+ 301              	.LFB140:
+ 113:App/Src/control.c **** 
+ 114:App/Src/control.c **** void inTransitionMode()
+ 115:App/Src/control.c **** {
+ 302              		.loc 1 115 1 is_stmt 1 view -0
+ 303              		.cfi_startproc
+ 304              		@ args = 0, pretend = 0, frame = 0
+ 305              		@ frame_needed = 0, uses_anonymous_args = 0
+ 306 0000 08B5     		push	{r3, lr}
+ 307              		.cfi_def_cfa_offset 8
+ 308              		.cfi_offset 3, -8
+ 309              		.cfi_offset 14, -4
+ 116:App/Src/control.c ****     // Implement any necessary logic for in-transition mode here
+ 117:App/Src/control.c ****     // This could involve monitoring certain conditions or timers to determine when the transition 
+ 118:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_1, 0);
+ 310              		.loc 1 118 5 view .LVU80
+ 311 0002 0021     		movs	r1, #0
+ 312 0004 0846     		mov	r0, r1
+ 313 0006 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 314              	.LVL13:
+ 119:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_2, 0);
+ 315              		.loc 1 119 5 view .LVU81
+ 316 000a 0021     		movs	r1, #0
+ 317 000c 0420     		movs	r0, #4
+ 318 000e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 319              	.LVL14:
+ 120:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_3, 0);
+ 320              		.loc 1 120 5 view .LVU82
+ 321 0012 0021     		movs	r1, #0
+ 322 0014 0820     		movs	r0, #8
+ 323 0016 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 324              	.LVL15:
+ 121:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_4, 0);
+ 325              		.loc 1 121 5 view .LVU83
+ 326 001a 0021     		movs	r1, #0
+ 327 001c 0C20     		movs	r0, #12
+ 328 001e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 329              	.LVL16:
+ 122:App/Src/control.c **** }
+ 330              		.loc 1 122 1 is_stmt 0 view .LVU84
+ 331 0022 08BD     		pop	{r3, pc}
+ 332              		.cfi_endproc
+ 333              	.LFE140:
+ARM GAS  /tmp/cckas6V4.s 			page 9
+
+
+ 335              		.section	.text.ackermanMotionControl,"ax",%progbits
+ 336              		.align	1
+ 337              		.global	ackermanMotionControl
+ 338              		.syntax unified
+ 339              		.thumb
+ 340              		.thumb_func
+ 342              	ackermanMotionControl:
+ 343              	.LFB141:
+ 123:App/Src/control.c **** 
+ 124:App/Src/control.c **** void ackermanMotionControl()
+ 125:App/Src/control.c **** {
+ 344              		.loc 1 125 1 is_stmt 1 view -0
+ 345              		.cfi_startproc
+ 346              		@ args = 0, pretend = 0, frame = 8
+ 347              		@ frame_needed = 0, uses_anonymous_args = 0
+ 348 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 349              		.cfi_def_cfa_offset 20
+ 350              		.cfi_offset 4, -20
+ 351              		.cfi_offset 5, -16
+ 352              		.cfi_offset 6, -12
+ 353              		.cfi_offset 7, -8
+ 354              		.cfi_offset 14, -4
+ 355 0002 2DED048B 		vpush.64	{d8, d9}
+ 356              		.cfi_def_cfa_offset 36
+ 357              		.cfi_offset 80, -36
+ 358              		.cfi_offset 81, -32
+ 359              		.cfi_offset 82, -28
+ 360              		.cfi_offset 83, -24
+ 361 0006 83B0     		sub	sp, sp, #12
+ 362              		.cfi_def_cfa_offset 48
+ 126:App/Src/control.c ****     // Implement Ackerman steering control logic here
+ 127:App/Src/control.c ****     if(steering_angle_cmd == 0.0f)
+ 363              		.loc 1 127 5 view .LVU86
+ 364              		.loc 1 127 27 is_stmt 0 view .LVU87
+ 365 0008 904B     		ldr	r3, .L26
+ 366 000a D3ED007A 		vldr.32	s15, [r3]
+ 367              		.loc 1 127 7 view .LVU88
+ 368 000e F5EE407A 		vcmp.f32	s15, #0
+ 369 0012 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 370 0016 68D1     		bne	.L19
+ 128:App/Src/control.c ****     {
+ 129:App/Src/control.c ****         // Move straight
+ 130:App/Src/control.c ****         // setBLDCMotorDutyCycle(TIM_CHANNEL_1, (int8_t)(linear_vel_cmd / MAX_SPEED * 100));
+ 131:App/Src/control.c ****         // setBLDCMotorDutyCycle(TIM_CHANNEL_2, (int8_t)(linear_vel_cmd / MAX_SPEED * 100));
+ 132:App/Src/control.c ****         // setBLDCMotorDutyCycle(TIM_CHANNEL_3, (int8_t)(linear_vel_cmd / MAX_SPEED * 100));
+ 133:App/Src/control.c ****         // setBLDCMotorDutyCycle(TIM_CHANNEL_4, (int8_t)(linear_vel_cmd / MAX_SPEED * 100));
+ 134:App/Src/control.c ****         duty1 = (int8_t)(linear_vel_cmd / MAX_SPEED * 100);
+ 371              		.loc 1 134 9 is_stmt 1 view .LVU89
+ 372              		.loc 1 134 53 is_stmt 0 view .LVU90
+ 373 0018 8D4B     		ldr	r3, .L26+4
+ 374 001a D3ED007A 		vldr.32	s15, [r3]
+ 375 001e 9FED8D7A 		vldr.32	s14, .L26+8
+ 376 0022 67EE877A 		vmul.f32	s15, s15, s14
+ 377              		.loc 1 134 17 view .LVU91
+ 378 0026 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 379 002a CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 380              		.loc 1 134 15 view .LVU92
+ARM GAS  /tmp/cckas6V4.s 			page 10
+
+
+ 381 002e 9DF90400 		ldrsb	r0, [sp, #4]
+ 382 0032 FFF7FEFF 		bl	__aeabi_i2d
+ 383              	.LVL17:
+ 384 0036 884B     		ldr	r3, .L26+12
+ 385 0038 C3E90001 		strd	r0, [r3]
+ 135:App/Src/control.c ****         duty2 = (int8_t)(linear_vel_cmd / MAX_SPEED * 100);
+ 386              		.loc 1 135 9 is_stmt 1 view .LVU93
+ 387              		.loc 1 135 15 is_stmt 0 view .LVU94
+ 388 003c 874B     		ldr	r3, .L26+16
+ 389 003e C3E90001 		strd	r0, [r3]
+ 136:App/Src/control.c ****         alpha1 = 0.0f;
+ 390              		.loc 1 136 9 is_stmt 1 view .LVU95
+ 391              		.loc 1 136 16 is_stmt 0 view .LVU96
+ 392 0042 0022     		movs	r2, #0
+ 393 0044 0023     		movs	r3, #0
+ 394 0046 8649     		ldr	r1, .L26+20
+ 395 0048 C1E90023 		strd	r2, [r1]
+ 137:App/Src/control.c ****         alpha2 = 0.0f;
+ 396              		.loc 1 137 9 is_stmt 1 view .LVU97
+ 397              		.loc 1 137 16 is_stmt 0 view .LVU98
+ 398 004c 8549     		ldr	r1, .L26+24
+ 399 004e C1E90023 		strd	r2, [r1]
+ 400              	.L20:
+ 138:App/Src/control.c ****     }else{
+ 139:App/Src/control.c ****         alpha1 = atan2(L*tan(steering_angle_cmd), L - D*tan(steering_angle_cmd));
+ 140:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 141:App/Src/control.c ****         if(fabs(alpha1) > fabs(alpha2))
+ 142:App/Src/control.c ****         {
+ 143:App/Src/control.c ****             duty2 = (int8_t)(linear_vel_cmd / MAX_SPEED * 100);
+ 144:App/Src/control.c ****             duty1 = (int8_t)(duty2 * sin(alpha2) / sin(alpha1));
+ 145:App/Src/control.c ****         }
+ 146:App/Src/control.c ****         else
+ 147:App/Src/control.c ****         {
+ 148:App/Src/control.c ****             duty1 = (int8_t)(linear_vel_cmd / MAX_SPEED * 100);
+ 149:App/Src/control.c ****             duty2 = (int8_t)(duty1 * sin(alpha1) / sin(alpha2));
+ 150:App/Src/control.c ****         }
+ 151:App/Src/control.c ****     }
+ 152:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_1, (int8_t)duty1);
+ 401              		.loc 1 152 5 is_stmt 1 view .LVU99
+ 402 0052 814D     		ldr	r5, .L26+12
+ 403              		.loc 1 152 42 is_stmt 0 view .LVU100
+ 404 0054 D5E90001 		ldrd	r0, [r5]
+ 405 0058 FFF7FEFF 		bl	__aeabi_d2iz
+ 406              	.LVL18:
+ 407              		.loc 1 152 5 view .LVU101
+ 408 005c 41B2     		sxtb	r1, r0
+ 409 005e 0020     		movs	r0, #0
+ 410 0060 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 411              	.LVL19:
+ 153:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_2, (int8_t)duty2);
+ 412              		.loc 1 153 5 is_stmt 1 view .LVU102
+ 413 0064 7D4C     		ldr	r4, .L26+16
+ 414              		.loc 1 153 42 is_stmt 0 view .LVU103
+ 415 0066 D4E90001 		ldrd	r0, [r4]
+ 416 006a FFF7FEFF 		bl	__aeabi_d2iz
+ 417              	.LVL20:
+ 418              		.loc 1 153 5 view .LVU104
+ARM GAS  /tmp/cckas6V4.s 			page 11
+
+
+ 419 006e 41B2     		sxtb	r1, r0
+ 420 0070 0420     		movs	r0, #4
+ 421 0072 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 422              	.LVL21:
+ 154:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_3, (int8_t)duty1);
+ 423              		.loc 1 154 5 is_stmt 1 view .LVU105
+ 424              		.loc 1 154 42 is_stmt 0 view .LVU106
+ 425 0076 D5E90001 		ldrd	r0, [r5]
+ 426 007a FFF7FEFF 		bl	__aeabi_d2iz
+ 427              	.LVL22:
+ 428              		.loc 1 154 5 view .LVU107
+ 429 007e 41B2     		sxtb	r1, r0
+ 430 0080 0820     		movs	r0, #8
+ 431 0082 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 432              	.LVL23:
+ 155:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_4, (int8_t)duty2);
+ 433              		.loc 1 155 5 is_stmt 1 view .LVU108
+ 434              		.loc 1 155 42 is_stmt 0 view .LVU109
+ 435 0086 D4E90001 		ldrd	r0, [r4]
+ 436 008a FFF7FEFF 		bl	__aeabi_d2iz
+ 437              	.LVL24:
+ 438              		.loc 1 155 5 view .LVU110
+ 439 008e 41B2     		sxtb	r1, r0
+ 440 0090 0C20     		movs	r0, #12
+ 441 0092 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 442              	.LVL25:
+ 156:App/Src/control.c ****     setSteeringAngle(1, alpha1);
+ 443              		.loc 1 156 5 is_stmt 1 view .LVU111
+ 444 0096 724D     		ldr	r5, .L26+20
+ 445 0098 D5E90001 		ldrd	r0, [r5]
+ 446 009c FFF7FEFF 		bl	__aeabi_d2f
+ 447              	.LVL26:
+ 448 00a0 00EE100A 		vmov	s0, r0
+ 449 00a4 0120     		movs	r0, #1
+ 450 00a6 FFF7FEFF 		bl	setSteeringAngle
+ 451              	.LVL27:
+ 157:App/Src/control.c ****     setSteeringAngle(2, alpha2);
+ 452              		.loc 1 157 5 view .LVU112
+ 453 00aa 6E4C     		ldr	r4, .L26+24
+ 454 00ac D4E90001 		ldrd	r0, [r4]
+ 455 00b0 FFF7FEFF 		bl	__aeabi_d2f
+ 456              	.LVL28:
+ 457 00b4 00EE100A 		vmov	s0, r0
+ 458 00b8 0220     		movs	r0, #2
+ 459 00ba FFF7FEFF 		bl	setSteeringAngle
+ 460              	.LVL29:
+ 158:App/Src/control.c ****     setSteeringAngle(3, alpha1);
+ 461              		.loc 1 158 5 view .LVU113
+ 462 00be D5E90001 		ldrd	r0, [r5]
+ 463 00c2 FFF7FEFF 		bl	__aeabi_d2f
+ 464              	.LVL30:
+ 465 00c6 00EE100A 		vmov	s0, r0
+ 466 00ca 0320     		movs	r0, #3
+ 467 00cc FFF7FEFF 		bl	setSteeringAngle
+ 468              	.LVL31:
+ 159:App/Src/control.c ****     setSteeringAngle(4, alpha2);
+ 469              		.loc 1 159 5 view .LVU114
+ARM GAS  /tmp/cckas6V4.s 			page 12
+
+
+ 470 00d0 D4E90001 		ldrd	r0, [r4]
+ 471 00d4 FFF7FEFF 		bl	__aeabi_d2f
+ 472              	.LVL32:
+ 473 00d8 00EE100A 		vmov	s0, r0
+ 474 00dc 0420     		movs	r0, #4
+ 475 00de FFF7FEFF 		bl	setSteeringAngle
+ 476              	.LVL33:
+ 160:App/Src/control.c **** 
+ 161:App/Src/control.c **** }
+ 477              		.loc 1 161 1 is_stmt 0 view .LVU115
+ 478 00e2 03B0     		add	sp, sp, #12
+ 479              		.cfi_remember_state
+ 480              		.cfi_def_cfa_offset 36
+ 481              		@ sp needed
+ 482 00e4 BDEC048B 		vldm	sp!, {d8-d9}
+ 483              		.cfi_restore 82
+ 484              		.cfi_restore 83
+ 485              		.cfi_restore 80
+ 486              		.cfi_restore 81
+ 487              		.cfi_def_cfa_offset 20
+ 488 00e8 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 489              	.L19:
+ 490              		.cfi_restore_state
+ 139:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 491              		.loc 1 139 9 is_stmt 1 view .LVU116
+ 139:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 492              		.loc 1 139 26 is_stmt 0 view .LVU117
+ 493 00ea 17EE900A 		vmov	r0, s15
+ 494 00ee FFF7FEFF 		bl	__aeabi_f2d
+ 495              	.LVL34:
+ 496 00f2 41EC100B 		vmov	d0, r0, r1
+ 497 00f6 FFF7FEFF 		bl	tan
+ 498              	.LVL35:
+ 499 00fa 55EC104B 		vmov	r4, r5, d0
+ 139:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 500              		.loc 1 139 18 discriminator 1 view .LVU118
+ 501 00fe 0022     		movs	r2, #0
+ 502 0100 594B     		ldr	r3, .L26+28
+ 503 0102 2046     		mov	r0, r4
+ 504 0104 2946     		mov	r1, r5
+ 505 0106 FFF7FEFF 		bl	__aeabi_dmul
+ 506              	.LVL36:
+ 507 010a 41EC190B 		vmov	d9, r0, r1
+ 139:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 508              		.loc 1 139 18 discriminator 2 view .LVU119
+ 509 010e 2246     		mov	r2, r4
+ 510 0110 2B46     		mov	r3, r5
+ 511 0112 0020     		movs	r0, #0
+ 512 0114 5449     		ldr	r1, .L26+28
+ 513 0116 FFF7FEFF 		bl	__aeabi_dsub
+ 514              	.LVL37:
+ 515 011a 41EC110B 		vmov	d1, r0, r1
+ 516 011e B0EE490A 		vmov.f32	s0, s18
+ 517 0122 F0EE690A 		vmov.f32	s1, s19
+ 518 0126 FFF7FEFF 		bl	atan2
+ 519              	.LVL38:
+ 520 012a B0EE408A 		vmov.f32	s16, s0
+ARM GAS  /tmp/cckas6V4.s 			page 13
+
+
+ 521 012e F0EE608A 		vmov.f32	s17, s1
+ 522 0132 57EC106B 		vmov	r6, r7, d0
+ 139:App/Src/control.c ****         alpha2 = atan2(L*tan(steering_angle_cmd), L + D*tan(steering_angle_cmd));
+ 523              		.loc 1 139 16 discriminator 3 view .LVU120
+ 524 0136 4A4B     		ldr	r3, .L26+20
+ 525 0138 83ED000B 		vstr.64	d0, [r3]
+ 140:App/Src/control.c ****         if(fabs(alpha1) > fabs(alpha2))
+ 526              		.loc 1 140 9 is_stmt 1 view .LVU121
+ 140:App/Src/control.c ****         if(fabs(alpha1) > fabs(alpha2))
+ 527              		.loc 1 140 18 is_stmt 0 discriminator 2 view .LVU122
+ 528 013c 0022     		movs	r2, #0
+ 529 013e 4A4B     		ldr	r3, .L26+28
+ 530 0140 2046     		mov	r0, r4
+ 531 0142 2946     		mov	r1, r5
+ 532 0144 FFF7FEFF 		bl	__aeabi_dadd
+ 533              	.LVL39:
+ 534 0148 41EC110B 		vmov	d1, r0, r1
+ 535 014c B0EE490A 		vmov.f32	s0, s18
+ 536 0150 F0EE690A 		vmov.f32	s1, s19
+ 537 0154 FFF7FEFF 		bl	atan2
+ 538              	.LVL40:
+ 539 0158 55EC104B 		vmov	r4, r5, d0
+ 140:App/Src/control.c ****         if(fabs(alpha1) > fabs(alpha2))
+ 540              		.loc 1 140 16 discriminator 3 view .LVU123
+ 541 015c 414B     		ldr	r3, .L26+24
+ 542 015e 83ED000B 		vstr.64	d0, [r3]
+ 141:App/Src/control.c ****         {
+ 543              		.loc 1 141 9 is_stmt 1 view .LVU124
+ 141:App/Src/control.c ****         {
+ 544              		.loc 1 141 12 is_stmt 0 view .LVU125
+ 545 0162 18EE100A 		vmov	r0, s16	@ int
+ 546 0166 18EE903A 		vmov	r3, s17	@ int
+ 547 016a 23F00041 		bic	r1, r3, #-2147483648
+ 141:App/Src/control.c ****         {
+ 548              		.loc 1 141 27 view .LVU126
+ 549 016e 2246     		mov	r2, r4
+ 550 0170 25F00043 		bic	r3, r5, #-2147483648
+ 141:App/Src/control.c ****         {
+ 551              		.loc 1 141 11 view .LVU127
+ 552 0174 FFF7FEFF 		bl	__aeabi_dcmpgt
+ 553              	.LVL41:
+ 554 0178 A0B3     		cbz	r0, .L24
+ 143:App/Src/control.c ****             duty1 = (int8_t)(duty2 * sin(alpha2) / sin(alpha1));
+ 555              		.loc 1 143 13 is_stmt 1 view .LVU128
+ 143:App/Src/control.c ****             duty1 = (int8_t)(duty2 * sin(alpha2) / sin(alpha1));
+ 556              		.loc 1 143 57 is_stmt 0 view .LVU129
+ 557 017a 354B     		ldr	r3, .L26+4
+ 558 017c D3ED007A 		vldr.32	s15, [r3]
+ 559 0180 9FED347A 		vldr.32	s14, .L26+8
+ 560 0184 67EE877A 		vmul.f32	s15, s15, s14
+ 143:App/Src/control.c ****             duty1 = (int8_t)(duty2 * sin(alpha2) / sin(alpha1));
+ 561              		.loc 1 143 21 view .LVU130
+ 562 0188 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 563 018c CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 143:App/Src/control.c ****             duty1 = (int8_t)(duty2 * sin(alpha2) / sin(alpha1));
+ 564              		.loc 1 143 19 view .LVU131
+ 565 0190 9DF90400 		ldrsb	r0, [sp, #4]
+ARM GAS  /tmp/cckas6V4.s 			page 14
+
+
+ 566 0194 FFF7FEFF 		bl	__aeabi_i2d
+ 567              	.LVL42:
+ 568 0198 41EC190B 		vmov	d9, r0, r1
+ 569 019c 2F4B     		ldr	r3, .L26+16
+ 570 019e C3E90001 		strd	r0, [r3]
+ 144:App/Src/control.c ****         }
+ 571              		.loc 1 144 13 is_stmt 1 view .LVU132
+ 144:App/Src/control.c ****         }
+ 572              		.loc 1 144 38 is_stmt 0 view .LVU133
+ 573 01a2 45EC104B 		vmov	d0, r4, r5
+ 574 01a6 FFF7FEFF 		bl	sin
+ 575              	.LVL43:
+ 576 01aa 53EC102B 		vmov	r2, r3, d0
+ 144:App/Src/control.c ****         }
+ 577              		.loc 1 144 36 discriminator 1 view .LVU134
+ 578 01ae 51EC190B 		vmov	r0, r1, d9
+ 579 01b2 FFF7FEFF 		bl	__aeabi_dmul
+ 580              	.LVL44:
+ 581 01b6 0446     		mov	r4, r0
+ 582 01b8 0D46     		mov	r5, r1
+ 144:App/Src/control.c ****         }
+ 583              		.loc 1 144 52 discriminator 1 view .LVU135
+ 584 01ba B0EE480A 		vmov.f32	s0, s16
+ 585 01be F0EE680A 		vmov.f32	s1, s17
+ 586 01c2 FFF7FEFF 		bl	sin
+ 587              	.LVL45:
+ 588 01c6 53EC102B 		vmov	r2, r3, d0
+ 144:App/Src/control.c ****         }
+ 589              		.loc 1 144 50 discriminator 2 view .LVU136
+ 590 01ca 2046     		mov	r0, r4
+ 591 01cc 2946     		mov	r1, r5
+ 592 01ce FFF7FEFF 		bl	__aeabi_ddiv
+ 593              	.LVL46:
+ 144:App/Src/control.c ****         }
+ 594              		.loc 1 144 21 discriminator 2 view .LVU137
+ 595 01d2 FFF7FEFF 		bl	__aeabi_d2iz
+ 596              	.LVL47:
+ 144:App/Src/control.c ****         }
+ 597              		.loc 1 144 19 discriminator 2 view .LVU138
+ 598 01d6 40B2     		sxtb	r0, r0
+ 599 01d8 FFF7FEFF 		bl	__aeabi_i2d
+ 600              	.LVL48:
+ 601 01dc 1E4B     		ldr	r3, .L26+12
+ 602 01de C3E90001 		strd	r0, [r3]
+ 603 01e2 36E7     		b	.L20
+ 604              	.L24:
+ 148:App/Src/control.c ****             duty2 = (int8_t)(duty1 * sin(alpha1) / sin(alpha2));
+ 605              		.loc 1 148 13 is_stmt 1 view .LVU139
+ 148:App/Src/control.c ****             duty2 = (int8_t)(duty1 * sin(alpha1) / sin(alpha2));
+ 606              		.loc 1 148 57 is_stmt 0 view .LVU140
+ 607 01e4 1A4B     		ldr	r3, .L26+4
+ 608 01e6 D3ED007A 		vldr.32	s15, [r3]
+ 609 01ea 9FED1A7A 		vldr.32	s14, .L26+8
+ 610 01ee 67EE877A 		vmul.f32	s15, s15, s14
+ 148:App/Src/control.c ****             duty2 = (int8_t)(duty1 * sin(alpha1) / sin(alpha2));
+ 611              		.loc 1 148 21 view .LVU141
+ 612 01f2 FDEEE77A 		vcvt.s32.f32	s15, s15
+ARM GAS  /tmp/cckas6V4.s 			page 15
+
+
+ 613 01f6 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 148:App/Src/control.c ****             duty2 = (int8_t)(duty1 * sin(alpha1) / sin(alpha2));
+ 614              		.loc 1 148 19 view .LVU142
+ 615 01fa 9DF90400 		ldrsb	r0, [sp, #4]
+ 616 01fe FFF7FEFF 		bl	__aeabi_i2d
+ 617              	.LVL49:
+ 618 0202 41EC180B 		vmov	d8, r0, r1
+ 619 0206 144B     		ldr	r3, .L26+12
+ 620 0208 C3E90001 		strd	r0, [r3]
+ 149:App/Src/control.c ****         }
+ 621              		.loc 1 149 13 is_stmt 1 view .LVU143
+ 149:App/Src/control.c ****         }
+ 622              		.loc 1 149 38 is_stmt 0 view .LVU144
+ 623 020c 47EC106B 		vmov	d0, r6, r7
+ 624 0210 FFF7FEFF 		bl	sin
+ 625              	.LVL50:
+ 626 0214 53EC102B 		vmov	r2, r3, d0
+ 149:App/Src/control.c ****         }
+ 627              		.loc 1 149 36 discriminator 1 view .LVU145
+ 628 0218 51EC180B 		vmov	r0, r1, d8
+ 629 021c FFF7FEFF 		bl	__aeabi_dmul
+ 630              	.LVL51:
+ 631 0220 0646     		mov	r6, r0
+ 632 0222 0F46     		mov	r7, r1
+ 149:App/Src/control.c ****         }
+ 633              		.loc 1 149 52 discriminator 1 view .LVU146
+ 634 0224 45EC104B 		vmov	d0, r4, r5
+ 635 0228 FFF7FEFF 		bl	sin
+ 636              	.LVL52:
+ 637 022c 53EC102B 		vmov	r2, r3, d0
+ 149:App/Src/control.c ****         }
+ 638              		.loc 1 149 50 discriminator 2 view .LVU147
+ 639 0230 3046     		mov	r0, r6
+ 640 0232 3946     		mov	r1, r7
+ 641 0234 FFF7FEFF 		bl	__aeabi_ddiv
+ 642              	.LVL53:
+ 149:App/Src/control.c ****         }
+ 643              		.loc 1 149 21 discriminator 2 view .LVU148
+ 644 0238 FFF7FEFF 		bl	__aeabi_d2iz
+ 645              	.LVL54:
+ 149:App/Src/control.c ****         }
+ 646              		.loc 1 149 19 discriminator 2 view .LVU149
+ 647 023c 40B2     		sxtb	r0, r0
+ 648 023e FFF7FEFF 		bl	__aeabi_i2d
+ 649              	.LVL55:
+ 650 0242 064B     		ldr	r3, .L26+16
+ 651 0244 C3E90001 		strd	r0, [r3]
+ 652 0248 03E7     		b	.L20
+ 653              	.L27:
+ 654 024a 00BF     		.align	2
+ 655              	.L26:
+ 656 024c 00000000 		.word	steering_angle_cmd
+ 657 0250 00000000 		.word	linear_vel_cmd
+ 658 0254 0000C842 		.word	1120403456
+ 659 0258 00000000 		.word	duty1
+ 660 025c 00000000 		.word	duty2
+ 661 0260 00000000 		.word	alpha1
+ARM GAS  /tmp/cckas6V4.s 			page 16
+
+
+ 662 0264 00000000 		.word	alpha2
+ 663 0268 0000F83F 		.word	1073217536
+ 664              		.cfi_endproc
+ 665              	.LFE141:
+ 667              		.section	.text.obliqueMotionControl,"ax",%progbits
+ 668              		.align	1
+ 669              		.global	obliqueMotionControl
+ 670              		.syntax unified
+ 671              		.thumb
+ 672              		.thumb_func
+ 674              	obliqueMotionControl:
+ 675              	.LFB142:
+ 162:App/Src/control.c **** 
+ 163:App/Src/control.c **** void obliqueMotionControl()
+ 164:App/Src/control.c **** {
+ 676              		.loc 1 164 1 is_stmt 1 view -0
+ 677              		.cfi_startproc
+ 678              		@ args = 0, pretend = 0, frame = 8
+ 679              		@ frame_needed = 0, uses_anonymous_args = 0
+ 680 0000 30B5     		push	{r4, r5, lr}
+ 681              		.cfi_def_cfa_offset 12
+ 682              		.cfi_offset 4, -12
+ 683              		.cfi_offset 5, -8
+ 684              		.cfi_offset 14, -4
+ 685 0002 83B0     		sub	sp, sp, #12
+ 686              		.cfi_def_cfa_offset 24
+ 165:App/Src/control.c ****     // Implement oblique movement control logic here
+ 166:App/Src/control.c ****     duty1 = (int8_t)(linear_vel_cmd / MAX_SPEED * 100);
+ 687              		.loc 1 166 5 view .LVU151
+ 688              		.loc 1 166 49 is_stmt 0 view .LVU152
+ 689 0004 224B     		ldr	r3, .L30
+ 690 0006 D3ED007A 		vldr.32	s15, [r3]
+ 691 000a 9FED227A 		vldr.32	s14, .L30+4
+ 692 000e 67EE877A 		vmul.f32	s15, s15, s14
+ 693              		.loc 1 166 13 view .LVU153
+ 694 0012 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 695 0016 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 696 001a 9DF90450 		ldrsb	r5, [sp, #4]
+ 697              		.loc 1 166 11 view .LVU154
+ 698 001e 1E4C     		ldr	r4, .L30+8
+ 699 0020 2846     		mov	r0, r5
+ 700 0022 FFF7FEFF 		bl	__aeabi_i2d
+ 701              	.LVL56:
+ 702 0026 C4E90001 		strd	r0, [r4]
+ 167:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_1, duty1);
+ 703              		.loc 1 167 5 is_stmt 1 view .LVU155
+ 704 002a 2946     		mov	r1, r5
+ 705 002c 0020     		movs	r0, #0
+ 706 002e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 707              	.LVL57:
+ 168:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_2, duty1);
+ 708              		.loc 1 168 5 view .LVU156
+ 709 0032 D4E90001 		ldrd	r0, [r4]
+ 710 0036 FFF7FEFF 		bl	__aeabi_d2iz
+ 711              	.LVL58:
+ 712 003a 41B2     		sxtb	r1, r0
+ 713 003c 0420     		movs	r0, #4
+ARM GAS  /tmp/cckas6V4.s 			page 17
+
+
+ 714 003e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 715              	.LVL59:
+ 169:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_3, duty1);
+ 716              		.loc 1 169 5 view .LVU157
+ 717 0042 D4E90001 		ldrd	r0, [r4]
+ 718 0046 FFF7FEFF 		bl	__aeabi_d2iz
+ 719              	.LVL60:
+ 720 004a 41B2     		sxtb	r1, r0
+ 721 004c 0820     		movs	r0, #8
+ 722 004e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 723              	.LVL61:
+ 170:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_4, duty1);
+ 724              		.loc 1 170 5 view .LVU158
+ 725 0052 D4E90001 		ldrd	r0, [r4]
+ 726 0056 FFF7FEFF 		bl	__aeabi_d2iz
+ 727              	.LVL62:
+ 728 005a 41B2     		sxtb	r1, r0
+ 729 005c 0C20     		movs	r0, #12
+ 730 005e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 731              	.LVL63:
+ 171:App/Src/control.c ****     setSteeringAngle(1, steering_angle_cmd);
+ 732              		.loc 1 171 5 view .LVU159
+ 733 0062 0E4C     		ldr	r4, .L30+12
+ 734 0064 94ED000A 		vldr.32	s0, [r4]
+ 735 0068 0120     		movs	r0, #1
+ 736 006a FFF7FEFF 		bl	setSteeringAngle
+ 737              	.LVL64:
+ 172:App/Src/control.c ****     setSteeringAngle(2, steering_angle_cmd);
+ 738              		.loc 1 172 5 view .LVU160
+ 739 006e 94ED000A 		vldr.32	s0, [r4]
+ 740 0072 0220     		movs	r0, #2
+ 741 0074 FFF7FEFF 		bl	setSteeringAngle
+ 742              	.LVL65:
+ 173:App/Src/control.c ****     setSteeringAngle(3, steering_angle_cmd);
+ 743              		.loc 1 173 5 view .LVU161
+ 744 0078 94ED000A 		vldr.32	s0, [r4]
+ 745 007c 0320     		movs	r0, #3
+ 746 007e FFF7FEFF 		bl	setSteeringAngle
+ 747              	.LVL66:
+ 174:App/Src/control.c ****     setSteeringAngle(4, steering_angle_cmd);
+ 748              		.loc 1 174 5 view .LVU162
+ 749 0082 94ED000A 		vldr.32	s0, [r4]
+ 750 0086 0420     		movs	r0, #4
+ 751 0088 FFF7FEFF 		bl	setSteeringAngle
+ 752              	.LVL67:
+ 175:App/Src/control.c **** }
+ 753              		.loc 1 175 1 is_stmt 0 view .LVU163
+ 754 008c 03B0     		add	sp, sp, #12
+ 755              		.cfi_def_cfa_offset 12
+ 756              		@ sp needed
+ 757 008e 30BD     		pop	{r4, r5, pc}
+ 758              	.L31:
+ 759              		.align	2
+ 760              	.L30:
+ 761 0090 00000000 		.word	linear_vel_cmd
+ 762 0094 0000C842 		.word	1120403456
+ 763 0098 00000000 		.word	duty1
+ARM GAS  /tmp/cckas6V4.s 			page 18
+
+
+ 764 009c 00000000 		.word	steering_angle_cmd
+ 765              		.cfi_endproc
+ 766              	.LFE142:
+ 768              		.section	.text.spinMotionControl,"ax",%progbits
+ 769              		.align	1
+ 770              		.global	spinMotionControl
+ 771              		.syntax unified
+ 772              		.thumb
+ 773              		.thumb_func
+ 775              	spinMotionControl:
+ 776              	.LFB143:
+ 176:App/Src/control.c **** 
+ 177:App/Src/control.c **** void spinMotionControl()
+ 178:App/Src/control.c **** {
+ 777              		.loc 1 178 1 is_stmt 1 view -0
+ 778              		.cfi_startproc
+ 779              		@ args = 0, pretend = 0, frame = 8
+ 780              		@ frame_needed = 0, uses_anonymous_args = 0
+ 781 0000 70B5     		push	{r4, r5, r6, lr}
+ 782              		.cfi_def_cfa_offset 16
+ 783              		.cfi_offset 4, -16
+ 784              		.cfi_offset 5, -12
+ 785              		.cfi_offset 6, -8
+ 786              		.cfi_offset 14, -4
+ 787 0002 82B0     		sub	sp, sp, #8
+ 788              		.cfi_def_cfa_offset 24
+ 179:App/Src/control.c ****     // Implement spinning control logic here
+ 180:App/Src/control.c ****     duty1 = (int8_t)(angular_vel_cmd / MAX_ANGULAR_VELOCITY * 100);
+ 789              		.loc 1 180 5 view .LVU165
+ 790              		.loc 1 180 61 is_stmt 0 view .LVU166
+ 791 0004 384B     		ldr	r3, .L34+16
+ 792 0006 D3ED007A 		vldr.32	s15, [r3]
+ 793 000a 9FED387A 		vldr.32	s14, .L34+20
+ 794 000e 67EE877A 		vmul.f32	s15, s15, s14
+ 795              		.loc 1 180 13 view .LVU167
+ 796 0012 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 797 0016 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 798              		.loc 1 180 11 view .LVU168
+ 799 001a 9DF90400 		ldrsb	r0, [sp, #4]
+ 800 001e FFF7FEFF 		bl	__aeabi_i2d
+ 801              	.LVL68:
+ 802 0022 0246     		mov	r2, r0
+ 803 0024 0B46     		mov	r3, r1
+ 804 0026 324C     		ldr	r4, .L34+24
+ 805 0028 C4E90023 		strd	r2, [r4]
+ 181:App/Src/control.c ****     alpha1 = -atan2(L,D);
+ 806              		.loc 1 181 5 is_stmt 1 view .LVU169
+ 807              		.loc 1 181 12 is_stmt 0 view .LVU170
+ 808 002c 314D     		ldr	r5, .L34+28
+ 809 002e 2AA1     		adr	r1, .L34
+ 810 0030 D1E90001 		ldrd	r0, [r1]
+ 811 0034 C5E90001 		strd	r0, [r5]
+ 182:App/Src/control.c ****     alpha2 = atan2(L,D);
+ 812              		.loc 1 182 5 is_stmt 1 view .LVU171
+ 813              		.loc 1 182 12 is_stmt 0 view .LVU172
+ 814 0038 2F4E     		ldr	r6, .L34+32
+ 815 003a 29A1     		adr	r1, .L34+8
+ARM GAS  /tmp/cckas6V4.s 			page 19
+
+
+ 816 003c D1E90001 		ldrd	r0, [r1]
+ 817 0040 C6E90001 		strd	r0, [r6]
+ 183:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_1, -duty1);
+ 818              		.loc 1 183 5 is_stmt 1 view .LVU173
+ 819              		.loc 1 183 42 is_stmt 0 view .LVU174
+ 820 0044 1046     		mov	r0, r2
+ 821 0046 03F10041 		add	r1, r3, #-2147483648
+ 822              		.loc 1 183 5 view .LVU175
+ 823 004a FFF7FEFF 		bl	__aeabi_d2iz
+ 824              	.LVL69:
+ 825 004e 41B2     		sxtb	r1, r0
+ 826 0050 0020     		movs	r0, #0
+ 827 0052 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 828              	.LVL70:
+ 184:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_2, duty1);
+ 829              		.loc 1 184 5 is_stmt 1 view .LVU176
+ 830 0056 D4E90001 		ldrd	r0, [r4]
+ 831 005a FFF7FEFF 		bl	__aeabi_d2iz
+ 832              	.LVL71:
+ 833 005e 41B2     		sxtb	r1, r0
+ 834 0060 0420     		movs	r0, #4
+ 835 0062 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 836              	.LVL72:
+ 185:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_3, -duty1);
+ 837              		.loc 1 185 5 view .LVU177
+ 838              		.loc 1 185 42 is_stmt 0 view .LVU178
+ 839 0066 2068     		ldr	r0, [r4]
+ 840 0068 6368     		ldr	r3, [r4, #4]
+ 841 006a 03F10041 		add	r1, r3, #-2147483648
+ 842              		.loc 1 185 5 view .LVU179
+ 843 006e FFF7FEFF 		bl	__aeabi_d2iz
+ 844              	.LVL73:
+ 845 0072 41B2     		sxtb	r1, r0
+ 846 0074 0820     		movs	r0, #8
+ 847 0076 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 848              	.LVL74:
+ 186:App/Src/control.c ****     setBLDCMotorDutyCycle(TIM_CHANNEL_4, duty1);
+ 849              		.loc 1 186 5 is_stmt 1 view .LVU180
+ 850 007a D4E90001 		ldrd	r0, [r4]
+ 851 007e FFF7FEFF 		bl	__aeabi_d2iz
+ 852              	.LVL75:
+ 853 0082 41B2     		sxtb	r1, r0
+ 854 0084 0C20     		movs	r0, #12
+ 855 0086 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 856              	.LVL76:
+ 187:App/Src/control.c ****     setSteeringAngle(1, alpha1);
+ 857              		.loc 1 187 5 view .LVU181
+ 858 008a D5E90001 		ldrd	r0, [r5]
+ 859 008e FFF7FEFF 		bl	__aeabi_d2f
+ 860              	.LVL77:
+ 861 0092 00EE100A 		vmov	s0, r0
+ 862 0096 0120     		movs	r0, #1
+ 863 0098 FFF7FEFF 		bl	setSteeringAngle
+ 864              	.LVL78:
+ 188:App/Src/control.c ****     setSteeringAngle(2, alpha2);
+ 865              		.loc 1 188 5 view .LVU182
+ 866 009c D6E90001 		ldrd	r0, [r6]
+ARM GAS  /tmp/cckas6V4.s 			page 20
+
+
+ 867 00a0 FFF7FEFF 		bl	__aeabi_d2f
+ 868              	.LVL79:
+ 869 00a4 00EE100A 		vmov	s0, r0
+ 870 00a8 0220     		movs	r0, #2
+ 871 00aa FFF7FEFF 		bl	setSteeringAngle
+ 872              	.LVL80:
+ 189:App/Src/control.c ****     setSteeringAngle(3, alpha2);
+ 873              		.loc 1 189 5 view .LVU183
+ 874 00ae D6E90001 		ldrd	r0, [r6]
+ 875 00b2 FFF7FEFF 		bl	__aeabi_d2f
+ 876              	.LVL81:
+ 877 00b6 00EE100A 		vmov	s0, r0
+ 878 00ba 0320     		movs	r0, #3
+ 879 00bc FFF7FEFF 		bl	setSteeringAngle
+ 880              	.LVL82:
+ 190:App/Src/control.c ****     setSteeringAngle(4, alpha1);
+ 881              		.loc 1 190 5 view .LVU184
+ 882 00c0 D5E90001 		ldrd	r0, [r5]
+ 883 00c4 FFF7FEFF 		bl	__aeabi_d2f
+ 884              	.LVL83:
+ 885 00c8 00EE100A 		vmov	s0, r0
+ 886 00cc 0420     		movs	r0, #4
+ 887 00ce FFF7FEFF 		bl	setSteeringAngle
+ 888              	.LVL84:
+ 191:App/Src/control.c ****     
+ 192:App/Src/control.c **** }
+ 889              		.loc 1 192 1 is_stmt 0 view .LVU185
+ 890 00d2 02B0     		add	sp, sp, #8
+ 891              		.cfi_def_cfa_offset 16
+ 892              		@ sp needed
+ 893 00d4 70BD     		pop	{r4, r5, r6, pc}
+ 894              	.L35:
+ 895 00d6 00BF     		.align	3
+ 896              	.L34:
+ 897 00d8 9BF681D2 		.word	-763234661
+ 898 00dc 0B73EFBF 		.word	-1074826485
+ 899 00e0 9BF681D2 		.word	-763234661
+ 900 00e4 0B73EF3F 		.word	1072657163
+ 901 00e8 00000000 		.word	angular_vel_cmd
+ 902 00ec 0000C842 		.word	1120403456
+ 903 00f0 00000000 		.word	duty1
+ 904 00f4 00000000 		.word	alpha1
+ 905 00f8 00000000 		.word	alpha2
+ 906              		.cfi_endproc
+ 907              	.LFE143:
+ 909              		.section	.text.checkNewMotionMode,"ax",%progbits
+ 910              		.align	1
+ 911              		.global	checkNewMotionMode
+ 912              		.syntax unified
+ 913              		.thumb
+ 914              		.thumb_func
+ 916              	checkNewMotionMode:
+ 917              	.LFB144:
+ 193:App/Src/control.c **** MotionMode_t checkNewMotionMode()
+ 194:App/Src/control.c **** {
+ 918              		.loc 1 194 1 is_stmt 1 view -0
+ 919              		.cfi_startproc
+ARM GAS  /tmp/cckas6V4.s 			page 21
+
+
+ 920              		@ args = 0, pretend = 0, frame = 0
+ 921              		@ frame_needed = 0, uses_anonymous_args = 0
+ 922              		@ link register save eliminated.
+ 195:App/Src/control.c ****     static uint16_t last_ch6_val = 0;
+ 923              		.loc 1 195 5 view .LVU187
+ 196:App/Src/control.c ****     
+ 197:App/Src/control.c ****     if (check_rc_on_off == 0x00) 
+ 924              		.loc 1 197 5 view .LVU188
+ 925              		.loc 1 197 25 is_stmt 0 view .LVU189
+ 926 0000 1B4B     		ldr	r3, .L42
+ 927 0002 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 928              		.loc 1 197 8 view .LVU190
+ 929 0004 C3B9     		cbnz	r3, .L37
+ 198:App/Src/control.c ****     {
+ 199:App/Src/control.c ****         if (last_ch6_val == 0) last_ch6_val = rc_cmd_received.channels[6];
+ 930              		.loc 1 199 9 is_stmt 1 view .LVU191
+ 931              		.loc 1 199 26 is_stmt 0 view .LVU192
+ 932 0006 1B4B     		ldr	r3, .L42+4
+ 933 0008 1B88     		ldrh	r3, [r3]
+ 934              		.loc 1 199 12 view .LVU193
+ 935 000a 1BB9     		cbnz	r3, .L38
+ 936              		.loc 1 199 32 is_stmt 1 discriminator 1 view .LVU194
+ 937              		.loc 1 199 71 is_stmt 0 discriminator 1 view .LVU195
+ 938 000c 1A4B     		ldr	r3, .L42+8
+ 939 000e DA89     		ldrh	r2, [r3, #14]
+ 940              		.loc 1 199 45 discriminator 1 view .LVU196
+ 941 0010 184B     		ldr	r3, .L42+4
+ 942 0012 1A80     		strh	r2, [r3]	@ movhi
+ 943              	.L38:
+ 200:App/Src/control.c **** 
+ 201:App/Src/control.c ****         // --- TAY CẦM CƯỚP QUYỀN DÁNG DI CHUYỂN ---
+ 202:App/Src/control.c ****         if (abs(rc_cmd_received.channels[6] - last_ch6_val) > 200) 
+ 944              		.loc 1 202 9 is_stmt 1 view .LVU197
+ 945              		.loc 1 202 41 is_stmt 0 view .LVU198
+ 946 0014 184B     		ldr	r3, .L42+8
+ 947 0016 DA89     		ldrh	r2, [r3, #14]
+ 948              		.loc 1 202 45 view .LVU199
+ 949 0018 164B     		ldr	r3, .L42+4
+ 950 001a 1B88     		ldrh	r3, [r3]
+ 951 001c D31A     		subs	r3, r2, r3
+ 952              		.loc 1 202 13 view .LVU200
+ 953 001e 002B     		cmp	r3, #0
+ 954 0020 B8BF     		it	lt
+ 955 0022 5B42     		rsblt	r3, r3, #0
+ 956              		.loc 1 202 12 view .LVU201
+ 957 0024 C82B     		cmp	r3, #200
+ 958 0026 07DD     		ble	.L37
+ 203:App/Src/control.c ****         {
+ 204:App/Src/control.c ****             last_ch6_val = rc_cmd_received.channels[6]; 
+ 959              		.loc 1 204 13 is_stmt 1 view .LVU202
+ 960              		.loc 1 204 26 is_stmt 0 view .LVU203
+ 961 0028 124B     		ldr	r3, .L42+4
+ 962 002a 1A80     		strh	r2, [r3]	@ movhi
+ 205:App/Src/control.c ****             
+ 206:App/Src/control.c ****             if (rc_cmd_received.channels[6] < 1200)      system_motion_mode = ACKERMAN_MODE;
+ 963              		.loc 1 206 13 is_stmt 1 view .LVU204
+ 964              		.loc 1 206 16 is_stmt 0 view .LVU205
+ARM GAS  /tmp/cckas6V4.s 			page 22
+
+
+ 965 002c B2F5966F 		cmp	r2, #1200
+ 966 0030 13D2     		bcs	.L39
+ 967              		.loc 1 206 58 is_stmt 1 discriminator 1 view .LVU206
+ 968              		.loc 1 206 77 is_stmt 0 discriminator 1 view .LVU207
+ 969 0032 124B     		ldr	r3, .L42+12
+ 970 0034 0022     		movs	r2, #0
+ 971 0036 1A70     		strb	r2, [r3]
+ 972              	.L37:
+ 207:App/Src/control.c ****             else if (rc_cmd_received.channels[6] < 1800) system_motion_mode = OBLIQUE_MODE;
+ 208:App/Src/control.c ****             else                                         system_motion_mode = SPIN_MODE;
+ 209:App/Src/control.c ****         }
+ 210:App/Src/control.c ****     }
+ 211:App/Src/control.c **** 
+ 212:App/Src/control.c ****     MotionMode_t new_mode = (MotionMode_t)system_motion_mode;
+ 973              		.loc 1 212 5 is_stmt 1 view .LVU208
+ 974              		.loc 1 212 18 is_stmt 0 view .LVU209
+ 975 0038 104B     		ldr	r3, .L42+12
+ 976 003a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 977 003c D8B2     		uxtb	r0, r3
+ 978              	.LVL85:
+ 213:App/Src/control.c **** 
+ 214:App/Src/control.c ****     static MotionMode_t prev_motion_mode = ACKERMAN_MODE;
+ 979              		.loc 1 214 5 is_stmt 1 view .LVU210
+ 215:App/Src/control.c ****     if (new_mode != prev_motion_mode)
+ 980              		.loc 1 215 5 view .LVU211
+ 981              		.loc 1 215 18 is_stmt 0 view .LVU212
+ 982 003e 104A     		ldr	r2, .L42+16
+ 983 0040 1278     		ldrb	r2, [r2]	@ zero_extendqisi2
+ 984              		.loc 1 215 8 view .LVU213
+ 985 0042 9342     		cmp	r3, r2
+ 986 0044 08D0     		beq	.L41
+ 216:App/Src/control.c ****     {
+ 217:App/Src/control.c ****         linear_vel_cmd = 0.0f;
+ 987              		.loc 1 217 9 is_stmt 1 view .LVU214
+ 988              		.loc 1 217 24 is_stmt 0 view .LVU215
+ 989 0046 0023     		movs	r3, #0
+ 990 0048 0E4A     		ldr	r2, .L42+20
+ 991 004a 1360     		str	r3, [r2]	@ float
+ 218:App/Src/control.c ****         steering_angle_cmd = 0.0f;
+ 992              		.loc 1 218 9 is_stmt 1 view .LVU216
+ 993              		.loc 1 218 28 is_stmt 0 view .LVU217
+ 994 004c 0E4A     		ldr	r2, .L42+24
+ 995 004e 1360     		str	r3, [r2]	@ float
+ 219:App/Src/control.c ****         angular_vel_cmd = 0.0f;
+ 996              		.loc 1 219 9 is_stmt 1 view .LVU218
+ 997              		.loc 1 219 25 is_stmt 0 view .LVU219
+ 998 0050 0E4A     		ldr	r2, .L42+28
+ 999 0052 1360     		str	r3, [r2]	@ float
+ 220:App/Src/control.c ****         prev_motion_mode = new_mode;
+ 1000              		.loc 1 220 9 is_stmt 1 view .LVU220
+ 1001              		.loc 1 220 26 is_stmt 0 view .LVU221
+ 1002 0054 0A4B     		ldr	r3, .L42+16
+ 1003 0056 1870     		strb	r0, [r3]
+ 1004              	.L41:
+ 221:App/Src/control.c ****     }
+ 222:App/Src/control.c **** 
+ 223:App/Src/control.c ****     return new_mode;
+ARM GAS  /tmp/cckas6V4.s 			page 23
+
+
+ 1005              		.loc 1 223 5 is_stmt 1 view .LVU222
+ 224:App/Src/control.c **** }
+ 1006              		.loc 1 224 1 is_stmt 0 view .LVU223
+ 1007 0058 7047     		bx	lr
+ 1008              	.LVL86:
+ 1009              	.L39:
+ 207:App/Src/control.c ****             else                                         system_motion_mode = SPIN_MODE;
+ 1010              		.loc 1 207 18 is_stmt 1 view .LVU224
+ 207:App/Src/control.c ****             else                                         system_motion_mode = SPIN_MODE;
+ 1011              		.loc 1 207 21 is_stmt 0 view .LVU225
+ 1012 005a B2F5E16F 		cmp	r2, #1800
+ 1013 005e 03D2     		bcs	.L40
+ 207:App/Src/control.c ****             else                                         system_motion_mode = SPIN_MODE;
+ 1014              		.loc 1 207 58 is_stmt 1 discriminator 1 view .LVU226
+ 207:App/Src/control.c ****             else                                         system_motion_mode = SPIN_MODE;
+ 1015              		.loc 1 207 77 is_stmt 0 discriminator 1 view .LVU227
+ 1016 0060 064B     		ldr	r3, .L42+12
+ 1017 0062 0122     		movs	r2, #1
+ 1018 0064 1A70     		strb	r2, [r3]
+ 1019 0066 E7E7     		b	.L37
+ 1020              	.L40:
+ 208:App/Src/control.c ****         }
+ 1021              		.loc 1 208 58 is_stmt 1 view .LVU228
+ 208:App/Src/control.c ****         }
+ 1022              		.loc 1 208 77 is_stmt 0 view .LVU229
+ 1023 0068 044B     		ldr	r3, .L42+12
+ 1024 006a 0222     		movs	r2, #2
+ 1025 006c 1A70     		strb	r2, [r3]
+ 1026 006e E3E7     		b	.L37
+ 1027              	.L43:
+ 1028              		.align	2
+ 1029              	.L42:
+ 1030 0070 00000000 		.word	check_rc_on_off
+ 1031 0074 00000000 		.word	last_ch6_val.1
+ 1032 0078 00000000 		.word	rc_cmd_received
+ 1033 007c 00000000 		.word	system_motion_mode
+ 1034 0080 00000000 		.word	prev_motion_mode.0
+ 1035 0084 00000000 		.word	linear_vel_cmd
+ 1036 0088 00000000 		.word	steering_angle_cmd
+ 1037 008c 00000000 		.word	angular_vel_cmd
+ 1038              		.cfi_endproc
+ 1039              	.LFE144:
+ 1041              		.section	.text.runControlLogic,"ax",%progbits
+ 1042              		.align	1
+ 1043              		.global	runControlLogic
+ 1044              		.syntax unified
+ 1045              		.thumb
+ 1046              		.thumb_func
+ 1048              	runControlLogic:
+ 1049              	.LFB145:
+ 225:App/Src/control.c **** 
+ 226:App/Src/control.c **** void runControlLogic()
+ 227:App/Src/control.c **** {
+ 1050              		.loc 1 227 1 is_stmt 1 view -0
+ 1051              		.cfi_startproc
+ 1052              		@ args = 0, pretend = 0, frame = 0
+ 1053              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  /tmp/cckas6V4.s 			page 24
+
+
+ 1054              		@ link register save eliminated.
+ 228:App/Src/control.c ****     switch (control_mode)
+ 1055              		.loc 1 228 5 view .LVU231
+ 1056 0000 124B     		ldr	r3, .L48
+ 1057 0002 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 1058 0004 012B     		cmp	r3, #1
+ 1059 0006 0AD0     		beq	.L45
+ 1060 0008 022B     		cmp	r3, #2
+ 1061 000a 13D0     		beq	.L46
+ 1062 000c E3B9     		cbnz	r3, .L44
+ 229:App/Src/control.c ****     {
+ 230:App/Src/control.c ****     case STANDBY_MODE:
+ 231:App/Src/control.c ****         linear_vel_cmd = 0.0f;
+ 1063              		.loc 1 231 9 view .LVU232
+ 1064              		.loc 1 231 24 is_stmt 0 view .LVU233
+ 1065 000e 0023     		movs	r3, #0
+ 1066 0010 0F4A     		ldr	r2, .L48+4
+ 1067 0012 1360     		str	r3, [r2]	@ float
+ 232:App/Src/control.c ****         steering_angle_cmd = 0.0f;
+ 1068              		.loc 1 232 9 is_stmt 1 view .LVU234
+ 1069              		.loc 1 232 28 is_stmt 0 view .LVU235
+ 1070 0014 0F4A     		ldr	r2, .L48+8
+ 1071 0016 1360     		str	r3, [r2]	@ float
+ 233:App/Src/control.c ****         angular_vel_cmd = 0.0f;
+ 1072              		.loc 1 233 9 is_stmt 1 view .LVU236
+ 1073              		.loc 1 233 25 is_stmt 0 view .LVU237
+ 1074 0018 0F4A     		ldr	r2, .L48+12
+ 1075 001a 1360     		str	r3, [r2]	@ float
+ 234:App/Src/control.c ****         break;
+ 1076              		.loc 1 234 9 is_stmt 1 view .LVU238
+ 1077 001c 7047     		bx	lr
+ 1078              	.L45:
+ 235:App/Src/control.c **** 
+ 236:App/Src/control.c ****     case REMOTE_CONTROL_MODE:
+ 237:App/Src/control.c ****         // Cập nhật vận tốc mượt mà vì biến rc_cmd_received luôn là mới nhất
+ 238:App/Src/control.c ****         linear_vel_cmd = rc_cmd_received.linear_velocity;
+ 1079              		.loc 1 238 9 view .LVU239
+ 1080              		.loc 1 238 41 is_stmt 0 view .LVU240
+ 1081 001e 0F4B     		ldr	r3, .L48+16
+ 1082 0020 196A     		ldr	r1, [r3, #32]	@ float
+ 1083              		.loc 1 238 24 view .LVU241
+ 1084 0022 0B4A     		ldr	r2, .L48+4
+ 1085 0024 1160     		str	r1, [r2]	@ float
+ 239:App/Src/control.c ****         steering_angle_cmd = rc_cmd_received.steering_angle;
+ 1086              		.loc 1 239 9 is_stmt 1 view .LVU242
+ 1087              		.loc 1 239 45 is_stmt 0 view .LVU243
+ 1088 0026 596A     		ldr	r1, [r3, #36]	@ float
+ 1089              		.loc 1 239 28 view .LVU244
+ 1090 0028 0A4A     		ldr	r2, .L48+8
+ 1091 002a 1160     		str	r1, [r2]	@ float
+ 240:App/Src/control.c ****         angular_vel_cmd = rc_cmd_received.angular_velocity;
+ 1092              		.loc 1 240 9 is_stmt 1 view .LVU245
+ 1093              		.loc 1 240 42 is_stmt 0 view .LVU246
+ 1094 002c 9A6A     		ldr	r2, [r3, #40]	@ float
+ 1095              		.loc 1 240 25 view .LVU247
+ 1096 002e 0A4B     		ldr	r3, .L48+12
+ 1097 0030 1A60     		str	r2, [r3]	@ float
+ARM GAS  /tmp/cckas6V4.s 			page 25
+
+
+ 241:App/Src/control.c ****         break;
+ 1098              		.loc 1 241 9 is_stmt 1 view .LVU248
+ 1099 0032 7047     		bx	lr
+ 1100              	.L46:
+ 242:App/Src/control.c **** 
+ 243:App/Src/control.c ****     case CAN_CONTROL_MODE:
+ 244:App/Src/control.c ****         // Đọc trực tiếp từ can.c, không qua Queue để tránh xung đột
+ 245:App/Src/control.c ****         linear_vel_cmd = can_cmd_received.linear_velocity;
+ 1101              		.loc 1 245 9 view .LVU249
+ 1102              		.loc 1 245 42 is_stmt 0 view .LVU250
+ 1103 0034 0A4B     		ldr	r3, .L48+20
+ 1104 0036 5968     		ldr	r1, [r3, #4]	@ float
+ 1105              		.loc 1 245 24 view .LVU251
+ 1106 0038 054A     		ldr	r2, .L48+4
+ 1107 003a 1160     		str	r1, [r2]	@ float
+ 246:App/Src/control.c ****         steering_angle_cmd = can_cmd_received.steering_angle;
+ 1108              		.loc 1 246 9 is_stmt 1 view .LVU252
+ 1109              		.loc 1 246 46 is_stmt 0 view .LVU253
+ 1110 003c 9968     		ldr	r1, [r3, #8]	@ float
+ 1111              		.loc 1 246 28 view .LVU254
+ 1112 003e 054A     		ldr	r2, .L48+8
+ 1113 0040 1160     		str	r1, [r2]	@ float
+ 247:App/Src/control.c ****         angular_vel_cmd = can_cmd_received.angular_velocity;
+ 1114              		.loc 1 247 9 is_stmt 1 view .LVU255
+ 1115              		.loc 1 247 43 is_stmt 0 view .LVU256
+ 1116 0042 DA68     		ldr	r2, [r3, #12]	@ float
+ 1117              		.loc 1 247 25 view .LVU257
+ 1118 0044 044B     		ldr	r3, .L48+12
+ 1119 0046 1A60     		str	r2, [r3]	@ float
+ 248:App/Src/control.c ****         break;
+ 1120              		.loc 1 248 9 is_stmt 1 view .LVU258
+ 1121              	.L44:
+ 249:App/Src/control.c **** 
+ 250:App/Src/control.c ****     default:
+ 251:App/Src/control.c ****         break;
+ 252:App/Src/control.c ****     }
+ 253:App/Src/control.c **** }
+ 1122              		.loc 1 253 1 is_stmt 0 view .LVU259
+ 1123 0048 7047     		bx	lr
+ 1124              	.L49:
+ 1125 004a 00BF     		.align	2
+ 1126              	.L48:
+ 1127 004c 00000000 		.word	control_mode
+ 1128 0050 00000000 		.word	linear_vel_cmd
+ 1129 0054 00000000 		.word	steering_angle_cmd
+ 1130 0058 00000000 		.word	angular_vel_cmd
+ 1131 005c 00000000 		.word	rc_cmd_received
+ 1132 0060 00000000 		.word	can_cmd_received
+ 1133              		.cfi_endproc
+ 1134              	.LFE145:
+ 1136              		.section	.text.runMotionLogic,"ax",%progbits
+ 1137              		.align	1
+ 1138              		.global	runMotionLogic
+ 1139              		.syntax unified
+ 1140              		.thumb
+ 1141              		.thumb_func
+ 1143              	runMotionLogic:
+ARM GAS  /tmp/cckas6V4.s 			page 26
+
+
+ 1144              	.LFB146:
+ 254:App/Src/control.c **** 
+ 255:App/Src/control.c **** // MotionMode_t checkNewMotionMode()
+ 256:App/Src/control.c **** // {
+ 257:App/Src/control.c **** //     MotionMode_t new_mode = rc_cmd_received.motion_mode;
+ 258:App/Src/control.c ****     
+ 259:App/Src/control.c **** //     // switch (motion_mode)
+ 260:App/Src/control.c **** //     // {
+ 261:App/Src/control.c **** //     // case ACKERMAN_MODE:
+ 262:App/Src/control.c **** //     //     if(motion_cmd != ACKERMAN_MODE)
+ 263:App/Src/control.c **** //     //     {
+ 264:App/Src/control.c **** //     //         new_mode = PRE_TRANSITION_MODE;
+ 265:App/Src/control.c **** //     //     }
+ 266:App/Src/control.c **** //     //     break;
+ 267:App/Src/control.c **** //     // case OBLIQUE_MODE:
+ 268:App/Src/control.c **** //     //     if(motion_cmd != OBLIQUE_MODE)
+ 269:App/Src/control.c **** //     //     {
+ 270:App/Src/control.c **** //     //         new_mode = PRE_TRANSITION_MODE;
+ 271:App/Src/control.c **** //     //     }
+ 272:App/Src/control.c **** //     //     break;
+ 273:App/Src/control.c **** //     // case SPIN_MODE:
+ 274:App/Src/control.c **** //     //     if(motion_cmd != ACKERMAN_MODE)
+ 275:App/Src/control.c **** //     //     {
+ 276:App/Src/control.c **** //     //         new_mode = PRE_TRANSITION_MODE;
+ 277:App/Src/control.c **** //     //     }
+ 278:App/Src/control.c **** //     //     break;
+ 279:App/Src/control.c **** //     // case PRE_TRANSITION_MODE:
+ 280:App/Src/control.c **** //     //     // Transition logic to determine next mode
+ 281:App/Src/control.c **** //     //     if( vehicle_state.linear_velocity == 0.0f)
+ 282:App/Src/control.c **** //     //     {
+ 283:App/Src/control.c **** //     //         new_mode = IN_TRANSITION_MODE;
+ 284:App/Src/control.c **** //     //     } 
+ 285:App/Src/control.c **** //     //     break;
+ 286:App/Src/control.c **** //     // case IN_TRANSITION_MODE:
+ 287:App/Src/control.c **** //     //     // Transition logic to determine next mode
+ 288:App/Src/control.c **** //     //     if (vehicle_state.steering_angle == steering_angle_cmd)
+ 289:App/Src/control.c **** //     //     {
+ 290:App/Src/control.c **** //     //         new_mode = motion_cmd;
+ 291:App/Src/control.c **** //     //     }
+ 292:App/Src/control.c **** //     //     break;
+ 293:App/Src/control.c **** //     // default:
+ 294:App/Src/control.c **** //     //     break;
+ 295:App/Src/control.c **** //     // }
+ 296:App/Src/control.c **** //     return new_mode;
+ 297:App/Src/control.c **** // }
+ 298:App/Src/control.c **** 
+ 299:App/Src/control.c **** void runMotionLogic()
+ 300:App/Src/control.c **** {
+ 1145              		.loc 1 300 1 is_stmt 1 view -0
+ 1146              		.cfi_startproc
+ 1147              		@ args = 0, pretend = 0, frame = 0
+ 1148              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1149 0000 08B5     		push	{r3, lr}
+ 1150              		.cfi_def_cfa_offset 8
+ 1151              		.cfi_offset 3, -8
+ 1152              		.cfi_offset 14, -4
+ 301:App/Src/control.c ****     switch (motion_mode)
+ARM GAS  /tmp/cckas6V4.s 			page 27
+
+
+ 1153              		.loc 1 301 5 view .LVU261
+ 1154 0002 0D4B     		ldr	r3, .L60
+ 1155 0004 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 1156 0006 022B     		cmp	r3, #2
+ 1157 0008 10D0     		beq	.L51
+ 1158 000a 06D9     		bls	.L59
+ 1159 000c 032B     		cmp	r3, #3
+ 1160 000e 10D0     		beq	.L56
+ 1161 0010 042B     		cmp	r3, #4
+ 1162 0012 0AD1     		bne	.L50
+ 302:App/Src/control.c ****     {
+ 303:App/Src/control.c ****     case ACKERMAN_MODE:
+ 304:App/Src/control.c ****         // Implement Ackerman steering control logic here
+ 305:App/Src/control.c ****         ackermanMotionControl();
+ 306:App/Src/control.c ****         break;
+ 307:App/Src/control.c ****     case OBLIQUE_MODE:
+ 308:App/Src/control.c ****         // Implement oblique movement control logic here
+ 309:App/Src/control.c ****         obliqueMotionControl();
+ 310:App/Src/control.c ****         break;
+ 311:App/Src/control.c ****     case SPIN_MODE:
+ 312:App/Src/control.c ****         // Implement spinning control logic here
+ 313:App/Src/control.c ****         spinMotionControl();
+ 314:App/Src/control.c ****         break;
+ 315:App/Src/control.c ****     case PRE_TRANSITION_MODE:
+ 316:App/Src/control.c ****         preTransistionMode();
+ 317:App/Src/control.c ****         break;
+ 318:App/Src/control.c ****     case IN_TRANSITION_MODE:
+ 319:App/Src/control.c ****         inTransitionMode();
+ 1163              		.loc 1 319 9 view .LVU262
+ 1164 0014 FFF7FEFF 		bl	inTransitionMode
+ 1165              	.LVL87:
+ 320:App/Src/control.c ****         break;
+ 1166              		.loc 1 320 9 view .LVU263
+ 321:App/Src/control.c ****     default:
+ 322:App/Src/control.c ****         break;
+ 323:App/Src/control.c ****     }
+ 324:App/Src/control.c **** }
+ 1167              		.loc 1 324 1 is_stmt 0 view .LVU264
+ 1168 0018 07E0     		b	.L50
+ 1169              	.L59:
+ 301:App/Src/control.c ****     {
+ 1170              		.loc 1 301 5 view .LVU265
+ 1171 001a 23B1     		cbz	r3, .L53
+ 1172 001c 012B     		cmp	r3, #1
+ 1173 001e 04D1     		bne	.L50
+ 309:App/Src/control.c ****         break;
+ 1174              		.loc 1 309 9 is_stmt 1 view .LVU266
+ 1175 0020 FFF7FEFF 		bl	obliqueMotionControl
+ 1176              	.LVL88:
+ 310:App/Src/control.c ****     case SPIN_MODE:
+ 1177              		.loc 1 310 9 view .LVU267
+ 1178 0024 01E0     		b	.L50
+ 1179              	.L53:
+ 305:App/Src/control.c ****         break;
+ 1180              		.loc 1 305 9 view .LVU268
+ 1181 0026 FFF7FEFF 		bl	ackermanMotionControl
+ 1182              	.LVL89:
+ARM GAS  /tmp/cckas6V4.s 			page 28
+
+
+ 306:App/Src/control.c ****     case OBLIQUE_MODE:
+ 1183              		.loc 1 306 9 view .LVU269
+ 1184              	.L50:
+ 1185              		.loc 1 324 1 is_stmt 0 view .LVU270
+ 1186 002a 08BD     		pop	{r3, pc}
+ 1187              	.L51:
+ 313:App/Src/control.c ****         break;
+ 1188              		.loc 1 313 9 is_stmt 1 view .LVU271
+ 1189 002c FFF7FEFF 		bl	spinMotionControl
+ 1190              	.LVL90:
+ 314:App/Src/control.c ****     case PRE_TRANSITION_MODE:
+ 1191              		.loc 1 314 9 view .LVU272
+ 1192 0030 FBE7     		b	.L50
+ 1193              	.L56:
+ 316:App/Src/control.c ****         break;
+ 1194              		.loc 1 316 9 view .LVU273
+ 1195 0032 FFF7FEFF 		bl	preTransistionMode
+ 1196              	.LVL91:
+ 317:App/Src/control.c ****     case IN_TRANSITION_MODE:
+ 1197              		.loc 1 317 9 view .LVU274
+ 1198 0036 F8E7     		b	.L50
+ 1199              	.L61:
+ 1200              		.align	2
+ 1201              	.L60:
+ 1202 0038 00000000 		.word	motion_mode
+ 1203              		.cfi_endproc
+ 1204              	.LFE146:
+ 1206              		.section	.text.ControlTask,"ax",%progbits
+ 1207              		.align	1
+ 1208              		.global	ControlTask
+ 1209              		.syntax unified
+ 1210              		.thumb
+ 1211              		.thumb_func
+ 1213              	ControlTask:
+ 1214              	.LFB148:
+ 325:App/Src/control.c **** 
+ 326:App/Src/control.c **** void Control_Init(void)
+ 327:App/Src/control.c **** {
+ 328:App/Src/control.c ****     BLDC_Motor_Init(&htim2);
+ 329:App/Src/control.c ****     stepMotorInit(&htim1);
+ 330:App/Src/control.c ****     controlTaskHandle = osThreadNew(ControlTask, NULL, &controlTask_attributes);
+ 331:App/Src/control.c **** }
+ 332:App/Src/control.c **** 
+ 333:App/Src/control.c **** void ControlTask(void *argument)
+ 334:App/Src/control.c **** {
+ 1215              		.loc 1 334 1 view -0
+ 1216              		.cfi_startproc
+ 1217              		@ Volatile: function does not return.
+ 1218              		@ args = 0, pretend = 0, frame = 0
+ 1219              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1220              	.LVL92:
+ 1221              		.loc 1 334 1 is_stmt 0 view .LVU276
+ 1222 0000 08B5     		push	{r3, lr}
+ 1223              		.cfi_def_cfa_offset 8
+ 1224              		.cfi_offset 3, -8
+ 1225              		.cfi_offset 14, -4
+ 1226              	.LVL93:
+ARM GAS  /tmp/cckas6V4.s 			page 29
+
+
+ 1227              	.L63:
+ 335:App/Src/control.c ****   /* Infinite loop */
+ 336:App/Src/control.c ****     for(;;)
+ 1228              		.loc 1 336 5 is_stmt 1 view .LVU277
+ 337:App/Src/control.c ****     {
+ 338:App/Src/control.c **** 
+ 339:App/Src/control.c **** 
+ 340:App/Src/control.c **** 
+ 341:App/Src/control.c ****         control_mode = checkNewControlMode();
+ 1229              		.loc 1 341 9 view .LVU278
+ 1230              		.loc 1 341 24 is_stmt 0 view .LVU279
+ 1231 0002 FFF7FEFF 		bl	checkNewControlMode
+ 1232              	.LVL94:
+ 1233              		.loc 1 341 22 discriminator 1 view .LVU280
+ 1234 0006 074B     		ldr	r3, .L65
+ 1235 0008 1870     		strb	r0, [r3]
+ 342:App/Src/control.c ****         runControlLogic();
+ 1236              		.loc 1 342 9 is_stmt 1 view .LVU281
+ 1237 000a FFF7FEFF 		bl	runControlLogic
+ 1238              	.LVL95:
+ 343:App/Src/control.c ****         motion_mode = checkNewMotionMode();
+ 1239              		.loc 1 343 9 view .LVU282
+ 1240              		.loc 1 343 23 is_stmt 0 view .LVU283
+ 1241 000e FFF7FEFF 		bl	checkNewMotionMode
+ 1242              	.LVL96:
+ 1243              		.loc 1 343 21 discriminator 1 view .LVU284
+ 1244 0012 054B     		ldr	r3, .L65+4
+ 1245 0014 1870     		strb	r0, [r3]
+ 344:App/Src/control.c ****         runMotionLogic();
+ 1246              		.loc 1 344 9 is_stmt 1 view .LVU285
+ 1247 0016 FFF7FEFF 		bl	runMotionLogic
+ 1248              	.LVL97:
+ 345:App/Src/control.c ****         osDelay(20);
+ 1249              		.loc 1 345 9 discriminator 2 view .LVU286
+ 1250 001a 1420     		movs	r0, #20
+ 1251 001c FFF7FEFF 		bl	osDelay
+ 1252              	.LVL98:
+ 336:App/Src/control.c ****     {
+ 1253              		.loc 1 336 5 view .LVU287
+ 1254 0020 EFE7     		b	.L63
+ 1255              	.L66:
+ 1256 0022 00BF     		.align	2
+ 1257              	.L65:
+ 1258 0024 00000000 		.word	control_mode
+ 1259 0028 00000000 		.word	motion_mode
+ 1260              		.cfi_endproc
+ 1261              	.LFE148:
+ 1263              		.section	.text.Control_Init,"ax",%progbits
+ 1264              		.align	1
+ 1265              		.global	Control_Init
+ 1266              		.syntax unified
+ 1267              		.thumb
+ 1268              		.thumb_func
+ 1270              	Control_Init:
+ 1271              	.LFB147:
+ 327:App/Src/control.c ****     BLDC_Motor_Init(&htim2);
+ 1272              		.loc 1 327 1 view -0
+ARM GAS  /tmp/cckas6V4.s 			page 30
+
+
+ 1273              		.cfi_startproc
+ 1274              		@ args = 0, pretend = 0, frame = 0
+ 1275              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1276 0000 08B5     		push	{r3, lr}
+ 1277              		.cfi_def_cfa_offset 8
+ 1278              		.cfi_offset 3, -8
+ 1279              		.cfi_offset 14, -4
+ 328:App/Src/control.c ****     stepMotorInit(&htim1);
+ 1280              		.loc 1 328 5 view .LVU289
+ 1281 0002 0748     		ldr	r0, .L69
+ 1282 0004 FFF7FEFF 		bl	BLDC_Motor_Init
+ 1283              	.LVL99:
+ 329:App/Src/control.c ****     controlTaskHandle = osThreadNew(ControlTask, NULL, &controlTask_attributes);
+ 1284              		.loc 1 329 5 view .LVU290
+ 1285 0008 0648     		ldr	r0, .L69+4
+ 1286 000a FFF7FEFF 		bl	stepMotorInit
+ 1287              	.LVL100:
+ 330:App/Src/control.c **** }
+ 1288              		.loc 1 330 5 view .LVU291
+ 330:App/Src/control.c **** }
+ 1289              		.loc 1 330 25 is_stmt 0 view .LVU292
+ 1290 000e 064A     		ldr	r2, .L69+8
+ 1291 0010 0021     		movs	r1, #0
+ 1292 0012 0648     		ldr	r0, .L69+12
+ 1293 0014 FFF7FEFF 		bl	osThreadNew
+ 1294              	.LVL101:
+ 330:App/Src/control.c **** }
+ 1295              		.loc 1 330 23 discriminator 1 view .LVU293
+ 1296 0018 054B     		ldr	r3, .L69+16
+ 1297 001a 1860     		str	r0, [r3]
+ 331:App/Src/control.c **** 
+ 1298              		.loc 1 331 1 view .LVU294
+ 1299 001c 08BD     		pop	{r3, pc}
+ 1300              	.L70:
+ 1301 001e 00BF     		.align	2
+ 1302              	.L69:
+ 1303 0020 00000000 		.word	htim2
+ 1304 0024 00000000 		.word	htim1
+ 1305 0028 00000000 		.word	controlTask_attributes
+ 1306 002c 00000000 		.word	ControlTask
+ 1307 0030 00000000 		.word	controlTaskHandle
+ 1308              		.cfi_endproc
+ 1309              	.LFE147:
+ 1311              		.section	.text.ControlCallback,"ax",%progbits
+ 1312              		.align	1
+ 1313              		.global	ControlCallback
+ 1314              		.syntax unified
+ 1315              		.thumb
+ 1316              		.thumb_func
+ 1318              	ControlCallback:
+ 1319              	.LVL102:
+ 1320              	.LFB149:
+ 346:App/Src/control.c ****     }
+ 347:App/Src/control.c **** }
+ 348:App/Src/control.c **** 
+ 349:App/Src/control.c **** 
+ 350:App/Src/control.c **** void ControlCallback(TIM_HandleTypeDef *htim)
+ARM GAS  /tmp/cckas6V4.s 			page 31
+
+
+ 351:App/Src/control.c **** {
+ 1321              		.loc 1 351 1 is_stmt 1 view -0
+ 1322              		.cfi_startproc
+ 1323              		@ args = 0, pretend = 0, frame = 0
+ 1324              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1325              		.loc 1 351 1 is_stmt 0 view .LVU296
+ 1326 0000 08B5     		push	{r3, lr}
+ 1327              		.cfi_def_cfa_offset 8
+ 1328              		.cfi_offset 3, -8
+ 1329              		.cfi_offset 14, -4
+ 352:App/Src/control.c ****     // This callback can be used for timer interrupts if needed
+ 353:App/Src/control.c ****     // For example, you could use it to update vehicle state or perform periodic checks
+ 354:App/Src/control.c ****     posCallback(htim);
+ 1330              		.loc 1 354 5 is_stmt 1 view .LVU297
+ 1331 0002 FFF7FEFF 		bl	posCallback
+ 1332              	.LVL103:
+ 355:App/Src/control.c **** }...
+ 1333              		.loc 1 355 1 is_stmt 0 view .LVU298
+ 1334 0006 08BD     		pop	{r3, pc}
+ 1335              		.cfi_endproc
+ 1336              	.LFE149:
+ 1338              		.section	.bss.prev_motion_mode.0,"aw",%nobits
+ 1341              	prev_motion_mode.0:
+ 1342 0000 00       		.space	1
+ 1343              		.section	.bss.last_ch6_val.1,"aw",%nobits
+ 1344              		.align	1
+ 1347              	last_ch6_val.1:
+ 1348 0000 0000     		.space	2
+ 1349              		.section	.bss.prev_control_mode.2,"aw",%nobits
+ 1352              	prev_control_mode.2:
+ 1353 0000 00       		.space	1
+ 1354              		.section	.bss.last_ch5_val.3,"aw",%nobits
+ 1355              		.align	1
+ 1358              	last_ch5_val.3:
+ 1359 0000 0000     		.space	2
+ 1360              		.global	now_rc
+ 1361              		.section	.bss.now_rc,"aw",%nobits
+ 1362              		.align	2
+ 1365              	now_rc:
+ 1366 0000 00000000 		.space	4
+ 1367              		.global	last_rc_time
+ 1368              		.section	.bss.last_rc_time,"aw",%nobits
+ 1369              		.align	2
+ 1372              	last_rc_time:
+ 1373 0000 00000000 		.space	4
+ 1374              		.global	check_rc_on_off
+ 1375              		.section	.bss.check_rc_on_off,"aw",%nobits
+ 1378              	check_rc_on_off:
+ 1379 0000 00       		.space	1
+ 1380              		.global	alpha2
+ 1381              		.section	.bss.alpha2,"aw",%nobits
+ 1382              		.align	3
+ 1385              	alpha2:
+ 1386 0000 00000000 		.space	8
+ 1386      00000000 
+ 1387              		.global	alpha1
+ 1388              		.section	.bss.alpha1,"aw",%nobits
+ARM GAS  /tmp/cckas6V4.s 			page 32
+
+
+ 1389              		.align	3
+ 1392              	alpha1:
+ 1393 0000 00000000 		.space	8
+ 1393      00000000 
+ 1394              		.global	duty2
+ 1395              		.section	.bss.duty2,"aw",%nobits
+ 1396              		.align	3
+ 1399              	duty2:
+ 1400 0000 00000000 		.space	8
+ 1400      00000000 
+ 1401              		.global	duty1
+ 1402              		.section	.bss.duty1,"aw",%nobits
+ 1403              		.align	3
+ 1406              	duty1:
+ 1407 0000 00000000 		.space	8
+ 1407      00000000 
+ 1408              		.global	angular_vel_cmd
+ 1409              		.section	.bss.angular_vel_cmd,"aw",%nobits
+ 1410              		.align	2
+ 1413              	angular_vel_cmd:
+ 1414 0000 00000000 		.space	4
+ 1415              		.global	steering_angle_cmd
+ 1416              		.section	.bss.steering_angle_cmd,"aw",%nobits
+ 1417              		.align	2
+ 1420              	steering_angle_cmd:
+ 1421 0000 00000000 		.space	4
+ 1422              		.global	linear_vel_cmd
+ 1423              		.section	.bss.linear_vel_cmd,"aw",%nobits
+ 1424              		.align	2
+ 1427              	linear_vel_cmd:
+ 1428 0000 00000000 		.space	4
+ 1429              		.global	vehicle_state
+ 1430              		.section	.bss.vehicle_state,"aw",%nobits
+ 1431              		.align	2
+ 1434              	vehicle_state:
+ 1435 0000 00000000 		.space	12
+ 1435      00000000 
+ 1435      00000000 
+ 1436              		.global	motion_cmd
+ 1437              		.section	.bss.motion_cmd,"aw",%nobits
+ 1440              	motion_cmd:
+ 1441 0000 00       		.space	1
+ 1442              		.global	can_cmd_received
+ 1443              		.section	.bss.can_cmd_received,"aw",%nobits
+ 1444              		.align	2
+ 1447              	can_cmd_received:
+ 1448 0000 00000000 		.space	16
+ 1448      00000000 
+ 1448      00000000 
+ 1448      00000000 
+ 1449              		.global	rc_cmd_received
+ 1450              		.section	.bss.rc_cmd_received,"aw",%nobits
+ 1451              		.align	2
+ 1454              	rc_cmd_received:
+ 1455 0000 00000000 		.space	44
+ 1455      00000000 
+ 1455      00000000 
+ARM GAS  /tmp/cckas6V4.s 			page 33
+
+
+ 1455      00000000 
+ 1455      00000000 
+ 1456              		.global	control_mode
+ 1457              		.section	.bss.control_mode,"aw",%nobits
+ 1460              	control_mode:
+ 1461 0000 00       		.space	1
+ 1462              		.global	motion_mode
+ 1463              		.section	.bss.motion_mode,"aw",%nobits
+ 1466              	motion_mode:
+ 1467 0000 00       		.space	1
+ 1468              		.global	controlTask_attributes
+ 1469              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 1470              		.align	2
+ 1471              	.LC0:
+ 1472 0000 636F6E74 		.ascii	"controlTask\000"
+ 1472      726F6C54 
+ 1472      61736B00 
+ 1473              		.section	.data.controlTask_attributes,"aw"
+ 1474              		.align	2
+ 1477              	controlTask_attributes:
+ 1478 0000 00000000 		.word	.LC0
+ 1479 0004 00000000 		.space	16
+ 1479      00000000 
+ 1479      00000000 
+ 1479      00000000 
+ 1480 0014 00020000 		.word	512
+ 1481 0018 18000000 		.word	24
+ 1482 001c 00000000 		.space	8
+ 1482      00000000 
+ 1483              		.global	controlTaskHandle
+ 1484              		.section	.bss.controlTaskHandle,"aw",%nobits
+ 1485              		.align	2
+ 1488              	controlTaskHandle:
+ 1489 0000 00000000 		.space	4
+ 1490              		.text
+ 1491              	.Letext0:
+ 1492              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 1493              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 1494              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 1495              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 1496              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 1497              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ 1498              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
+ 1499              		.file 9 "App/Inc/app_typedef.h"
+ 1500              		.file 10 "App/Inc/global.h"
+ 1501              		.file 11 "App/Inc/can.h"
+ 1502              		.file 12 "App/Inc/stepMotor.h"
+ 1503              		.file 13 "App/Inc/bldcMotor.h"
+ 1504              		.file 14 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm
+ARM GAS  /tmp/cckas6V4.s 			page 34
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 control.c
+     /tmp/cckas6V4.s:21     .text.checkNewControlMode:00000000 $t
+     /tmp/cckas6V4.s:27     .text.checkNewControlMode:00000000 checkNewControlMode
+     /tmp/cckas6V4.s:237    .text.checkNewControlMode:000000e4 $d
+     /tmp/cckas6V4.s:1365   .bss.now_rc:00000000 now_rc
+     /tmp/cckas6V4.s:1454   .bss.rc_cmd_received:00000000 rc_cmd_received
+     /tmp/cckas6V4.s:1372   .bss.last_rc_time:00000000 last_rc_time
+     /tmp/cckas6V4.s:1378   .bss.check_rc_on_off:00000000 check_rc_on_off
+     /tmp/cckas6V4.s:1358   .bss.last_ch5_val.3:00000000 last_ch5_val.3
+     /tmp/cckas6V4.s:1352   .bss.prev_control_mode.2:00000000 prev_control_mode.2
+     /tmp/cckas6V4.s:1427   .bss.linear_vel_cmd:00000000 linear_vel_cmd
+     /tmp/cckas6V4.s:1420   .bss.steering_angle_cmd:00000000 steering_angle_cmd
+     /tmp/cckas6V4.s:1413   .bss.angular_vel_cmd:00000000 angular_vel_cmd
+     /tmp/cckas6V4.s:252    .text.preTransistionMode:00000000 $t
+     /tmp/cckas6V4.s:258    .text.preTransistionMode:00000000 preTransistionMode
+     /tmp/cckas6V4.s:294    .text.inTransitionMode:00000000 $t
+     /tmp/cckas6V4.s:300    .text.inTransitionMode:00000000 inTransitionMode
+     /tmp/cckas6V4.s:336    .text.ackermanMotionControl:00000000 $t
+     /tmp/cckas6V4.s:342    .text.ackermanMotionControl:00000000 ackermanMotionControl
+     /tmp/cckas6V4.s:656    .text.ackermanMotionControl:0000024c $d
+     /tmp/cckas6V4.s:1406   .bss.duty1:00000000 duty1
+     /tmp/cckas6V4.s:1399   .bss.duty2:00000000 duty2
+     /tmp/cckas6V4.s:1392   .bss.alpha1:00000000 alpha1
+     /tmp/cckas6V4.s:1385   .bss.alpha2:00000000 alpha2
+     /tmp/cckas6V4.s:668    .text.obliqueMotionControl:00000000 $t
+     /tmp/cckas6V4.s:674    .text.obliqueMotionControl:00000000 obliqueMotionControl
+     /tmp/cckas6V4.s:761    .text.obliqueMotionControl:00000090 $d
+     /tmp/cckas6V4.s:769    .text.spinMotionControl:00000000 $t
+     /tmp/cckas6V4.s:775    .text.spinMotionControl:00000000 spinMotionControl
+     /tmp/cckas6V4.s:897    .text.spinMotionControl:000000d8 $d
+     /tmp/cckas6V4.s:910    .text.checkNewMotionMode:00000000 $t
+     /tmp/cckas6V4.s:916    .text.checkNewMotionMode:00000000 checkNewMotionMode
+     /tmp/cckas6V4.s:1030   .text.checkNewMotionMode:00000070 $d
+     /tmp/cckas6V4.s:1347   .bss.last_ch6_val.1:00000000 last_ch6_val.1
+     /tmp/cckas6V4.s:1341   .bss.prev_motion_mode.0:00000000 prev_motion_mode.0
+     /tmp/cckas6V4.s:1042   .text.runControlLogic:00000000 $t
+     /tmp/cckas6V4.s:1048   .text.runControlLogic:00000000 runControlLogic
+     /tmp/cckas6V4.s:1127   .text.runControlLogic:0000004c $d
+     /tmp/cckas6V4.s:1460   .bss.control_mode:00000000 control_mode
+     /tmp/cckas6V4.s:1447   .bss.can_cmd_received:00000000 can_cmd_received
+     /tmp/cckas6V4.s:1137   .text.runMotionLogic:00000000 $t
+     /tmp/cckas6V4.s:1143   .text.runMotionLogic:00000000 runMotionLogic
+     /tmp/cckas6V4.s:1202   .text.runMotionLogic:00000038 $d
+     /tmp/cckas6V4.s:1466   .bss.motion_mode:00000000 motion_mode
+     /tmp/cckas6V4.s:1207   .text.ControlTask:00000000 $t
+     /tmp/cckas6V4.s:1213   .text.ControlTask:00000000 ControlTask
+     /tmp/cckas6V4.s:1258   .text.ControlTask:00000024 $d
+     /tmp/cckas6V4.s:1264   .text.Control_Init:00000000 $t
+     /tmp/cckas6V4.s:1270   .text.Control_Init:00000000 Control_Init
+     /tmp/cckas6V4.s:1303   .text.Control_Init:00000020 $d
+     /tmp/cckas6V4.s:1477   .data.controlTask_attributes:00000000 controlTask_attributes
+     /tmp/cckas6V4.s:1488   .bss.controlTaskHandle:00000000 controlTaskHandle
+     /tmp/cckas6V4.s:1312   .text.ControlCallback:00000000 $t
+     /tmp/cckas6V4.s:1318   .text.ControlCallback:00000000 ControlCallback
+     /tmp/cckas6V4.s:1342   .bss.prev_motion_mode.0:00000000 $d
+     /tmp/cckas6V4.s:1344   .bss.last_ch6_val.1:00000000 $d
+ARM GAS  /tmp/cckas6V4.s 			page 35
+
+
+     /tmp/cckas6V4.s:1353   .bss.prev_control_mode.2:00000000 $d
+     /tmp/cckas6V4.s:1355   .bss.last_ch5_val.3:00000000 $d
+     /tmp/cckas6V4.s:1362   .bss.now_rc:00000000 $d
+     /tmp/cckas6V4.s:1369   .bss.last_rc_time:00000000 $d
+     /tmp/cckas6V4.s:1379   .bss.check_rc_on_off:00000000 $d
+     /tmp/cckas6V4.s:1382   .bss.alpha2:00000000 $d
+     /tmp/cckas6V4.s:1389   .bss.alpha1:00000000 $d
+     /tmp/cckas6V4.s:1396   .bss.duty2:00000000 $d
+     /tmp/cckas6V4.s:1403   .bss.duty1:00000000 $d
+     /tmp/cckas6V4.s:1410   .bss.angular_vel_cmd:00000000 $d
+     /tmp/cckas6V4.s:1417   .bss.steering_angle_cmd:00000000 $d
+     /tmp/cckas6V4.s:1424   .bss.linear_vel_cmd:00000000 $d
+     /tmp/cckas6V4.s:1434   .bss.vehicle_state:00000000 vehicle_state
+     /tmp/cckas6V4.s:1431   .bss.vehicle_state:00000000 $d
+     /tmp/cckas6V4.s:1440   .bss.motion_cmd:00000000 motion_cmd
+     /tmp/cckas6V4.s:1441   .bss.motion_cmd:00000000 $d
+     /tmp/cckas6V4.s:1444   .bss.can_cmd_received:00000000 $d
+     /tmp/cckas6V4.s:1451   .bss.rc_cmd_received:00000000 $d
+     /tmp/cckas6V4.s:1461   .bss.control_mode:00000000 $d
+     /tmp/cckas6V4.s:1467   .bss.motion_mode:00000000 $d
+     /tmp/cckas6V4.s:1470   .rodata.str1.4:00000000 $d
+     /tmp/cckas6V4.s:1474   .data.controlTask_attributes:00000000 $d
+     /tmp/cckas6V4.s:1485   .bss.controlTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+osKernelGetTickCount
+osMessageQueueGet
+remoteCmdQueueHandle
+system_control_mode
+setBLDCMotorDutyCycle
+__aeabi_i2d
+__aeabi_d2iz
+__aeabi_d2f
+setSteeringAngle
+__aeabi_f2d
+tan
+__aeabi_dmul
+__aeabi_dsub
+atan2
+__aeabi_dadd
+__aeabi_dcmpgt
+sin
+__aeabi_ddiv
+system_motion_mode
+osDelay
+BLDC_Motor_Init
+stepMotorInit
+osThreadNew
+htim2
+htim1
+posCallback

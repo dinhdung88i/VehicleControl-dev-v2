@@ -1,0 +1,698 @@
+ARM GAS  /tmp/cc6FQVCK.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"sBus.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Core/Src/sBus.c"
+  20              		.section	.text.init_sBus,"ax",%progbits
+  21              		.align	1
+  22              		.global	init_sBus
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	init_sBus:
+  28              	.LVL0:
+  29              	.LFB134:
+   1:Core/Src/sBus.c **** #include<main.h>
+   2:Core/Src/sBus.c **** #include<stdbool.h>
+   3:Core/Src/sBus.c **** // #include<stm32f4xx_hal.h>
+   4:Core/Src/sBus.c **** 
+   5:Core/Src/sBus.c **** #define SBUS_SIGNAL_OK          0x00
+   6:Core/Src/sBus.c **** #define SBUS_SIGNAL_LOST        0x01
+   7:Core/Src/sBus.c **** #define SBUS_SIGNAL_FAILSAFE    0x03
+   8:Core/Src/sBus.c **** 
+   9:Core/Src/sBus.c **** uint16_t failsafe_status;
+  10:Core/Src/sBus.c **** uint16_t SBUS_footer;
+  11:Core/Src/sBus.c **** uint8_t buf[25];
+  12:Core/Src/sBus.c **** uint16_t CH[18];
+  13:Core/Src/sBus.c **** 
+  14:Core/Src/sBus.c **** 
+  15:Core/Src/sBus.c **** uint8_t pre_catch_buf[1];
+  16:Core/Src/sBus.c **** int pre_init_counter = 0;
+  17:Core/Src/sBus.c **** bool start_counting = false;
+  18:Core/Src/sBus.c **** bool catch_signal = false;
+  19:Core/Src/sBus.c **** UART_HandleTypeDef *sbus_huart;
+  20:Core/Src/sBus.c **** 
+  21:Core/Src/sBus.c **** void init_sBus(UART_HandleTypeDef *huart)
+  22:Core/Src/sBus.c **** {
+  30              		.loc 1 22 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 22 1 is_stmt 0 view .LVU1
+  35 0000 08B5     		push	{r3, lr}
+  36              		.cfi_def_cfa_offset 8
+ARM GAS  /tmp/cc6FQVCK.s 			page 2
+
+
+  37              		.cfi_offset 3, -8
+  38              		.cfi_offset 14, -4
+  23:Core/Src/sBus.c ****     sbus_huart = huart;
+  39              		.loc 1 23 5 is_stmt 1 view .LVU2
+  40              		.loc 1 23 16 is_stmt 0 view .LVU3
+  41 0002 034B     		ldr	r3, .L3
+  42 0004 1860     		str	r0, [r3]
+  24:Core/Src/sBus.c ****     HAL_UART_Receive_DMA(sbus_huart, pre_catch_buf, 1);
+  43              		.loc 1 24 5 is_stmt 1 view .LVU4
+  44 0006 0122     		movs	r2, #1
+  45 0008 0249     		ldr	r1, .L3+4
+  46 000a FFF7FEFF 		bl	HAL_UART_Receive_DMA
+  47              	.LVL1:
+  25:Core/Src/sBus.c **** }
+  48              		.loc 1 25 1 is_stmt 0 view .LVU5
+  49 000e 08BD     		pop	{r3, pc}
+  50              	.L4:
+  51              		.align	2
+  52              	.L3:
+  53 0010 00000000 		.word	sbus_huart
+  54 0014 00000000 		.word	pre_catch_buf
+  55              		.cfi_endproc
+  56              	.LFE134:
+  58              		.section	.text.sBusProcessPacket,"ax",%progbits
+  59              		.align	1
+  60              		.global	sBusProcessPacket
+  61              		.syntax unified
+  62              		.thumb
+  63              		.thumb_func
+  65              	sBusProcessPacket:
+  66              	.LFB135:
+  26:Core/Src/sBus.c **** 
+  27:Core/Src/sBus.c **** void sBusProcessPacket()
+  28:Core/Src/sBus.c **** {
+  67              		.loc 1 28 1 is_stmt 1 view -0
+  68              		.cfi_startproc
+  69              		@ args = 0, pretend = 0, frame = 0
+  70              		@ frame_needed = 0, uses_anonymous_args = 0
+  29:Core/Src/sBus.c ****     if (pre_catch_buf[0] == 0x0F) start_counting = true;
+  71              		.loc 1 29 5 view .LVU7
+  72              		.loc 1 29 22 is_stmt 0 view .LVU8
+  73 0000 744B     		ldr	r3, .L23
+  74 0002 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  75              		.loc 1 29 8 view .LVU9
+  76 0004 0F2B     		cmp	r3, #15
+  77 0006 00F0B580 		beq	.L20
+  78              	.L6:
+  30:Core/Src/sBus.c **** 
+  31:Core/Src/sBus.c **** 	if (pre_init_counter < 24 && start_counting == true)
+  79              		.loc 1 31 2 is_stmt 1 view .LVU10
+  80              		.loc 1 31 23 is_stmt 0 view .LVU11
+  81 000a 734B     		ldr	r3, .L23+4
+  82 000c 1B68     		ldr	r3, [r3]
+  83              		.loc 1 31 5 view .LVU12
+  84 000e 172B     		cmp	r3, #23
+  85 0010 04DC     		bgt	.L7
+  86              		.loc 1 31 46 discriminator 1 view .LVU13
+ARM GAS  /tmp/cc6FQVCK.s 			page 3
+
+
+  87 0012 724A     		ldr	r2, .L23+8
+  88 0014 1278     		ldrb	r2, [r2]	@ zero_extendqisi2
+  89              		.loc 1 31 28 discriminator 1 view .LVU14
+  90 0016 002A     		cmp	r2, #0
+  91 0018 40F0B080 		bne	.L21
+  92              	.L7:
+  28:Core/Src/sBus.c ****     if (pre_catch_buf[0] == 0x0F) start_counting = true;
+  93              		.loc 1 28 1 view .LVU15
+  94 001c 10B5     		push	{r4, lr}
+  95              		.cfi_def_cfa_offset 8
+  96              		.cfi_offset 4, -8
+  97              		.cfi_offset 14, -4
+  32:Core/Src/sBus.c **** 		{
+  33:Core/Src/sBus.c **** 			pre_init_counter++;
+  34:Core/Src/sBus.c **** 			return;
+  35:Core/Src/sBus.c **** 		}
+  36:Core/Src/sBus.c **** 	else if (catch_signal == false)
+  98              		.loc 1 36 7 is_stmt 1 view .LVU16
+  99              		.loc 1 36 24 is_stmt 0 view .LVU17
+ 100 001e 704B     		ldr	r3, .L23+12
+ 101 0020 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 102              		.loc 1 36 10 view .LVU18
+ 103 0022 002B     		cmp	r3, #0
+ 104 0024 00F0AE80 		beq	.L22
+  37:Core/Src/sBus.c **** 		{
+  38:Core/Src/sBus.c **** 			catch_signal = true;
+  39:Core/Src/sBus.c **** 			HAL_UART_AbortReceive(sbus_huart);
+  40:Core/Src/sBus.c **** 			HAL_UART_Receive_DMA(sbus_huart, buf, 25);
+  41:Core/Src/sBus.c **** 			return;
+  42:Core/Src/sBus.c **** 		}
+  43:Core/Src/sBus.c **** 
+  44:Core/Src/sBus.c **** 	if (buf[0] == 0x0F)
+ 105              		.loc 1 44 2 is_stmt 1 view .LVU19
+ 106              		.loc 1 44 9 is_stmt 0 view .LVU20
+ 107 0028 6E4B     		ldr	r3, .L23+16
+ 108 002a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 109              		.loc 1 44 5 view .LVU21
+ 110 002c 0F2B     		cmp	r3, #15
+ 111 002e 40F0BF80 		bne	.L10
+  45:Core/Src/sBus.c **** 		{
+  46:Core/Src/sBus.c **** 			CH[0] = (buf[1] >> 0 | (buf[2] << 8)) & 0x07FF;
+ 112              		.loc 1 46 4 is_stmt 1 view .LVU22
+ 113              		.loc 1 46 16 is_stmt 0 view .LVU23
+ 114 0032 6C4B     		ldr	r3, .L23+16
+ 115 0034 5978     		ldrb	r1, [r3, #1]	@ zero_extendqisi2
+ 116              		.loc 1 46 31 view .LVU24
+ 117 0036 93F802C0 		ldrb	ip, [r3, #2]	@ zero_extendqisi2
+ 118              		.loc 1 46 25 view .LVU25
+ 119 003a 41EA0C21 		orr	r1, r1, ip, lsl #8
+ 120              		.loc 1 46 42 view .LVU26
+ 121 003e C1F30A01 		ubfx	r1, r1, #0, #11
+ 122              		.loc 1 46 10 view .LVU27
+ 123 0042 694A     		ldr	r2, .L23+20
+ 124 0044 1180     		strh	r1, [r2]	@ movhi
+  47:Core/Src/sBus.c **** 			CH[1] = (buf[2] >> 3 | (buf[3] << 5)) & 0x07FF;
+ 125              		.loc 1 47 4 is_stmt 1 view .LVU28
+ 126              		.loc 1 47 31 is_stmt 0 view .LVU29
+ARM GAS  /tmp/cc6FQVCK.s 			page 4
+
+
+ 127 0046 D878     		ldrb	r0, [r3, #3]	@ zero_extendqisi2
+ 128              		.loc 1 47 25 view .LVU30
+ 129 0048 4101     		lsls	r1, r0, #5
+ 130 004a 41EADC01 		orr	r1, r1, ip, lsr #3
+ 131              		.loc 1 47 42 view .LVU31
+ 132 004e C1F30A01 		ubfx	r1, r1, #0, #11
+ 133              		.loc 1 47 10 view .LVU32
+ 134 0052 5180     		strh	r1, [r2, #2]	@ movhi
+  48:Core/Src/sBus.c **** 			CH[2] = (buf[3] >> 6 | (buf[4] << 2) | buf[5] << 10) & 0x07FF;
+ 135              		.loc 1 48 4 is_stmt 1 view .LVU33
+ 136              		.loc 1 48 31 is_stmt 0 view .LVU34
+ 137 0054 1979     		ldrb	r1, [r3, #4]	@ zero_extendqisi2
+ 138              		.loc 1 48 25 view .LVU35
+ 139 0056 8900     		lsls	r1, r1, #2
+ 140 0058 41EA9011 		orr	r1, r1, r0, lsr #6
+ 141              		.loc 1 48 46 view .LVU36
+ 142 005c 5879     		ldrb	r0, [r3, #5]	@ zero_extendqisi2
+ 143              		.loc 1 48 41 view .LVU37
+ 144 005e 41EA8021 		orr	r1, r1, r0, lsl #10
+ 145              		.loc 1 48 57 view .LVU38
+ 146 0062 C1F30A01 		ubfx	r1, r1, #0, #11
+ 147              		.loc 1 48 10 view .LVU39
+ 148 0066 9180     		strh	r1, [r2, #4]	@ movhi
+  49:Core/Src/sBus.c **** 			CH[3] = (buf[5] >> 1 | (buf[6] << 7)) & 0x07FF;
+ 149              		.loc 1 49 4 is_stmt 1 view .LVU40
+ 150              		.loc 1 49 31 is_stmt 0 view .LVU41
+ 151 0068 93F806C0 		ldrb	ip, [r3, #6]	@ zero_extendqisi2
+ 152              		.loc 1 49 25 view .LVU42
+ 153 006c 4FEACC11 		lsl	r1, ip, #7
+ 154 0070 41EA5001 		orr	r1, r1, r0, lsr #1
+ 155              		.loc 1 49 42 view .LVU43
+ 156 0074 C1F30A01 		ubfx	r1, r1, #0, #11
+ 157              		.loc 1 49 10 view .LVU44
+ 158 0078 D180     		strh	r1, [r2, #6]	@ movhi
+  50:Core/Src/sBus.c **** 			CH[4] = (buf[6] >> 4 | (buf[7] << 4)) & 0x07FF;
+ 159              		.loc 1 50 4 is_stmt 1 view .LVU45
+ 160              		.loc 1 50 31 is_stmt 0 view .LVU46
+ 161 007a D879     		ldrb	r0, [r3, #7]	@ zero_extendqisi2
+ 162              		.loc 1 50 25 view .LVU47
+ 163 007c 0101     		lsls	r1, r0, #4
+ 164 007e 41EA1C11 		orr	r1, r1, ip, lsr #4
+ 165              		.loc 1 50 42 view .LVU48
+ 166 0082 C1F30A01 		ubfx	r1, r1, #0, #11
+ 167              		.loc 1 50 10 view .LVU49
+ 168 0086 1181     		strh	r1, [r2, #8]	@ movhi
+  51:Core/Src/sBus.c **** 			CH[5] = (buf[7] >> 7 | (buf[8] << 1) | buf[9] << 9) & 0x07FF;
+ 169              		.loc 1 51 4 is_stmt 1 view .LVU50
+ 170              		.loc 1 51 31 is_stmt 0 view .LVU51
+ 171 0088 197A     		ldrb	r1, [r3, #8]	@ zero_extendqisi2
+ 172              		.loc 1 51 25 view .LVU52
+ 173 008a 4900     		lsls	r1, r1, #1
+ 174 008c 41EAD011 		orr	r1, r1, r0, lsr #7
+ 175              		.loc 1 51 46 view .LVU53
+ 176 0090 93F809C0 		ldrb	ip, [r3, #9]	@ zero_extendqisi2
+ 177              		.loc 1 51 41 view .LVU54
+ 178 0094 41EA4C21 		orr	r1, r1, ip, lsl #9
+ 179              		.loc 1 51 56 view .LVU55
+ARM GAS  /tmp/cc6FQVCK.s 			page 5
+
+
+ 180 0098 C1F30A01 		ubfx	r1, r1, #0, #11
+ 181              		.loc 1 51 10 view .LVU56
+ 182 009c 5181     		strh	r1, [r2, #10]	@ movhi
+  52:Core/Src/sBus.c **** 			CH[6] = (buf[9] >> 2 | (buf[10] << 6)) & 0x07FF;
+ 183              		.loc 1 52 4 is_stmt 1 view .LVU57
+ 184              		.loc 1 52 31 is_stmt 0 view .LVU58
+ 185 009e 987A     		ldrb	r0, [r3, #10]	@ zero_extendqisi2
+ 186              		.loc 1 52 25 view .LVU59
+ 187 00a0 8101     		lsls	r1, r0, #6
+ 188 00a2 41EA9C01 		orr	r1, r1, ip, lsr #2
+ 189              		.loc 1 52 43 view .LVU60
+ 190 00a6 C1F30A01 		ubfx	r1, r1, #0, #11
+ 191              		.loc 1 52 10 view .LVU61
+ 192 00aa 9181     		strh	r1, [r2, #12]	@ movhi
+  53:Core/Src/sBus.c **** 			CH[7] = (buf[10] >> 5 | (buf[11] << 3)) & 0x07FF;
+ 193              		.loc 1 53 4 is_stmt 1 view .LVU62
+ 194              		.loc 1 53 32 is_stmt 0 view .LVU63
+ 195 00ac D97A     		ldrb	r1, [r3, #11]	@ zero_extendqisi2
+ 196              		.loc 1 53 26 view .LVU64
+ 197 00ae C900     		lsls	r1, r1, #3
+ 198              		.loc 1 53 44 view .LVU65
+ 199 00b0 41EA5011 		orr	r1, r1, r0, lsr #5
+ 200              		.loc 1 53 10 view .LVU66
+ 201 00b4 D181     		strh	r1, [r2, #14]	@ movhi
+  54:Core/Src/sBus.c **** 			CH[8] = (buf[12] << 0 | (buf[13] << 8)) & 0x07FF;
+ 202              		.loc 1 54 4 is_stmt 1 view .LVU67
+ 203              		.loc 1 54 16 is_stmt 0 view .LVU68
+ 204 00b6 197B     		ldrb	r1, [r3, #12]	@ zero_extendqisi2
+ 205              		.loc 1 54 32 view .LVU69
+ 206 00b8 93F80DC0 		ldrb	ip, [r3, #13]	@ zero_extendqisi2
+ 207              		.loc 1 54 26 view .LVU70
+ 208 00bc 41EA0C21 		orr	r1, r1, ip, lsl #8
+ 209              		.loc 1 54 44 view .LVU71
+ 210 00c0 C1F30A01 		ubfx	r1, r1, #0, #11
+ 211              		.loc 1 54 10 view .LVU72
+ 212 00c4 1182     		strh	r1, [r2, #16]	@ movhi
+  55:Core/Src/sBus.c **** 			CH[9] = (buf[13] >> 3 | (buf[14] << 5)) & 0x07FF;
+ 213              		.loc 1 55 4 is_stmt 1 view .LVU73
+ 214              		.loc 1 55 32 is_stmt 0 view .LVU74
+ 215 00c6 987B     		ldrb	r0, [r3, #14]	@ zero_extendqisi2
+ 216              		.loc 1 55 26 view .LVU75
+ 217 00c8 4101     		lsls	r1, r0, #5
+ 218 00ca 41EADC01 		orr	r1, r1, ip, lsr #3
+ 219              		.loc 1 55 44 view .LVU76
+ 220 00ce C1F30A01 		ubfx	r1, r1, #0, #11
+ 221              		.loc 1 55 10 view .LVU77
+ 222 00d2 5182     		strh	r1, [r2, #18]	@ movhi
+  56:Core/Src/sBus.c **** 			CH[10] = (buf[14] >> 6 | (buf[15] << 2) | buf[16] << 10) & 0x07FF;
+ 223              		.loc 1 56 4 is_stmt 1 view .LVU78
+ 224              		.loc 1 56 33 is_stmt 0 view .LVU79
+ 225 00d4 D97B     		ldrb	r1, [r3, #15]	@ zero_extendqisi2
+ 226              		.loc 1 56 27 view .LVU80
+ 227 00d6 8900     		lsls	r1, r1, #2
+ 228 00d8 41EA9011 		orr	r1, r1, r0, lsr #6
+ 229              		.loc 1 56 49 view .LVU81
+ 230 00dc 187C     		ldrb	r0, [r3, #16]	@ zero_extendqisi2
+ 231              		.loc 1 56 44 view .LVU82
+ARM GAS  /tmp/cc6FQVCK.s 			page 6
+
+
+ 232 00de 41EA8021 		orr	r1, r1, r0, lsl #10
+ 233              		.loc 1 56 61 view .LVU83
+ 234 00e2 C1F30A01 		ubfx	r1, r1, #0, #11
+ 235              		.loc 1 56 11 view .LVU84
+ 236 00e6 9182     		strh	r1, [r2, #20]	@ movhi
+  57:Core/Src/sBus.c **** 			CH[11] = (buf[16] >> 1 | (buf[17] << 7)) & 0x07FF;
+ 237              		.loc 1 57 4 is_stmt 1 view .LVU85
+ 238              		.loc 1 57 33 is_stmt 0 view .LVU86
+ 239 00e8 93F811C0 		ldrb	ip, [r3, #17]	@ zero_extendqisi2
+ 240              		.loc 1 57 27 view .LVU87
+ 241 00ec 4FEACC11 		lsl	r1, ip, #7
+ 242 00f0 41EA5001 		orr	r1, r1, r0, lsr #1
+ 243              		.loc 1 57 45 view .LVU88
+ 244 00f4 C1F30A01 		ubfx	r1, r1, #0, #11
+ 245              		.loc 1 57 11 view .LVU89
+ 246 00f8 D182     		strh	r1, [r2, #22]	@ movhi
+  58:Core/Src/sBus.c **** 			CH[12] = (buf[17] >> 4 | (buf[18] << 4)) & 0x07FF;
+ 247              		.loc 1 58 4 is_stmt 1 view .LVU90
+ 248              		.loc 1 58 33 is_stmt 0 view .LVU91
+ 249 00fa 987C     		ldrb	r0, [r3, #18]	@ zero_extendqisi2
+ 250              		.loc 1 58 27 view .LVU92
+ 251 00fc 0101     		lsls	r1, r0, #4
+ 252 00fe 41EA1C11 		orr	r1, r1, ip, lsr #4
+ 253              		.loc 1 58 45 view .LVU93
+ 254 0102 C1F30A01 		ubfx	r1, r1, #0, #11
+ 255              		.loc 1 58 11 view .LVU94
+ 256 0106 1183     		strh	r1, [r2, #24]	@ movhi
+  59:Core/Src/sBus.c **** 			CH[13] = (buf[18] >> 7 | (buf[19] << 1) | buf[20] << 9) & 0x07FF;
+ 257              		.loc 1 59 4 is_stmt 1 view .LVU95
+ 258              		.loc 1 59 33 is_stmt 0 view .LVU96
+ 259 0108 D97C     		ldrb	r1, [r3, #19]	@ zero_extendqisi2
+ 260              		.loc 1 59 27 view .LVU97
+ 261 010a 4900     		lsls	r1, r1, #1
+ 262 010c 41EAD011 		orr	r1, r1, r0, lsr #7
+ 263              		.loc 1 59 49 view .LVU98
+ 264 0110 93F814C0 		ldrb	ip, [r3, #20]	@ zero_extendqisi2
+ 265              		.loc 1 59 44 view .LVU99
+ 266 0114 41EA4C21 		orr	r1, r1, ip, lsl #9
+ 267              		.loc 1 59 60 view .LVU100
+ 268 0118 C1F30A01 		ubfx	r1, r1, #0, #11
+ 269              		.loc 1 59 11 view .LVU101
+ 270 011c 5183     		strh	r1, [r2, #26]	@ movhi
+  60:Core/Src/sBus.c **** 			CH[14] = (buf[20] >> 2 | (buf[21] << 6)) & 0x07FF;
+ 271              		.loc 1 60 4 is_stmt 1 view .LVU102
+ 272              		.loc 1 60 33 is_stmt 0 view .LVU103
+ 273 011e 587D     		ldrb	r0, [r3, #21]	@ zero_extendqisi2
+ 274              		.loc 1 60 27 view .LVU104
+ 275 0120 8101     		lsls	r1, r0, #6
+ 276 0122 41EA9C01 		orr	r1, r1, ip, lsr #2
+ 277              		.loc 1 60 45 view .LVU105
+ 278 0126 C1F30A01 		ubfx	r1, r1, #0, #11
+ 279              		.loc 1 60 11 view .LVU106
+ 280 012a 9183     		strh	r1, [r2, #28]	@ movhi
+  61:Core/Src/sBus.c **** 			CH[15] = (buf[21] >> 5 | (buf[22] << 3)) & 0x07FF;
+ 281              		.loc 1 61 4 is_stmt 1 view .LVU107
+ 282              		.loc 1 61 33 is_stmt 0 view .LVU108
+ 283 012c 997D     		ldrb	r1, [r3, #22]	@ zero_extendqisi2
+ARM GAS  /tmp/cc6FQVCK.s 			page 7
+
+
+ 284              		.loc 1 61 27 view .LVU109
+ 285 012e C900     		lsls	r1, r1, #3
+ 286              		.loc 1 61 45 view .LVU110
+ 287 0130 41EA5011 		orr	r1, r1, r0, lsr #5
+ 288              		.loc 1 61 11 view .LVU111
+ 289 0134 D183     		strh	r1, [r2, #30]	@ movhi
+  62:Core/Src/sBus.c **** 
+  63:Core/Src/sBus.c **** 			if (buf[23] & (1 << 0))
+ 290              		.loc 1 63 4 is_stmt 1 view .LVU112
+ 291              		.loc 1 63 11 is_stmt 0 view .LVU113
+ 292 0136 DB7D     		ldrb	r3, [r3, #23]	@ zero_extendqisi2
+ 293              		.loc 1 63 7 view .LVU114
+ 294 0138 13F0010F 		tst	r3, #1
+ 295 013c 30D0     		beq	.L11
+  64:Core/Src/sBus.c **** 				{
+  65:Core/Src/sBus.c **** 					CH[16] = 1;
+ 296              		.loc 1 65 6 is_stmt 1 view .LVU115
+ 297              		.loc 1 65 13 is_stmt 0 view .LVU116
+ 298 013e 0121     		movs	r1, #1
+ 299 0140 1184     		strh	r1, [r2, #32]	@ movhi
+ 300              	.L12:
+  66:Core/Src/sBus.c **** 				}
+  67:Core/Src/sBus.c **** 			else
+  68:Core/Src/sBus.c **** 				{
+  69:Core/Src/sBus.c **** 					CH[16] = 0;
+  70:Core/Src/sBus.c **** 				}
+  71:Core/Src/sBus.c **** 
+  72:Core/Src/sBus.c **** 			if (buf[23] & (1 << 1))
+ 301              		.loc 1 72 4 is_stmt 1 view .LVU117
+ 302              		.loc 1 72 7 is_stmt 0 view .LVU118
+ 303 0142 13F0020F 		tst	r3, #2
+ 304 0146 2FD0     		beq	.L13
+  73:Core/Src/sBus.c **** 				{
+  74:Core/Src/sBus.c **** 					CH[17] = 1;
+ 305              		.loc 1 74 6 is_stmt 1 view .LVU119
+ 306              		.loc 1 74 13 is_stmt 0 view .LVU120
+ 307 0148 274A     		ldr	r2, .L23+20
+ 308 014a 0121     		movs	r1, #1
+ 309 014c 5184     		strh	r1, [r2, #34]	@ movhi
+ 310              	.L14:
+  75:Core/Src/sBus.c **** 				}
+  76:Core/Src/sBus.c **** 			else
+  77:Core/Src/sBus.c **** 				{
+  78:Core/Src/sBus.c **** 					CH[17] = 0;
+  79:Core/Src/sBus.c **** 				}
+  80:Core/Src/sBus.c **** 
+  81:Core/Src/sBus.c **** 			// Failsafe
+  82:Core/Src/sBus.c **** 			failsafe_status = SBUS_SIGNAL_OK;
+ 311              		.loc 1 82 4 is_stmt 1 view .LVU121
+ 312              		.loc 1 82 20 is_stmt 0 view .LVU122
+ 313 014e 274A     		ldr	r2, .L23+24
+ 314 0150 0021     		movs	r1, #0
+ 315 0152 1180     		strh	r1, [r2]	@ movhi
+  83:Core/Src/sBus.c **** 			if (buf[23] & (1 << 2))
+ 316              		.loc 1 83 4 is_stmt 1 view .LVU123
+ 317              		.loc 1 83 7 is_stmt 0 view .LVU124
+ 318 0154 13F0040F 		tst	r3, #4
+ARM GAS  /tmp/cc6FQVCK.s 			page 8
+
+
+ 319 0158 01D0     		beq	.L15
+  84:Core/Src/sBus.c **** 				{
+  85:Core/Src/sBus.c **** 					failsafe_status = SBUS_SIGNAL_LOST;
+ 320              		.loc 1 85 6 is_stmt 1 view .LVU125
+ 321              		.loc 1 85 22 is_stmt 0 view .LVU126
+ 322 015a 0121     		movs	r1, #1
+ 323 015c 1180     		strh	r1, [r2]	@ movhi
+ 324              	.L15:
+  86:Core/Src/sBus.c **** 				}
+  87:Core/Src/sBus.c **** 
+  88:Core/Src/sBus.c **** 			if (buf[23] & (1 << 3))
+ 325              		.loc 1 88 4 is_stmt 1 view .LVU127
+ 326              		.loc 1 88 7 is_stmt 0 view .LVU128
+ 327 015e 13F0080F 		tst	r3, #8
+ 328 0162 02D0     		beq	.L16
+  89:Core/Src/sBus.c **** 				{
+  90:Core/Src/sBus.c **** 					failsafe_status = SBUS_SIGNAL_FAILSAFE;
+ 329              		.loc 1 90 6 is_stmt 1 view .LVU129
+ 330              		.loc 1 90 22 is_stmt 0 view .LVU130
+ 331 0164 214B     		ldr	r3, .L23+24
+ 332 0166 0322     		movs	r2, #3
+ 333 0168 1A80     		strh	r2, [r3]	@ movhi
+ 334              	.L16:
+  91:Core/Src/sBus.c **** 				}
+  92:Core/Src/sBus.c **** 
+  93:Core/Src/sBus.c **** 			SBUS_footer = buf[24];
+ 335              		.loc 1 93 4 is_stmt 1 view .LVU131
+ 336              		.loc 1 93 21 is_stmt 0 view .LVU132
+ 337 016a 1E4B     		ldr	r3, .L23+16
+ 338 016c 1A7E     		ldrb	r2, [r3, #24]	@ zero_extendqisi2
+ 339              		.loc 1 93 16 view .LVU133
+ 340 016e 204B     		ldr	r3, .L23+28
+ 341 0170 1A80     		strh	r2, [r3]	@ movhi
+ 342              	.L5:
+  94:Core/Src/sBus.c **** 
+  95:Core/Src/sBus.c **** 		}
+  96:Core/Src/sBus.c **** 	else
+  97:Core/Src/sBus.c **** 		{
+  98:Core/Src/sBus.c **** 			catch_signal = false;
+  99:Core/Src/sBus.c **** 			start_counting = false;
+ 100:Core/Src/sBus.c **** 			catch_signal = false;
+ 101:Core/Src/sBus.c **** 			pre_init_counter = 0;
+ 102:Core/Src/sBus.c **** 			HAL_UART_AbortReceive(sbus_huart);
+ 103:Core/Src/sBus.c **** 			HAL_UART_Receive_DMA(sbus_huart, pre_catch_buf, 1);
+ 104:Core/Src/sBus.c **** 			return;
+ 105:Core/Src/sBus.c **** 		}
+ 106:Core/Src/sBus.c **** }...
+ 343              		.loc 1 106 1 view .LVU134
+ 344 0172 10BD     		pop	{r4, pc}
+ 345              	.L20:
+ 346              		.cfi_def_cfa_offset 0
+ 347              		.cfi_restore 4
+ 348              		.cfi_restore 14
+  29:Core/Src/sBus.c ****     if (pre_catch_buf[0] == 0x0F) start_counting = true;
+ 349              		.loc 1 29 35 is_stmt 1 discriminator 1 view .LVU135
+  29:Core/Src/sBus.c ****     if (pre_catch_buf[0] == 0x0F) start_counting = true;
+ 350              		.loc 1 29 50 is_stmt 0 discriminator 1 view .LVU136
+ARM GAS  /tmp/cc6FQVCK.s 			page 9
+
+
+ 351 0174 194B     		ldr	r3, .L23+8
+ 352 0176 0122     		movs	r2, #1
+ 353 0178 1A70     		strb	r2, [r3]
+ 354 017a 46E7     		b	.L6
+ 355              	.L21:
+  33:Core/Src/sBus.c **** 			pre_init_counter++;
+ 356              		.loc 1 33 4 is_stmt 1 view .LVU137
+  33:Core/Src/sBus.c **** 			pre_init_counter++;
+ 357              		.loc 1 33 20 is_stmt 0 view .LVU138
+ 358 017c 0133     		adds	r3, r3, #1
+ 359 017e 164A     		ldr	r2, .L23+4
+ 360 0180 1360     		str	r3, [r2]
+  34:Core/Src/sBus.c **** 			return;
+ 361              		.loc 1 34 4 is_stmt 1 view .LVU139
+ 362 0182 7047     		bx	lr
+ 363              	.L22:
+ 364              		.cfi_def_cfa_offset 8
+ 365              		.cfi_offset 4, -8
+ 366              		.cfi_offset 14, -4
+  38:Core/Src/sBus.c **** 			catch_signal = true;
+ 367              		.loc 1 38 4 view .LVU140
+  38:Core/Src/sBus.c **** 			catch_signal = true;
+ 368              		.loc 1 38 17 is_stmt 0 view .LVU141
+ 369 0184 164B     		ldr	r3, .L23+12
+ 370 0186 0122     		movs	r2, #1
+ 371 0188 1A70     		strb	r2, [r3]
+  39:Core/Src/sBus.c **** 			HAL_UART_AbortReceive(sbus_huart);
+ 372              		.loc 1 39 4 is_stmt 1 view .LVU142
+ 373 018a 1A4B     		ldr	r3, .L23+32
+ 374 018c 1C46     		mov	r4, r3
+ 375 018e 1868     		ldr	r0, [r3]
+ 376 0190 FFF7FEFF 		bl	HAL_UART_AbortReceive
+ 377              	.LVL2:
+  40:Core/Src/sBus.c **** 			HAL_UART_Receive_DMA(sbus_huart, buf, 25);
+ 378              		.loc 1 40 4 view .LVU143
+ 379 0194 1922     		movs	r2, #25
+ 380 0196 1349     		ldr	r1, .L23+16
+ 381 0198 2068     		ldr	r0, [r4]
+ 382 019a FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 383              	.LVL3:
+  41:Core/Src/sBus.c **** 			return;
+ 384              		.loc 1 41 4 view .LVU144
+ 385 019e E8E7     		b	.L5
+ 386              	.L11:
+  69:Core/Src/sBus.c **** 					CH[16] = 0;
+ 387              		.loc 1 69 6 view .LVU145
+  69:Core/Src/sBus.c **** 					CH[16] = 0;
+ 388              		.loc 1 69 13 is_stmt 0 view .LVU146
+ 389 01a0 114A     		ldr	r2, .L23+20
+ 390 01a2 0021     		movs	r1, #0
+ 391 01a4 1184     		strh	r1, [r2, #32]	@ movhi
+ 392 01a6 CCE7     		b	.L12
+ 393              	.L13:
+  78:Core/Src/sBus.c **** 					CH[17] = 0;
+ 394              		.loc 1 78 6 is_stmt 1 view .LVU147
+  78:Core/Src/sBus.c **** 					CH[17] = 0;
+ 395              		.loc 1 78 13 is_stmt 0 view .LVU148
+ARM GAS  /tmp/cc6FQVCK.s 			page 10
+
+
+ 396 01a8 0F4A     		ldr	r2, .L23+20
+ 397 01aa 0021     		movs	r1, #0
+ 398 01ac 5184     		strh	r1, [r2, #34]	@ movhi
+ 399 01ae CEE7     		b	.L14
+ 400              	.L10:
+  98:Core/Src/sBus.c **** 			catch_signal = false;
+ 401              		.loc 1 98 4 is_stmt 1 view .LVU149
+  98:Core/Src/sBus.c **** 			catch_signal = false;
+ 402              		.loc 1 98 17 is_stmt 0 view .LVU150
+ 403 01b0 0023     		movs	r3, #0
+ 404 01b2 0B4A     		ldr	r2, .L23+12
+ 405 01b4 1370     		strb	r3, [r2]
+  99:Core/Src/sBus.c **** 			start_counting = false;
+ 406              		.loc 1 99 4 is_stmt 1 view .LVU151
+  99:Core/Src/sBus.c **** 			start_counting = false;
+ 407              		.loc 1 99 19 is_stmt 0 view .LVU152
+ 408 01b6 094A     		ldr	r2, .L23+8
+ 409 01b8 1370     		strb	r3, [r2]
+ 100:Core/Src/sBus.c **** 			catch_signal = false;
+ 410              		.loc 1 100 4 is_stmt 1 view .LVU153
+ 101:Core/Src/sBus.c **** 			pre_init_counter = 0;
+ 411              		.loc 1 101 4 view .LVU154
+ 101:Core/Src/sBus.c **** 			pre_init_counter = 0;
+ 412              		.loc 1 101 21 is_stmt 0 view .LVU155
+ 413 01ba 074A     		ldr	r2, .L23+4
+ 414 01bc 1360     		str	r3, [r2]
+ 102:Core/Src/sBus.c **** 			HAL_UART_AbortReceive(sbus_huart);
+ 415              		.loc 1 102 4 is_stmt 1 view .LVU156
+ 416 01be 0D4B     		ldr	r3, .L23+32
+ 417 01c0 1C46     		mov	r4, r3
+ 418 01c2 1868     		ldr	r0, [r3]
+ 419 01c4 FFF7FEFF 		bl	HAL_UART_AbortReceive
+ 420              	.LVL4:
+ 103:Core/Src/sBus.c **** 			HAL_UART_Receive_DMA(sbus_huart, pre_catch_buf, 1);
+ 421              		.loc 1 103 4 view .LVU157
+ 422 01c8 0122     		movs	r2, #1
+ 423 01ca 0249     		ldr	r1, .L23
+ 424 01cc 2068     		ldr	r0, [r4]
+ 425 01ce FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 426              	.LVL5:
+ 104:Core/Src/sBus.c **** 			return;
+ 427              		.loc 1 104 4 view .LVU158
+ 428 01d2 CEE7     		b	.L5
+ 429              	.L24:
+ 430              		.align	2
+ 431              	.L23:
+ 432 01d4 00000000 		.word	pre_catch_buf
+ 433 01d8 00000000 		.word	pre_init_counter
+ 434 01dc 00000000 		.word	start_counting
+ 435 01e0 00000000 		.word	catch_signal
+ 436 01e4 00000000 		.word	buf
+ 437 01e8 00000000 		.word	CH
+ 438 01ec 00000000 		.word	failsafe_status
+ 439 01f0 00000000 		.word	SBUS_footer
+ 440 01f4 00000000 		.word	sbus_huart
+ 441              		.cfi_endproc
+ 442              	.LFE135:
+ARM GAS  /tmp/cc6FQVCK.s 			page 11
+
+
+ 444              		.global	sbus_huart
+ 445              		.section	.bss.sbus_huart,"aw",%nobits
+ 446              		.align	2
+ 449              	sbus_huart:
+ 450 0000 00000000 		.space	4
+ 451              		.global	catch_signal
+ 452              		.section	.bss.catch_signal,"aw",%nobits
+ 455              	catch_signal:
+ 456 0000 00       		.space	1
+ 457              		.global	start_counting
+ 458              		.section	.bss.start_counting,"aw",%nobits
+ 461              	start_counting:
+ 462 0000 00       		.space	1
+ 463              		.global	pre_init_counter
+ 464              		.section	.bss.pre_init_counter,"aw",%nobits
+ 465              		.align	2
+ 468              	pre_init_counter:
+ 469 0000 00000000 		.space	4
+ 470              		.global	pre_catch_buf
+ 471              		.section	.bss.pre_catch_buf,"aw",%nobits
+ 472              		.align	2
+ 475              	pre_catch_buf:
+ 476 0000 00       		.space	1
+ 477              		.global	CH
+ 478              		.section	.bss.CH,"aw",%nobits
+ 479              		.align	2
+ 482              	CH:
+ 483 0000 00000000 		.space	36
+ 483      00000000 
+ 483      00000000 
+ 483      00000000 
+ 483      00000000 
+ 484              		.global	buf
+ 485              		.section	.bss.buf,"aw",%nobits
+ 486              		.align	2
+ 489              	buf:
+ 490 0000 00000000 		.space	25
+ 490      00000000 
+ 490      00000000 
+ 490      00000000 
+ 490      00000000 
+ 491              		.global	SBUS_footer
+ 492              		.section	.bss.SBUS_footer,"aw",%nobits
+ 493              		.align	1
+ 496              	SBUS_footer:
+ 497 0000 0000     		.space	2
+ 498              		.global	failsafe_status
+ 499              		.section	.bss.failsafe_status,"aw",%nobits
+ 500              		.align	1
+ 503              	failsafe_status:
+ 504 0000 0000     		.space	2
+ 505              		.text
+ 506              	.Letext0:
+ 507              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 508              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 509              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 510              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ARM GAS  /tmp/cc6FQVCK.s 			page 12
+
+
+ 511              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 512              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ARM GAS  /tmp/cc6FQVCK.s 			page 13
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 sBus.c
+     /tmp/cc6FQVCK.s:21     .text.init_sBus:00000000 $t
+     /tmp/cc6FQVCK.s:27     .text.init_sBus:00000000 init_sBus
+     /tmp/cc6FQVCK.s:53     .text.init_sBus:00000010 $d
+     /tmp/cc6FQVCK.s:449    .bss.sbus_huart:00000000 sbus_huart
+     /tmp/cc6FQVCK.s:475    .bss.pre_catch_buf:00000000 pre_catch_buf
+     /tmp/cc6FQVCK.s:59     .text.sBusProcessPacket:00000000 $t
+     /tmp/cc6FQVCK.s:65     .text.sBusProcessPacket:00000000 sBusProcessPacket
+     /tmp/cc6FQVCK.s:432    .text.sBusProcessPacket:000001d4 $d
+     /tmp/cc6FQVCK.s:468    .bss.pre_init_counter:00000000 pre_init_counter
+     /tmp/cc6FQVCK.s:461    .bss.start_counting:00000000 start_counting
+     /tmp/cc6FQVCK.s:455    .bss.catch_signal:00000000 catch_signal
+     /tmp/cc6FQVCK.s:489    .bss.buf:00000000 buf
+     /tmp/cc6FQVCK.s:482    .bss.CH:00000000 CH
+     /tmp/cc6FQVCK.s:503    .bss.failsafe_status:00000000 failsafe_status
+     /tmp/cc6FQVCK.s:496    .bss.SBUS_footer:00000000 SBUS_footer
+     /tmp/cc6FQVCK.s:446    .bss.sbus_huart:00000000 $d
+     /tmp/cc6FQVCK.s:456    .bss.catch_signal:00000000 $d
+     /tmp/cc6FQVCK.s:462    .bss.start_counting:00000000 $d
+     /tmp/cc6FQVCK.s:465    .bss.pre_init_counter:00000000 $d
+     /tmp/cc6FQVCK.s:472    .bss.pre_catch_buf:00000000 $d
+     /tmp/cc6FQVCK.s:479    .bss.CH:00000000 $d
+     /tmp/cc6FQVCK.s:486    .bss.buf:00000000 $d
+     /tmp/cc6FQVCK.s:493    .bss.SBUS_footer:00000000 $d
+     /tmp/cc6FQVCK.s:500    .bss.failsafe_status:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_UART_Receive_DMA
+HAL_UART_AbortReceive

@@ -1,0 +1,1171 @@
+ARM GAS  /tmp/ccB5SosB.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"can.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/Src/can.c"
+  20              		.section	.text.CAN_Send_Data,"ax",%progbits
+  21              		.align	1
+  22              		.global	CAN_Send_Data
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	CAN_Send_Data:
+  28              	.LVL0:
+  29              	.LFB141:
+   1:App/Src/can.c **** /*
+   2:App/Src/can.c ****  * user_can.c
+   3:App/Src/can.c ****  *
+   4:App/Src/can.c ****  * Created on: Jan 3, 2026
+   5:App/Src/can.c ****  * Author: dungtiensinh
+   6:App/Src/can.c ****  */
+   7:App/Src/can.c **** 
+   8:App/Src/can.c **** #include "control.h"
+   9:App/Src/can.c **** #include "app_typedef.h"
+  10:App/Src/can.c **** #include "global.h"
+  11:App/Src/can.c **** #include "bldcMotor.h"
+  12:App/Src/can.c **** #include "stepMotor.h"
+  13:App/Src/can.c **** #include "math.h"
+  14:App/Src/can.c **** #include "config.h"
+  15:App/Src/can.c **** #include "can.h" 
+  16:App/Src/can.c **** #include "cmsis_os.h"
+  17:App/Src/can.c **** #include "remote_control.h"
+  18:App/Src/can.c **** 
+  19:App/Src/can.c **** 
+  20:App/Src/can.c **** // KHAI BÁO BIẾN TOÀN CỤC & EXTERN
+  21:App/Src/can.c **** extern CAN_HandleTypeDef hcan1;
+  22:App/Src/can.c **** extern VehicleState_t vehicle_state; 
+  23:App/Src/can.c **** extern ControlMode_t control_mode;
+  24:App/Src/can.c **** extern RC_Cmd_t rc_cmd;
+  25:App/Src/can.c **** extern uint8_t check_rc_on_off;
+  26:App/Src/can.c **** extern CAN_Cmd_t can_cmd_received; 
+  27:App/Src/can.c **** 
+  28:App/Src/can.c **** osThreadId_t canTaskHandle;
+  29:App/Src/can.c **** osMessageQueueId_t canCmdQueueHandle;
+ARM GAS  /tmp/ccB5SosB.s 			page 2
+
+
+  30:App/Src/can.c **** 
+  31:App/Src/can.c **** // Biến lưu trạng thái hệ thống dùng chung giữa các Task và Ngắt
+  32:App/Src/can.c **** volatile uint8_t system_control_mode = STANDBY_MODE; 
+  33:App/Src/can.c **** volatile uint8_t system_motion_mode  = ACKERMAN_MODE; 
+  34:App/Src/can.c **** 
+  35:App/Src/can.c **** float battery_voltage = 24.0f; // Cập nhật từ cảm biến ADC (nếu có)
+  36:App/Src/can.c **** 
+  37:App/Src/can.c **** // Hàm bọc gửi dữ liệu CAN (Thread-safe)
+  38:App/Src/can.c **** void CAN_Send_Data(uint32_t ID, uint8_t *data, uint8_t length)
+  39:App/Src/can.c **** {
+  30              		.loc 1 39 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 32
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 39 1 is_stmt 0 view .LVU1
+  35 0000 10B5     		push	{r4, lr}
+  36              		.cfi_def_cfa_offset 8
+  37              		.cfi_offset 4, -8
+  38              		.cfi_offset 14, -4
+  39 0002 88B0     		sub	sp, sp, #32
+  40              		.cfi_def_cfa_offset 40
+  41 0004 0C46     		mov	r4, r1
+  40:App/Src/can.c ****     CAN_TxHeaderTypeDef txHeader;
+  42              		.loc 1 40 5 is_stmt 1 view .LVU2
+  41:App/Src/can.c ****     uint32_t TxMailbox;
+  43              		.loc 1 41 5 view .LVU3
+  42:App/Src/can.c **** 
+  43:App/Src/can.c ****     txHeader.StdId = ID;
+  44              		.loc 1 43 5 view .LVU4
+  45              		.loc 1 43 20 is_stmt 0 view .LVU5
+  46 0006 0290     		str	r0, [sp, #8]
+  44:App/Src/can.c ****     txHeader.ExtId = 0x00;
+  47              		.loc 1 44 5 is_stmt 1 view .LVU6
+  48              		.loc 1 44 20 is_stmt 0 view .LVU7
+  49 0008 0023     		movs	r3, #0
+  50 000a 0393     		str	r3, [sp, #12]
+  45:App/Src/can.c ****     txHeader.RTR = CAN_RTR_DATA;
+  51              		.loc 1 45 5 is_stmt 1 view .LVU8
+  52              		.loc 1 45 18 is_stmt 0 view .LVU9
+  53 000c 0593     		str	r3, [sp, #20]
+  46:App/Src/can.c ****     txHeader.IDE = CAN_ID_STD;
+  54              		.loc 1 46 5 is_stmt 1 view .LVU10
+  55              		.loc 1 46 18 is_stmt 0 view .LVU11
+  56 000e 0493     		str	r3, [sp, #16]
+  47:App/Src/can.c ****     txHeader.DLC = length;
+  57              		.loc 1 47 5 is_stmt 1 view .LVU12
+  58              		.loc 1 47 18 is_stmt 0 view .LVU13
+  59 0010 0692     		str	r2, [sp, #24]
+  48:App/Src/can.c ****     txHeader.TransmitGlobalTime = DISABLE;
+  60              		.loc 1 48 5 is_stmt 1 view .LVU14
+  61              		.loc 1 48 33 is_stmt 0 view .LVU15
+  62 0012 8DF81C30 		strb	r3, [sp, #28]
+  49:App/Src/can.c **** 
+  50:App/Src/can.c ****     if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) > 0)
+  63              		.loc 1 50 5 is_stmt 1 view .LVU16
+  64              		.loc 1 50 9 is_stmt 0 view .LVU17
+  65 0016 0648     		ldr	r0, .L5
+ARM GAS  /tmp/ccB5SosB.s 			page 3
+
+
+  66              	.LVL1:
+  67              		.loc 1 50 9 view .LVU18
+  68 0018 FFF7FEFF 		bl	HAL_CAN_GetTxMailboxesFreeLevel
+  69              	.LVL2:
+  70              		.loc 1 50 8 discriminator 1 view .LVU19
+  71 001c 08B9     		cbnz	r0, .L4
+  72              	.L1:
+  51:App/Src/can.c ****     {
+  52:App/Src/can.c ****         HAL_CAN_AddTxMessage(&hcan1, &txHeader, data, &TxMailbox);
+  53:App/Src/can.c ****     }
+  54:App/Src/can.c **** }
+  73              		.loc 1 54 1 view .LVU20
+  74 001e 08B0     		add	sp, sp, #32
+  75              		.cfi_remember_state
+  76              		.cfi_def_cfa_offset 8
+  77              		@ sp needed
+  78 0020 10BD     		pop	{r4, pc}
+  79              	.LVL3:
+  80              	.L4:
+  81              		.cfi_restore_state
+  52:App/Src/can.c ****     }
+  82              		.loc 1 52 9 is_stmt 1 view .LVU21
+  83 0022 01AB     		add	r3, sp, #4
+  84 0024 2246     		mov	r2, r4
+  85 0026 02A9     		add	r1, sp, #8
+  86 0028 0148     		ldr	r0, .L5
+  87 002a FFF7FEFF 		bl	HAL_CAN_AddTxMessage
+  88              	.LVL4:
+  89              		.loc 1 54 1 is_stmt 0 view .LVU22
+  90 002e F6E7     		b	.L1
+  91              	.L6:
+  92              		.align	2
+  93              	.L5:
+  94 0030 00000000 		.word	hcan1
+  95              		.cfi_endproc
+  96              	.LFE141:
+  98              		.section	.text.CAN_Send_SystemStatus,"ax",%progbits
+  99              		.align	1
+ 100              		.global	CAN_Send_SystemStatus
+ 101              		.syntax unified
+ 102              		.thumb
+ 103              		.thumb_func
+ 105              	CAN_Send_SystemStatus:
+ 106              	.LVL5:
+ 107              	.LFB142:
+  55:App/Src/can.c **** 
+  56:App/Src/can.c **** // Gửi trạng thái hệ thống (ID: 0x000)
+  57:App/Src/can.c **** void CAN_Send_SystemStatus(uint8_t system_status, uint8_t current_control_mode, float current_batte
+  58:App/Src/can.c **** {
+ 108              		.loc 1 58 1 is_stmt 1 view -0
+ 109              		.cfi_startproc
+ 110              		@ args = 0, pretend = 0, frame = 8
+ 111              		@ frame_needed = 0, uses_anonymous_args = 0
+ 112              		.loc 1 58 1 is_stmt 0 view .LVU24
+ 113 0000 00B5     		push	{lr}
+ 114              		.cfi_def_cfa_offset 4
+ 115              		.cfi_offset 14, -4
+ARM GAS  /tmp/ccB5SosB.s 			page 4
+
+
+ 116 0002 83B0     		sub	sp, sp, #12
+ 117              		.cfi_def_cfa_offset 16
+ 118 0004 8446     		mov	ip, r0
+ 119 0006 0A46     		mov	r2, r1
+  59:App/Src/can.c ****     uint8_t data[8] = {0};
+ 120              		.loc 1 59 5 is_stmt 1 view .LVU25
+ 121              		.loc 1 59 13 is_stmt 0 view .LVU26
+ 122 0008 6946     		mov	r1, sp
+ 123              	.LVL6:
+ 124              		.loc 1 59 13 view .LVU27
+ 125 000a 0020     		movs	r0, #0
+ 126              	.LVL7:
+ 127              		.loc 1 59 13 view .LVU28
+ 128 000c 0090     		str	r0, [sp]
+ 129 000e 0190     		str	r0, [sp, #4]
+  60:App/Src/can.c ****     uint16_t voltage = (uint16_t)(current_battery_voltage * 10.0f);
+ 130              		.loc 1 60 5 is_stmt 1 view .LVU29
+ 131              		.loc 1 60 59 is_stmt 0 view .LVU30
+ 132 0010 F2EE047A 		vmov.f32	s15, #1.0e+1
+ 133 0014 20EE270A 		vmul.f32	s0, s0, s15
+ 134              	.LVL8:
+ 135              		.loc 1 60 14 view .LVU31
+ 136 0018 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 137 001c 17EE903A 		vmov	r3, s15	@ int
+ 138              	.LVL9:
+  61:App/Src/can.c **** 
+  62:App/Src/can.c ****     data[0] = system_status;
+ 139              		.loc 1 62 5 is_stmt 1 view .LVU32
+ 140              		.loc 1 62 13 is_stmt 0 view .LVU33
+ 141 0020 8DF800C0 		strb	ip, [sp]
+  63:App/Src/can.c ****     data[1] = current_control_mode;
+ 142              		.loc 1 63 5 is_stmt 1 view .LVU34
+ 143              		.loc 1 63 13 is_stmt 0 view .LVU35
+ 144 0024 8DF80120 		strb	r2, [sp, #1]
+  64:App/Src/can.c ****     data[2] = (voltage >> 8) & 0xFF;
+ 145              		.loc 1 64 5 is_stmt 1 view .LVU36
+ 146              		.loc 1 64 13 is_stmt 0 view .LVU37
+ 147 0028 C3F30722 		ubfx	r2, r3, #8, #8
+ 148              	.LVL10:
+ 149              		.loc 1 64 13 view .LVU38
+ 150 002c 8DF80220 		strb	r2, [sp, #2]
+  65:App/Src/can.c ****     data[3] = voltage & 0xFF;
+ 151              		.loc 1 65 5 is_stmt 1 view .LVU39
+ 152              		.loc 1 65 13 is_stmt 0 view .LVU40
+ 153 0030 8DF80330 		strb	r3, [sp, #3]
+  66:App/Src/can.c ****     CAN_Send_Data(CAN_ID_SYSTEM_STATUS, data, 8);
+ 154              		.loc 1 66 5 is_stmt 1 view .LVU41
+ 155 0034 0822     		movs	r2, #8
+ 156 0036 FFF7FEFF 		bl	CAN_Send_Data
+ 157              	.LVL11:
+  67:App/Src/can.c **** }
+ 158              		.loc 1 67 1 is_stmt 0 view .LVU42
+ 159 003a 03B0     		add	sp, sp, #12
+ 160              		.cfi_def_cfa_offset 4
+ 161              		@ sp needed
+ 162 003c 00BD     		pop	{pc}
+ 163              		.cfi_endproc
+ARM GAS  /tmp/ccB5SosB.s 			page 5
+
+
+ 164              	.LFE142:
+ 166              		.section	.text.CAN_Send_MotionFeedback,"ax",%progbits
+ 167              		.align	1
+ 168              		.global	CAN_Send_MotionFeedback
+ 169              		.syntax unified
+ 170              		.thumb
+ 171              		.thumb_func
+ 173              	CAN_Send_MotionFeedback:
+ 174              	.LVL12:
+ 175              	.LFB143:
+  68:App/Src/can.c **** 
+  69:App/Src/can.c **** // Gửi phản hồi vận tốc và góc lái (ID: 0x221)
+  70:App/Src/can.c **** void CAN_Send_MotionFeedback(float actual_linear_velocity_m_s, float actual_steering_angle_deg)
+  71:App/Src/can.c **** {
+ 176              		.loc 1 71 1 is_stmt 1 view -0
+ 177              		.cfi_startproc
+ 178              		@ args = 0, pretend = 0, frame = 8
+ 179              		@ frame_needed = 0, uses_anonymous_args = 0
+ 180              		.loc 1 71 1 is_stmt 0 view .LVU44
+ 181 0000 00B5     		push	{lr}
+ 182              		.cfi_def_cfa_offset 4
+ 183              		.cfi_offset 14, -4
+ 184 0002 83B0     		sub	sp, sp, #12
+ 185              		.cfi_def_cfa_offset 16
+  72:App/Src/can.c ****     uint8_t data[8] = {0};
+ 186              		.loc 1 72 5 is_stmt 1 view .LVU45
+ 187              		.loc 1 72 13 is_stmt 0 view .LVU46
+ 188 0004 6946     		mov	r1, sp
+ 189 0006 0023     		movs	r3, #0
+ 190 0008 0093     		str	r3, [sp]
+ 191 000a 0193     		str	r3, [sp, #4]
+  73:App/Src/can.c ****     int16_t linear_mm_s = (int16_t)(actual_linear_velocity_m_s * 1000.0f);
+ 192              		.loc 1 73 5 is_stmt 1 view .LVU47
+ 193              		.loc 1 73 64 is_stmt 0 view .LVU48
+ 194 000c DFED117A 		vldr.32	s15, .L11
+ 195 0010 20EE270A 		vmul.f32	s0, s0, s15
+ 196              	.LVL13:
+ 197              		.loc 1 73 13 view .LVU49
+ 198 0014 FDEEC07A 		vcvt.s32.f32	s15, s0
+ 199 0018 17EE902A 		vmov	r2, s15	@ int
+ 200              	.LVL14:
+  74:App/Src/can.c ****     int16_t steer_001_deg = (int16_t)(actual_steering_angle_deg * 100.0f);
+ 201              		.loc 1 74 5 is_stmt 1 view .LVU50
+ 202              		.loc 1 74 65 is_stmt 0 view .LVU51
+ 203 001c DFED0E7A 		vldr.32	s15, .L11+4
+ 204 0020 60EEA70A 		vmul.f32	s1, s1, s15
+ 205              	.LVL15:
+ 206              		.loc 1 74 13 view .LVU52
+ 207 0024 FDEEE07A 		vcvt.s32.f32	s15, s1
+ 208 0028 17EE903A 		vmov	r3, s15	@ int
+ 209              	.LVL16:
+  75:App/Src/can.c **** 
+  76:App/Src/can.c ****     data[0] = (uint8_t)((linear_mm_s >> 8) & 0xFF); 
+ 210              		.loc 1 76 5 is_stmt 1 view .LVU53
+ 211              		.loc 1 76 15 is_stmt 0 view .LVU54
+ 212 002c C2F30720 		ubfx	r0, r2, #8, #8
+ 213              		.loc 1 76 13 view .LVU55
+ARM GAS  /tmp/ccB5SosB.s 			page 6
+
+
+ 214 0030 8DF80000 		strb	r0, [sp]
+  77:App/Src/can.c ****     data[1] = (uint8_t)(linear_mm_s & 0xFF);        
+ 215              		.loc 1 77 5 is_stmt 1 view .LVU56
+ 216              		.loc 1 77 13 is_stmt 0 view .LVU57
+ 217 0034 8DF80120 		strb	r2, [sp, #1]
+  78:App/Src/can.c ****     // data[2] đến data[5] mặc định là 0x00
+  79:App/Src/can.c ****     data[6] = (uint8_t)((steer_001_deg >> 8) & 0xFF); 
+ 218              		.loc 1 79 5 is_stmt 1 view .LVU58
+ 219              		.loc 1 79 15 is_stmt 0 view .LVU59
+ 220 0038 C3F30722 		ubfx	r2, r3, #8, #8
+ 221              	.LVL17:
+ 222              		.loc 1 79 13 view .LVU60
+ 223 003c 8DF80620 		strb	r2, [sp, #6]
+  80:App/Src/can.c ****     data[7] = (uint8_t)(steer_001_deg & 0xFF);        
+ 224              		.loc 1 80 5 is_stmt 1 view .LVU61
+ 225              		.loc 1 80 13 is_stmt 0 view .LVU62
+ 226 0040 8DF80730 		strb	r3, [sp, #7]
+  81:App/Src/can.c **** 
+  82:App/Src/can.c ****     CAN_Send_Data(CAN_ID_MOTION_FEEDBACK, data, 8);
+ 227              		.loc 1 82 5 is_stmt 1 view .LVU63
+ 228 0044 0822     		movs	r2, #8
+ 229 0046 40F22120 		movw	r0, #545
+ 230 004a FFF7FEFF 		bl	CAN_Send_Data
+ 231              	.LVL18:
+  83:App/Src/can.c **** }
+ 232              		.loc 1 83 1 is_stmt 0 view .LVU64
+ 233 004e 03B0     		add	sp, sp, #12
+ 234              		.cfi_def_cfa_offset 4
+ 235              		@ sp needed
+ 236 0050 00BD     		pop	{pc}
+ 237              	.L12:
+ 238 0052 00BF     		.align	2
+ 239              	.L11:
+ 240 0054 00007A44 		.word	1148846080
+ 241 0058 0000C842 		.word	1120403456
+ 242              		.cfi_endproc
+ 243              	.LFE143:
+ 245              		.section	.text.CAN_Send_MotionModeFeedback,"ax",%progbits
+ 246              		.align	1
+ 247              		.global	CAN_Send_MotionModeFeedback
+ 248              		.syntax unified
+ 249              		.thumb
+ 250              		.thumb_func
+ 252              	CAN_Send_MotionModeFeedback:
+ 253              	.LVL19:
+ 254              	.LFB144:
+  84:App/Src/can.c **** 
+  85:App/Src/can.c **** // Gửi phản hồi chế độ chuyển động (ID: 0x291)
+  86:App/Src/can.c **** void CAN_Send_MotionModeFeedback(uint8_t current_motion_mode, uint8_t is_transitioning)
+  87:App/Src/can.c **** {
+ 255              		.loc 1 87 1 is_stmt 1 view -0
+ 256              		.cfi_startproc
+ 257              		@ args = 0, pretend = 0, frame = 8
+ 258              		@ frame_needed = 0, uses_anonymous_args = 0
+ 259              		.loc 1 87 1 is_stmt 0 view .LVU66
+ 260 0000 00B5     		push	{lr}
+ 261              		.cfi_def_cfa_offset 4
+ARM GAS  /tmp/ccB5SosB.s 			page 7
+
+
+ 262              		.cfi_offset 14, -4
+ 263 0002 83B0     		sub	sp, sp, #12
+ 264              		.cfi_def_cfa_offset 16
+  88:App/Src/can.c ****     uint8_t data[2] = {0};
+ 265              		.loc 1 88 5 is_stmt 1 view .LVU67
+ 266              		.loc 1 88 13 is_stmt 0 view .LVU68
+ 267 0004 0023     		movs	r3, #0
+ 268 0006 ADF80430 		strh	r3, [sp, #4]	@ movhi
+  89:App/Src/can.c **** 
+  90:App/Src/can.c ****     switch (current_motion_mode)
+ 269              		.loc 1 90 5 is_stmt 1 view .LVU69
+ 270 000a 0128     		cmp	r0, #1
+ 271 000c 05D0     		beq	.L14
+ 272 000e 0228     		cmp	r0, #2
+ 273 0010 06D1     		bne	.L16
+  91:App/Src/can.c ****     {
+  92:App/Src/can.c ****         case ACKERMAN_MODE: data[0] = 0x00; break;
+  93:App/Src/can.c ****         case OBLIQUE_MODE:  data[0] = 0x01; break;
+  94:App/Src/can.c ****         case SPIN_MODE:     data[0] = 0x02; break;
+ 274              		.loc 1 94 29 view .LVU70
+ 275              		.loc 1 94 37 is_stmt 0 view .LVU71
+ 276 0012 0223     		movs	r3, #2
+ 277 0014 8DF80430 		strb	r3, [sp, #4]
+ 278              		.loc 1 94 45 is_stmt 1 view .LVU72
+ 279 0018 02E0     		b	.L16
+ 280              	.L14:
+  93:App/Src/can.c ****         case SPIN_MODE:     data[0] = 0x02; break;
+ 281              		.loc 1 93 29 view .LVU73
+  93:App/Src/can.c ****         case SPIN_MODE:     data[0] = 0x02; break;
+ 282              		.loc 1 93 37 is_stmt 0 view .LVU74
+ 283 001a 0123     		movs	r3, #1
+ 284 001c 8DF80430 		strb	r3, [sp, #4]
+  93:App/Src/can.c ****         case SPIN_MODE:     data[0] = 0x02; break;
+ 285              		.loc 1 93 45 is_stmt 1 view .LVU75
+ 286              	.L16:
+  95:App/Src/can.c ****         default:            data[0] = 0x00; break;
+  96:App/Src/can.c ****     }
+  97:App/Src/can.c **** 
+  98:App/Src/can.c ****     data[1] = (is_transitioning > 0) ? 0x01 : 0x00;
+ 287              		.loc 1 98 5 view .LVU76
+ 288              		.loc 1 98 45 is_stmt 0 view .LVU77
+ 289 0020 0039     		subs	r1, r1, #0
+ 290              	.LVL20:
+ 291              		.loc 1 98 45 view .LVU78
+ 292 0022 18BF     		it	ne
+ 293 0024 0121     		movne	r1, #1
+ 294              		.loc 1 98 13 view .LVU79
+ 295 0026 8DF80510 		strb	r1, [sp, #5]
+  99:App/Src/can.c **** 
+ 100:App/Src/can.c ****     CAN_Send_Data(CAN_ID_MOTION_MODE_FEEDBACK, data, 2);
+ 296              		.loc 1 100 5 is_stmt 1 view .LVU80
+ 297 002a 0222     		movs	r2, #2
+ 298 002c 01A9     		add	r1, sp, #4
+ 299 002e 40F29120 		movw	r0, #657
+ 300              	.LVL21:
+ 301              		.loc 1 100 5 is_stmt 0 view .LVU81
+ 302 0032 FFF7FEFF 		bl	CAN_Send_Data
+ARM GAS  /tmp/ccB5SosB.s 			page 8
+
+
+ 303              	.LVL22:
+ 101:App/Src/can.c **** }
+ 304              		.loc 1 101 1 view .LVU82
+ 305 0036 03B0     		add	sp, sp, #12
+ 306              		.cfi_def_cfa_offset 4
+ 307              		@ sp needed
+ 308 0038 00BD     		pop	{pc}
+ 309              		.cfi_endproc
+ 310              	.LFE144:
+ 312              		.section	.text.cantask,"ax",%progbits
+ 313              		.align	1
+ 314              		.global	cantask
+ 315              		.syntax unified
+ 316              		.thumb
+ 317              		.thumb_func
+ 319              	cantask:
+ 320              	.LFB145:
+ 102:App/Src/can.c **** 
+ 103:App/Src/can.c **** // TASK XỬ LÝ CAN (FreeRTOS)
+ 104:App/Src/can.c **** void cantask(void *argument)
+ 105:App/Src/can.c **** {
+ 321              		.loc 1 105 1 is_stmt 1 view -0
+ 322              		.cfi_startproc
+ 323              		@ args = 0, pretend = 0, frame = 16
+ 324              		@ frame_needed = 0, uses_anonymous_args = 0
+ 325              	.LVL23:
+ 326              		.loc 1 105 1 is_stmt 0 view .LVU84
+ 327 0000 10B5     		push	{r4, lr}
+ 328              		.cfi_def_cfa_offset 8
+ 329              		.cfi_offset 4, -8
+ 330              		.cfi_offset 14, -4
+ 331 0002 84B0     		sub	sp, sp, #16
+ 332              		.cfi_def_cfa_offset 24
+ 333 0004 1BE0     		b	.L22
+ 334              	.LVL24:
+ 335              	.L23:
+ 336              	.LBB2:
+ 106:App/Src/can.c ****     CAN_Cmd_t local_cmd;
+ 107:App/Src/can.c ****     uint8_t mode = 0x00;
+ 108:App/Src/can.c **** 
+ 109:App/Src/can.c ****     for(;;)
+ 110:App/Src/can.c ****     {
+ 111:App/Src/can.c ****         if(osMessageQueueGet(canCmdQueueHandle, &local_cmd, NULL, 0) == osOK)
+ 112:App/Src/can.c ****         {
+ 113:App/Src/can.c ****             can_cmd_received = local_cmd; 
+ 114:App/Src/can.c ****         }
+ 115:App/Src/can.c ****         
+ 116:App/Src/can.c ****         // 2. Chuyển đổi control_mode sang chuẩn CAN protocol
+ 117:App/Src/can.c ****         switch(rc_cmd.control_mode)
+ 118:App/Src/can.c ****         {
+ 119:App/Src/can.c ****             case STANDBY_MODE:        mode = 0x00; break;
+ 120:App/Src/can.c ****             case CAN_CONTROL_MODE:    mode = 0x01; break;
+ 121:App/Src/can.c ****             case REMOTE_CONTROL_MODE: mode = 0x03; break;
+ 337              		.loc 1 121 44 view .LVU85
+ 338 0006 0324     		movs	r4, #3
+ 339              	.L20:
+ 340              	.LVL25:
+ARM GAS  /tmp/ccB5SosB.s 			page 9
+
+
+ 122:App/Src/can.c ****             default:                  mode = 0x00; break;
+ 123:App/Src/can.c ****         }
+ 124:App/Src/can.c ****         
+ 125:App/Src/can.c ****         // 3. Gửi phản hồi vận tốc nếu đang điều khiển xe
+ 126:App/Src/can.c ****         if (rc_cmd.control_mode == CAN_CONTROL_MODE || rc_cmd.control_mode == REMOTE_CONTROL_MODE)
+ 341              		.loc 1 126 9 is_stmt 1 view .LVU86
+ 342              		.loc 1 126 53 is_stmt 0 view .LVU87
+ 343 0008 013B     		subs	r3, r3, #1
+ 344 000a DBB2     		uxtb	r3, r3
+ 345              		.loc 1 126 12 view .LVU88
+ 346 000c 012B     		cmp	r3, #1
+ 347 000e 06D8     		bhi	.L21
+ 127:App/Src/can.c ****         {
+ 128:App/Src/can.c ****             CAN_Send_MotionFeedback(rc_cmd.linear_velocity, rc_cmd.steering_angle);
+ 348              		.loc 1 128 13 is_stmt 1 view .LVU89
+ 349 0010 174B     		ldr	r3, .L26
+ 350 0012 D3ED090A 		vldr.32	s1, [r3, #36]
+ 351 0016 93ED080A 		vldr.32	s0, [r3, #32]
+ 352 001a FFF7FEFF 		bl	CAN_Send_MotionFeedback
+ 353              	.LVL26:
+ 354              	.L21:
+ 129:App/Src/can.c ****         }
+ 130:App/Src/can.c **** 
+ 131:App/Src/can.c ****         // 4. Gửi phản hồi Chế độ chuyển động 
+ 132:App/Src/can.c ****         uint8_t is_transitioning = 0x00; 
+ 355              		.loc 1 132 9 view .LVU90
+ 133:App/Src/can.c ****         /* Bỏ comment đoạn này khi áp dụng State Machine
+ 134:App/Src/can.c ****         if (new_mode == PRE_TRANSITION_MODE || new_mode == IN_TRANSITION_MODE) {
+ 135:App/Src/can.c ****             is_transitioning = 0x01;
+ 136:App/Src/can.c ****         }
+ 137:App/Src/can.c ****         */
+ 138:App/Src/can.c ****         CAN_Send_MotionModeFeedback(rc_cmd.motion_mode, is_transitioning);
+ 356              		.loc 1 138 9 view .LVU91
+ 357 001e 0021     		movs	r1, #0
+ 358 0020 134B     		ldr	r3, .L26
+ 359 0022 5878     		ldrb	r0, [r3, #1]	@ zero_extendqisi2
+ 360 0024 FFF7FEFF 		bl	CAN_Send_MotionModeFeedback
+ 361              	.LVL27:
+ 139:App/Src/can.c **** 
+ 140:App/Src/can.c ****         // 5. Gửi trạng thái hệ thống
+ 141:App/Src/can.c ****         CAN_Send_SystemStatus(check_rc_on_off, mode, battery_voltage);
+ 362              		.loc 1 141 9 view .LVU92
+ 363 0028 124B     		ldr	r3, .L26+4
+ 364 002a 93ED000A 		vldr.32	s0, [r3]
+ 365 002e 2146     		mov	r1, r4
+ 366 0030 114B     		ldr	r3, .L26+8
+ 367 0032 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 368 0034 FFF7FEFF 		bl	CAN_Send_SystemStatus
+ 369              	.LVL28:
+ 142:App/Src/can.c **** 
+ 143:App/Src/can.c ****         osDelay(20); // Chu kỳ Task = 20ms
+ 370              		.loc 1 143 9 view .LVU93
+ 371 0038 1420     		movs	r0, #20
+ 372 003a FFF7FEFF 		bl	osDelay
+ 373              	.LVL29:
+ 374              	.LBE2:
+ 109:App/Src/can.c ****     {
+ARM GAS  /tmp/ccB5SosB.s 			page 10
+
+
+ 375              		.loc 1 109 5 view .LVU94
+ 376              	.L22:
+ 109:App/Src/can.c ****     {
+ 377              		.loc 1 109 5 view .LVU95
+ 378              	.LBB3:
+ 111:App/Src/can.c ****         {
+ 379              		.loc 1 111 9 view .LVU96
+ 111:App/Src/can.c ****         {
+ 380              		.loc 1 111 12 is_stmt 0 view .LVU97
+ 381 003e 0023     		movs	r3, #0
+ 382 0040 1A46     		mov	r2, r3
+ 383 0042 6946     		mov	r1, sp
+ 384 0044 0D48     		ldr	r0, .L26+12
+ 385 0046 0068     		ldr	r0, [r0]
+ 386 0048 FFF7FEFF 		bl	osMessageQueueGet
+ 387              	.LVL30:
+ 111:App/Src/can.c ****         {
+ 388              		.loc 1 111 11 discriminator 1 view .LVU98
+ 389 004c 28B9     		cbnz	r0, .L19
+ 113:App/Src/can.c ****         }
+ 390              		.loc 1 113 13 is_stmt 1 view .LVU99
+ 113:App/Src/can.c ****         }
+ 391              		.loc 1 113 30 is_stmt 0 view .LVU100
+ 392 004e 0C4C     		ldr	r4, .L26+16
+ 393 0050 04AB     		add	r3, sp, #16
+ 394 0052 13E90F00 		ldmdb	r3, {r0, r1, r2, r3}
+ 395 0056 84E80F00 		stm	r4, {r0, r1, r2, r3}
+ 396              	.L19:
+ 117:App/Src/can.c ****         {
+ 397              		.loc 1 117 9 is_stmt 1 view .LVU101
+ 117:App/Src/can.c ****         {
+ 398              		.loc 1 117 22 is_stmt 0 view .LVU102
+ 399 005a 054B     		ldr	r3, .L26
+ 400 005c 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 117:App/Src/can.c ****         {
+ 401              		.loc 1 117 9 view .LVU103
+ 402 005e 012B     		cmp	r3, #1
+ 403 0060 D1D0     		beq	.L23
+ 404 0062 022B     		cmp	r3, #2
+ 405 0064 01D1     		bne	.L24
+ 120:App/Src/can.c ****             case REMOTE_CONTROL_MODE: mode = 0x03; break;
+ 406              		.loc 1 120 44 view .LVU104
+ 407 0066 0124     		movs	r4, #1
+ 408 0068 CEE7     		b	.L20
+ 409              	.L24:
+ 117:App/Src/can.c ****         {
+ 410              		.loc 1 117 9 view .LVU105
+ 411 006a 0024     		movs	r4, #0
+ 412 006c CCE7     		b	.L20
+ 413              	.L27:
+ 414 006e 00BF     		.align	2
+ 415              	.L26:
+ 416 0070 00000000 		.word	rc_cmd
+ 417 0074 00000000 		.word	battery_voltage
+ 418 0078 00000000 		.word	check_rc_on_off
+ 419 007c 00000000 		.word	canCmdQueueHandle
+ 420 0080 00000000 		.word	can_cmd_received
+ARM GAS  /tmp/ccB5SosB.s 			page 11
+
+
+ 421              	.LBE3:
+ 422              		.cfi_endproc
+ 423              	.LFE145:
+ 425              		.section	.rodata.CAN_Init.str1.4,"aMS",%progbits,1
+ 426              		.align	2
+ 427              	.LC0:
+ 428 0000 63616E54 		.ascii	"canTask\000"
+ 428      61736B00 
+ 429              		.section	.text.CAN_Init,"ax",%progbits
+ 430              		.align	1
+ 431              		.global	CAN_Init
+ 432              		.syntax unified
+ 433              		.thumb
+ 434              		.thumb_func
+ 436              	CAN_Init:
+ 437              	.LFB146:
+ 144:App/Src/can.c ****     }
+ 145:App/Src/can.c **** }
+ 146:App/Src/can.c **** 
+ 147:App/Src/can.c **** // Khởi tạo luồng CAN
+ 148:App/Src/can.c **** void CAN_Init()
+ 149:App/Src/can.c **** {
+ 438              		.loc 1 149 1 is_stmt 1 view -0
+ 439              		.cfi_startproc
+ 440              		@ args = 0, pretend = 0, frame = 40
+ 441              		@ frame_needed = 0, uses_anonymous_args = 0
+ 442 0000 10B5     		push	{r4, lr}
+ 443              		.cfi_def_cfa_offset 8
+ 444              		.cfi_offset 4, -8
+ 445              		.cfi_offset 14, -4
+ 446 0002 8AB0     		sub	sp, sp, #40
+ 447              		.cfi_def_cfa_offset 48
+ 150:App/Src/can.c ****     canCmdQueueHandle = osMessageQueueNew(8, sizeof(CAN_Cmd_t), NULL);
+ 448              		.loc 1 150 5 view .LVU107
+ 449              		.loc 1 150 25 is_stmt 0 view .LVU108
+ 450 0004 0022     		movs	r2, #0
+ 451 0006 1021     		movs	r1, #16
+ 452 0008 0820     		movs	r0, #8
+ 453 000a FFF7FEFF 		bl	osMessageQueueNew
+ 454              	.LVL31:
+ 455              		.loc 1 150 23 discriminator 1 view .LVU109
+ 456 000e 0C4B     		ldr	r3, .L30
+ 457 0010 1860     		str	r0, [r3]
+ 151:App/Src/can.c **** 
+ 152:App/Src/can.c ****     const osThreadAttr_t canTask_attributes = {
+ 458              		.loc 1 152 5 is_stmt 1 view .LVU110
+ 459              		.loc 1 152 26 is_stmt 0 view .LVU111
+ 460 0012 01AC     		add	r4, sp, #4
+ 461 0014 2422     		movs	r2, #36
+ 462 0016 0021     		movs	r1, #0
+ 463 0018 2046     		mov	r0, r4
+ 464 001a FFF7FEFF 		bl	memset
+ 465              	.LVL32:
+ 466 001e 094B     		ldr	r3, .L30+4
+ 467 0020 0193     		str	r3, [sp, #4]
+ 468 0022 4FF40073 		mov	r3, #512
+ 469 0026 0693     		str	r3, [sp, #24]
+ARM GAS  /tmp/ccB5SosB.s 			page 12
+
+
+ 470 0028 1823     		movs	r3, #24
+ 471 002a 0793     		str	r3, [sp, #28]
+ 153:App/Src/can.c ****         .name = "canTask",
+ 154:App/Src/can.c ****         .stack_size = 128 * 4,
+ 155:App/Src/can.c ****         .priority = (osPriority_t) osPriorityNormal,
+ 156:App/Src/can.c ****     };
+ 157:App/Src/can.c **** 
+ 158:App/Src/can.c ****     canTaskHandle = osThreadNew(cantask, NULL, &canTask_attributes);
+ 472              		.loc 1 158 5 is_stmt 1 view .LVU112
+ 473              		.loc 1 158 21 is_stmt 0 view .LVU113
+ 474 002c 2246     		mov	r2, r4
+ 475 002e 0021     		movs	r1, #0
+ 476 0030 0548     		ldr	r0, .L30+8
+ 477 0032 FFF7FEFF 		bl	osThreadNew
+ 478              	.LVL33:
+ 479              		.loc 1 158 19 discriminator 1 view .LVU114
+ 480 0036 054B     		ldr	r3, .L30+12
+ 481 0038 1860     		str	r0, [r3]
+ 159:App/Src/can.c **** }
+ 482              		.loc 1 159 1 view .LVU115
+ 483 003a 0AB0     		add	sp, sp, #40
+ 484              		.cfi_def_cfa_offset 8
+ 485              		@ sp needed
+ 486 003c 10BD     		pop	{r4, pc}
+ 487              	.L31:
+ 488 003e 00BF     		.align	2
+ 489              	.L30:
+ 490 0040 00000000 		.word	canCmdQueueHandle
+ 491 0044 00000000 		.word	.LC0
+ 492 0048 00000000 		.word	cantask
+ 493 004c 00000000 		.word	canTaskHandle
+ 494              		.cfi_endproc
+ 495              	.LFE146:
+ 497              		.section	.text.HAL_CAN_RxFifo0MsgPendingCallback,"ax",%progbits
+ 498              		.align	1
+ 499              		.global	HAL_CAN_RxFifo0MsgPendingCallback
+ 500              		.syntax unified
+ 501              		.thumb
+ 502              		.thumb_func
+ 504              	HAL_CAN_RxFifo0MsgPendingCallback:
+ 505              	.LVL34:
+ 506              	.LFB147:
+ 160:App/Src/can.c **** 
+ 161:App/Src/can.c **** // NGẮT NHẬN CAN (CALLBACK)
+ 162:App/Src/can.c **** void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+ 163:App/Src/can.c **** {
+ 507              		.loc 1 163 1 is_stmt 1 view -0
+ 508              		.cfi_startproc
+ 509              		@ args = 0, pretend = 0, frame = 56
+ 510              		@ frame_needed = 0, uses_anonymous_args = 0
+ 164:App/Src/can.c ****     if(hcan->Instance != CAN1) return;
+ 511              		.loc 1 164 5 view .LVU117
+ 512              		.loc 1 164 12 is_stmt 0 view .LVU118
+ 513 0000 0268     		ldr	r2, [r0]
+ 514              		.loc 1 164 7 view .LVU119
+ 515 0002 444B     		ldr	r3, .L51
+ 516 0004 9A42     		cmp	r2, r3
+ARM GAS  /tmp/ccB5SosB.s 			page 13
+
+
+ 517 0006 00D0     		beq	.L47
+ 518 0008 7047     		bx	lr
+ 519              	.L47:
+ 163:App/Src/can.c ****     if(hcan->Instance != CAN1) return;
+ 520              		.loc 1 163 1 view .LVU120
+ 521 000a 00B5     		push	{lr}
+ 522              		.cfi_def_cfa_offset 4
+ 523              		.cfi_offset 14, -4
+ 524 000c 8FB0     		sub	sp, sp, #60
+ 525              		.cfi_def_cfa_offset 64
+ 165:App/Src/can.c **** 
+ 166:App/Src/can.c ****     CAN_RxHeaderTypeDef rxHeader;
+ 526              		.loc 1 166 5 is_stmt 1 view .LVU121
+ 167:App/Src/can.c ****     uint8_t rxData[8];
+ 527              		.loc 1 167 5 view .LVU122
+ 168:App/Src/can.c **** 
+ 169:App/Src/can.c ****     if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) == HAL_OK)
+ 528              		.loc 1 169 5 view .LVU123
+ 529              		.loc 1 169 9 is_stmt 0 view .LVU124
+ 530 000e 05AB     		add	r3, sp, #20
+ 531 0010 07AA     		add	r2, sp, #28
+ 532 0012 0021     		movs	r1, #0
+ 533 0014 FFF7FEFF 		bl	HAL_CAN_GetRxMessage
+ 534              	.LVL35:
+ 535              		.loc 1 169 8 discriminator 1 view .LVU125
+ 536 0018 60B9     		cbnz	r0, .L32
+ 170:App/Src/can.c ****     {
+ 171:App/Src/can.c ****         // Lệnh điều khiển vận tốc
+ 172:App/Src/can.c ****         if(rxHeader.StdId == CAN_ID_CMD_FROM_PC) 
+ 537              		.loc 1 172 9 is_stmt 1 view .LVU126
+ 538              		.loc 1 172 20 is_stmt 0 view .LVU127
+ 539 001a 079B     		ldr	r3, [sp, #28]
+ 540              		.loc 1 172 11 view .LVU128
+ 541 001c 40F21112 		movw	r2, #273
+ 542 0020 9342     		cmp	r3, r2
+ 543 0022 09D0     		beq	.L48
+ 173:App/Src/can.c ****         {
+ 174:App/Src/can.c ****             CAN_Cmd_t received_cmd;
+ 175:App/Src/can.c ****             
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 179:App/Src/can.c **** 
+ 180:App/Src/can.c ****             received_cmd.linear_velocity  = (float)linear_mm_s / 1000.0f; 
+ 181:App/Src/can.c ****             received_cmd.angular_velocity = (float)spin_mm_s / 1000.0f;   
+ 182:App/Src/can.c ****             received_cmd.steering_angle   = (float)steer_001_deg / 100.0f;
+ 183:App/Src/can.c **** 
+ 184:App/Src/can.c ****             // Gán chế độ di chuyển từ biến đã set ở lệnh 0x141
+ 185:App/Src/can.c ****             received_cmd.motion_mode = system_motion_mode; 
+ 186:App/Src/can.c **** 
+ 187:App/Src/can.c ****             if(canCmdQueueHandle != NULL)
+ 188:App/Src/can.c ****             {
+ 189:App/Src/can.c ****                 osMessageQueuePut(canCmdQueueHandle, &received_cmd, 0, 0);
+ 190:App/Src/can.c ****             }
+ 191:App/Src/can.c ****         }
+ 192:App/Src/can.c ****         // Lệnh đổi Chế độ điều khiển (Control Mode)
+ 193:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_CONTROL_MODE_CMD && rxHeader.DLC >= 1)
+ARM GAS  /tmp/ccB5SosB.s 			page 14
+
+
+ 544              		.loc 1 193 14 is_stmt 1 view .LVU129
+ 545              		.loc 1 193 16 is_stmt 0 view .LVU130
+ 546 0024 40F22142 		movw	r2, #1057
+ 547 0028 9342     		cmp	r3, r2
+ 548 002a 44D0     		beq	.L49
+ 549              	.L38:
+ 194:App/Src/can.c ****         {
+ 195:App/Src/can.c ****             switch (rxData[0])
+ 196:App/Src/can.c ****             {
+ 197:App/Src/can.c ****                 case 0x00: system_control_mode = STANDBY_MODE; break;
+ 198:App/Src/can.c ****                 case 0x01: system_control_mode = CAN_CONTROL_MODE; break;
+ 199:App/Src/can.c ****                 case 0x03: system_control_mode = REMOTE_CONTROL_MODE; break;
+ 200:App/Src/can.c ****                 default: break; 
+ 201:App/Src/can.c ****             }
+ 202:App/Src/can.c ****         }
+ 203:App/Src/can.c ****         // Lệnh đổi Chế độ di chuyển (Motion Mode)
+ 204:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_MOTION_MODE_CMD && rxHeader.DLC >= 1)
+ 550              		.loc 1 204 14 is_stmt 1 view .LVU131
+ 551              		.loc 1 204 16 is_stmt 0 view .LVU132
+ 552 002c 40F24112 		movw	r2, #321
+ 553 0030 9342     		cmp	r3, r2
+ 554 0032 57D0     		beq	.L50
+ 555              	.L32:
+ 205:App/Src/can.c ****         {
+ 206:App/Src/can.c ****             switch (rxData[0])
+ 207:App/Src/can.c ****             {
+ 208:App/Src/can.c ****                 case 0x00: system_motion_mode = ACKERMAN_MODE; break; 
+ 209:App/Src/can.c ****                 case 0x01: system_motion_mode = OBLIQUE_MODE; break;  
+ 210:App/Src/can.c ****                 case 0x02: system_motion_mode = SPIN_MODE; break;     
+ 211:App/Src/can.c ****                 default: break; 
+ 212:App/Src/can.c ****             }
+ 213:App/Src/can.c ****         }
+ 214:App/Src/can.c ****     }
+ 215:App/Src/can.c **** }...
+ 556              		.loc 1 215 1 view .LVU133
+ 557 0034 0FB0     		add	sp, sp, #60
+ 558              		.cfi_remember_state
+ 559              		.cfi_def_cfa_offset 4
+ 560              		@ sp needed
+ 561 0036 00BD     		pop	{pc}
+ 562              	.L48:
+ 563              		.cfi_restore_state
+ 564              	.LBB4:
+ 174:App/Src/can.c ****             CAN_Cmd_t received_cmd;
+ 565              		.loc 1 174 13 is_stmt 1 view .LVU134
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 566              		.loc 1 176 13 view .LVU135
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 567              		.loc 1 176 53 is_stmt 0 view .LVU136
+ 568 0038 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 569              		.loc 1 176 66 view .LVU137
+ 570 003c 9DF81520 		ldrb	r2, [sp, #21]	@ zero_extendqisi2
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 571              		.loc 1 176 37 view .LVU138
+ 572 0040 1202     		lsls	r2, r2, #8
+ 573 0042 12B2     		sxth	r2, r2
+ARM GAS  /tmp/ccB5SosB.s 			page 15
+
+
+ 176:App/Src/can.c ****             int16_t linear_mm_s   = (int16_t)(rxData[0] | (rxData[1] << 8));
+ 574              		.loc 1 176 21 view .LVU139
+ 575 0044 1343     		orrs	r3, r3, r2
+ 576 0046 07EE103A 		vmov	s14, r3	@ int
+ 577              	.LVL36:
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 578              		.loc 1 177 13 is_stmt 1 view .LVU140
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 579              		.loc 1 177 53 is_stmt 0 view .LVU141
+ 580 004a 9DF81830 		ldrb	r3, [sp, #24]	@ zero_extendqisi2
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 581              		.loc 1 177 66 view .LVU142
+ 582 004e 9DF81920 		ldrb	r2, [sp, #25]	@ zero_extendqisi2
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 583              		.loc 1 177 37 view .LVU143
+ 584 0052 1202     		lsls	r2, r2, #8
+ 585 0054 12B2     		sxth	r2, r2
+ 177:App/Src/can.c ****             int16_t spin_mm_s     = (int16_t)(rxData[4] | (rxData[5] << 8));
+ 586              		.loc 1 177 21 view .LVU144
+ 587 0056 1343     		orrs	r3, r3, r2
+ 588 0058 07EE903A 		vmov	s15, r3	@ int
+ 589              	.LVL37:
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 590              		.loc 1 178 13 is_stmt 1 view .LVU145
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 591              		.loc 1 178 53 is_stmt 0 view .LVU146
+ 592 005c 9DF81A30 		ldrb	r3, [sp, #26]	@ zero_extendqisi2
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 593              		.loc 1 178 66 view .LVU147
+ 594 0060 9DF81B20 		ldrb	r2, [sp, #27]	@ zero_extendqisi2
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 595              		.loc 1 178 37 view .LVU148
+ 596 0064 1202     		lsls	r2, r2, #8
+ 597 0066 12B2     		sxth	r2, r2
+ 178:App/Src/can.c ****             int16_t steer_001_deg = (int16_t)(rxData[6] | (rxData[7] << 8));
+ 598              		.loc 1 178 21 view .LVU149
+ 599 0068 1343     		orrs	r3, r3, r2
+ 600              	.LVL38:
+ 180:App/Src/can.c ****             received_cmd.linear_velocity  = (float)linear_mm_s / 1000.0f; 
+ 601              		.loc 1 180 13 is_stmt 1 view .LVU150
+ 180:App/Src/can.c ****             received_cmd.linear_velocity  = (float)linear_mm_s / 1000.0f; 
+ 602              		.loc 1 180 45 is_stmt 0 view .LVU151
+ 603 006a B8EEC77A 		vcvt.f32.s32	s14, s14
+ 604              	.LVL39:
+ 180:App/Src/can.c ****             received_cmd.linear_velocity  = (float)linear_mm_s / 1000.0f; 
+ 605              		.loc 1 180 64 view .LVU152
+ 606 006e DFED2A6A 		vldr.32	s13, .L51+4
+ 607 0072 87EE266A 		vdiv.f32	s12, s14, s13
+ 180:App/Src/can.c ****             received_cmd.linear_velocity  = (float)linear_mm_s / 1000.0f; 
+ 608              		.loc 1 180 43 view .LVU153
+ 609 0076 8DED026A 		vstr.32	s12, [sp, #8]
+ 181:App/Src/can.c ****             received_cmd.angular_velocity = (float)spin_mm_s / 1000.0f;   
+ 610              		.loc 1 181 13 is_stmt 1 view .LVU154
+ 181:App/Src/can.c ****             received_cmd.angular_velocity = (float)spin_mm_s / 1000.0f;   
+ 611              		.loc 1 181 45 is_stmt 0 view .LVU155
+ 612 007a F8EEE77A 		vcvt.f32.s32	s15, s15
+ 613              	.LVL40:
+ARM GAS  /tmp/ccB5SosB.s 			page 16
+
+
+ 181:App/Src/can.c ****             received_cmd.angular_velocity = (float)spin_mm_s / 1000.0f;   
+ 614              		.loc 1 181 62 view .LVU156
+ 615 007e 87EEA67A 		vdiv.f32	s14, s15, s13
+ 181:App/Src/can.c ****             received_cmd.angular_velocity = (float)spin_mm_s / 1000.0f;   
+ 616              		.loc 1 181 43 view .LVU157
+ 617 0082 8DED047A 		vstr.32	s14, [sp, #16]
+ 182:App/Src/can.c ****             received_cmd.steering_angle   = (float)steer_001_deg / 100.0f;
+ 618              		.loc 1 182 13 is_stmt 1 view .LVU158
+ 182:App/Src/can.c ****             received_cmd.steering_angle   = (float)steer_001_deg / 100.0f;
+ 619              		.loc 1 182 45 is_stmt 0 view .LVU159
+ 620 0086 07EE903A 		vmov	s15, r3	@ int
+ 621 008a F8EEE77A 		vcvt.f32.s32	s15, s15
+ 182:App/Src/can.c ****             received_cmd.steering_angle   = (float)steer_001_deg / 100.0f;
+ 622              		.loc 1 182 66 view .LVU160
+ 623 008e DFED236A 		vldr.32	s13, .L51+8
+ 624 0092 87EEA67A 		vdiv.f32	s14, s15, s13
+ 182:App/Src/can.c ****             received_cmd.steering_angle   = (float)steer_001_deg / 100.0f;
+ 625              		.loc 1 182 43 view .LVU161
+ 626 0096 8DED037A 		vstr.32	s14, [sp, #12]
+ 185:App/Src/can.c ****             received_cmd.motion_mode = system_motion_mode; 
+ 627              		.loc 1 185 13 is_stmt 1 view .LVU162
+ 185:App/Src/can.c ****             received_cmd.motion_mode = system_motion_mode; 
+ 628              		.loc 1 185 38 is_stmt 0 view .LVU163
+ 629 009a 214B     		ldr	r3, .L51+12
+ 630              	.LVL41:
+ 185:App/Src/can.c ****             received_cmd.motion_mode = system_motion_mode; 
+ 631              		.loc 1 185 38 view .LVU164
+ 632 009c 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 633 009e 8DF80530 		strb	r3, [sp, #5]
+ 187:App/Src/can.c ****             if(canCmdQueueHandle != NULL)
+ 634              		.loc 1 187 13 is_stmt 1 view .LVU165
+ 187:App/Src/can.c ****             if(canCmdQueueHandle != NULL)
+ 635              		.loc 1 187 34 is_stmt 0 view .LVU166
+ 636 00a2 204B     		ldr	r3, .L51+16
+ 637 00a4 1868     		ldr	r0, [r3]
+ 187:App/Src/can.c ****             if(canCmdQueueHandle != NULL)
+ 638              		.loc 1 187 15 view .LVU167
+ 639 00a6 0028     		cmp	r0, #0
+ 640 00a8 C4D0     		beq	.L32
+ 189:App/Src/can.c ****                 osMessageQueuePut(canCmdQueueHandle, &received_cmd, 0, 0);
+ 641              		.loc 1 189 17 is_stmt 1 view .LVU168
+ 642 00aa 0023     		movs	r3, #0
+ 643 00ac 1A46     		mov	r2, r3
+ 644              	.LVL42:
+ 189:App/Src/can.c ****                 osMessageQueuePut(canCmdQueueHandle, &received_cmd, 0, 0);
+ 645              		.loc 1 189 17 is_stmt 0 view .LVU169
+ 646 00ae 01A9     		add	r1, sp, #4
+ 647 00b0 FFF7FEFF 		bl	osMessageQueuePut
+ 648              	.LVL43:
+ 189:App/Src/can.c ****                 osMessageQueuePut(canCmdQueueHandle, &received_cmd, 0, 0);
+ 649              		.loc 1 189 17 view .LVU170
+ 650 00b4 BEE7     		b	.L32
+ 651              	.LVL44:
+ 652              	.L49:
+ 189:App/Src/can.c ****                 osMessageQueuePut(canCmdQueueHandle, &received_cmd, 0, 0);
+ 653              		.loc 1 189 17 view .LVU171
+ 654              	.LBE4:
+ARM GAS  /tmp/ccB5SosB.s 			page 17
+
+
+ 193:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_CONTROL_MODE_CMD && rxHeader.DLC >= 1)
+ 655              		.loc 1 193 70 discriminator 1 view .LVU172
+ 656 00b6 0B9A     		ldr	r2, [sp, #44]
+ 193:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_CONTROL_MODE_CMD && rxHeader.DLC >= 1)
+ 657              		.loc 1 193 59 discriminator 1 view .LVU173
+ 658 00b8 002A     		cmp	r2, #0
+ 659 00ba B7D0     		beq	.L38
+ 195:App/Src/can.c ****             switch (rxData[0])
+ 660              		.loc 1 195 13 is_stmt 1 view .LVU174
+ 195:App/Src/can.c ****             switch (rxData[0])
+ 661              		.loc 1 195 27 is_stmt 0 view .LVU175
+ 662 00bc 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 195:App/Src/can.c ****             switch (rxData[0])
+ 663              		.loc 1 195 13 view .LVU176
+ 664 00c0 012B     		cmp	r3, #1
+ 665 00c2 07D0     		beq	.L39
+ 666 00c4 032B     		cmp	r3, #3
+ 667 00c6 09D0     		beq	.L40
+ 668 00c8 002B     		cmp	r3, #0
+ 669 00ca B3D1     		bne	.L32
+ 197:App/Src/can.c ****                 case 0x00: system_control_mode = STANDBY_MODE; break;
+ 670              		.loc 1 197 28 is_stmt 1 view .LVU177
+ 197:App/Src/can.c ****                 case 0x00: system_control_mode = STANDBY_MODE; break;
+ 671              		.loc 1 197 48 is_stmt 0 view .LVU178
+ 672 00cc 164B     		ldr	r3, .L51+20
+ 673 00ce 0022     		movs	r2, #0
+ 674 00d0 1A70     		strb	r2, [r3]
+ 197:App/Src/can.c ****                 case 0x00: system_control_mode = STANDBY_MODE; break;
+ 675              		.loc 1 197 64 is_stmt 1 view .LVU179
+ 676 00d2 AFE7     		b	.L32
+ 677              	.L39:
+ 198:App/Src/can.c ****                 case 0x01: system_control_mode = CAN_CONTROL_MODE; break;
+ 678              		.loc 1 198 28 view .LVU180
+ 198:App/Src/can.c ****                 case 0x01: system_control_mode = CAN_CONTROL_MODE; break;
+ 679              		.loc 1 198 48 is_stmt 0 view .LVU181
+ 680 00d4 144B     		ldr	r3, .L51+20
+ 681 00d6 0222     		movs	r2, #2
+ 682 00d8 1A70     		strb	r2, [r3]
+ 198:App/Src/can.c ****                 case 0x01: system_control_mode = CAN_CONTROL_MODE; break;
+ 683              		.loc 1 198 68 is_stmt 1 view .LVU182
+ 684 00da ABE7     		b	.L32
+ 685              	.L40:
+ 199:App/Src/can.c ****                 case 0x03: system_control_mode = REMOTE_CONTROL_MODE; break;
+ 686              		.loc 1 199 28 view .LVU183
+ 199:App/Src/can.c ****                 case 0x03: system_control_mode = REMOTE_CONTROL_MODE; break;
+ 687              		.loc 1 199 48 is_stmt 0 view .LVU184
+ 688 00dc 124B     		ldr	r3, .L51+20
+ 689 00de 0122     		movs	r2, #1
+ 690 00e0 1A70     		strb	r2, [r3]
+ 199:App/Src/can.c ****                 case 0x03: system_control_mode = REMOTE_CONTROL_MODE; break;
+ 691              		.loc 1 199 71 is_stmt 1 view .LVU185
+ 692 00e2 A7E7     		b	.L32
+ 693              	.L50:
+ 204:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_MOTION_MODE_CMD && rxHeader.DLC >= 1)
+ 694              		.loc 1 204 69 is_stmt 0 discriminator 1 view .LVU186
+ 695 00e4 0B9B     		ldr	r3, [sp, #44]
+ 204:App/Src/can.c ****         else if(rxHeader.StdId == CAN_ID_MOTION_MODE_CMD && rxHeader.DLC >= 1)
+ARM GAS  /tmp/ccB5SosB.s 			page 18
+
+
+ 696              		.loc 1 204 58 discriminator 1 view .LVU187
+ 697 00e6 002B     		cmp	r3, #0
+ 698 00e8 A4D0     		beq	.L32
+ 206:App/Src/can.c ****             switch (rxData[0])
+ 699              		.loc 1 206 13 is_stmt 1 view .LVU188
+ 206:App/Src/can.c ****             switch (rxData[0])
+ 700              		.loc 1 206 27 is_stmt 0 view .LVU189
+ 701 00ea 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 206:App/Src/can.c ****             switch (rxData[0])
+ 702              		.loc 1 206 13 view .LVU190
+ 703 00ee 012B     		cmp	r3, #1
+ 704 00f0 07D0     		beq	.L41
+ 705 00f2 022B     		cmp	r3, #2
+ 706 00f4 09D0     		beq	.L42
+ 707 00f6 002B     		cmp	r3, #0
+ 708 00f8 9CD1     		bne	.L32
+ 208:App/Src/can.c ****                 case 0x00: system_motion_mode = ACKERMAN_MODE; break; 
+ 709              		.loc 1 208 28 is_stmt 1 view .LVU191
+ 208:App/Src/can.c ****                 case 0x00: system_motion_mode = ACKERMAN_MODE; break; 
+ 710              		.loc 1 208 47 is_stmt 0 view .LVU192
+ 711 00fa 094B     		ldr	r3, .L51+12
+ 712 00fc 0022     		movs	r2, #0
+ 713 00fe 1A70     		strb	r2, [r3]
+ 208:App/Src/can.c ****                 case 0x00: system_motion_mode = ACKERMAN_MODE; break; 
+ 714              		.loc 1 208 64 is_stmt 1 view .LVU193
+ 715 0100 98E7     		b	.L32
+ 716              	.L41:
+ 209:App/Src/can.c ****                 case 0x01: system_motion_mode = OBLIQUE_MODE; break;  
+ 717              		.loc 1 209 28 view .LVU194
+ 209:App/Src/can.c ****                 case 0x01: system_motion_mode = OBLIQUE_MODE; break;  
+ 718              		.loc 1 209 47 is_stmt 0 view .LVU195
+ 719 0102 074B     		ldr	r3, .L51+12
+ 720 0104 0122     		movs	r2, #1
+ 721 0106 1A70     		strb	r2, [r3]
+ 209:App/Src/can.c ****                 case 0x01: system_motion_mode = OBLIQUE_MODE; break;  
+ 722              		.loc 1 209 63 is_stmt 1 view .LVU196
+ 723 0108 94E7     		b	.L32
+ 724              	.L42:
+ 210:App/Src/can.c ****                 case 0x02: system_motion_mode = SPIN_MODE; break;     
+ 725              		.loc 1 210 28 view .LVU197
+ 210:App/Src/can.c ****                 case 0x02: system_motion_mode = SPIN_MODE; break;     
+ 726              		.loc 1 210 47 is_stmt 0 view .LVU198
+ 727 010a 054B     		ldr	r3, .L51+12
+ 728 010c 0222     		movs	r2, #2
+ 729 010e 1A70     		strb	r2, [r3]
+ 210:App/Src/can.c ****                 case 0x02: system_motion_mode = SPIN_MODE; break;     
+ 730              		.loc 1 210 60 is_stmt 1 view .LVU199
+ 731 0110 90E7     		b	.L32
+ 732              	.L52:
+ 733 0112 00BF     		.align	2
+ 734              	.L51:
+ 735 0114 00640040 		.word	1073767424
+ 736 0118 00007A44 		.word	1148846080
+ 737 011c 0000C842 		.word	1120403456
+ 738 0120 00000000 		.word	system_motion_mode
+ 739 0124 00000000 		.word	canCmdQueueHandle
+ 740 0128 00000000 		.word	system_control_mode
+ARM GAS  /tmp/ccB5SosB.s 			page 19
+
+
+ 741              		.cfi_endproc
+ 742              	.LFE147:
+ 744              		.global	battery_voltage
+ 745              		.section	.data.battery_voltage,"aw"
+ 746              		.align	2
+ 749              	battery_voltage:
+ 750 0000 0000C041 		.word	1103101952
+ 751              		.global	system_motion_mode
+ 752              		.section	.bss.system_motion_mode,"aw",%nobits
+ 755              	system_motion_mode:
+ 756 0000 00       		.space	1
+ 757              		.global	system_control_mode
+ 758              		.section	.bss.system_control_mode,"aw",%nobits
+ 761              	system_control_mode:
+ 762 0000 00       		.space	1
+ 763              		.global	canCmdQueueHandle
+ 764              		.section	.bss.canCmdQueueHandle,"aw",%nobits
+ 765              		.align	2
+ 768              	canCmdQueueHandle:
+ 769 0000 00000000 		.space	4
+ 770              		.global	canTaskHandle
+ 771              		.section	.bss.canTaskHandle,"aw",%nobits
+ 772              		.align	2
+ 775              	canTaskHandle:
+ 776 0000 00000000 		.space	4
+ 777              		.text
+ 778              	.Letext0:
+ 779              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 780              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 781              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 782              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 783              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 784              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+ 785              		.file 8 "App/Inc/app_typedef.h"
+ 786              		.file 9 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
+ 787              		.file 10 "App/Inc/global.h"
+ 788              		.file 11 "App/Inc/can.h"
+ 789              		.file 12 "<built-in>"
+ARM GAS  /tmp/ccB5SosB.s 			page 20
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 can.c
+     /tmp/ccB5SosB.s:21     .text.CAN_Send_Data:00000000 $t
+     /tmp/ccB5SosB.s:27     .text.CAN_Send_Data:00000000 CAN_Send_Data
+     /tmp/ccB5SosB.s:94     .text.CAN_Send_Data:00000030 $d
+     /tmp/ccB5SosB.s:99     .text.CAN_Send_SystemStatus:00000000 $t
+     /tmp/ccB5SosB.s:105    .text.CAN_Send_SystemStatus:00000000 CAN_Send_SystemStatus
+     /tmp/ccB5SosB.s:167    .text.CAN_Send_MotionFeedback:00000000 $t
+     /tmp/ccB5SosB.s:173    .text.CAN_Send_MotionFeedback:00000000 CAN_Send_MotionFeedback
+     /tmp/ccB5SosB.s:240    .text.CAN_Send_MotionFeedback:00000054 $d
+     /tmp/ccB5SosB.s:246    .text.CAN_Send_MotionModeFeedback:00000000 $t
+     /tmp/ccB5SosB.s:252    .text.CAN_Send_MotionModeFeedback:00000000 CAN_Send_MotionModeFeedback
+     /tmp/ccB5SosB.s:313    .text.cantask:00000000 $t
+     /tmp/ccB5SosB.s:319    .text.cantask:00000000 cantask
+     /tmp/ccB5SosB.s:416    .text.cantask:00000070 $d
+     /tmp/ccB5SosB.s:749    .data.battery_voltage:00000000 battery_voltage
+     /tmp/ccB5SosB.s:768    .bss.canCmdQueueHandle:00000000 canCmdQueueHandle
+     /tmp/ccB5SosB.s:426    .rodata.CAN_Init.str1.4:00000000 $d
+     /tmp/ccB5SosB.s:430    .text.CAN_Init:00000000 $t
+     /tmp/ccB5SosB.s:436    .text.CAN_Init:00000000 CAN_Init
+     /tmp/ccB5SosB.s:490    .text.CAN_Init:00000040 $d
+     /tmp/ccB5SosB.s:775    .bss.canTaskHandle:00000000 canTaskHandle
+     /tmp/ccB5SosB.s:498    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 $t
+     /tmp/ccB5SosB.s:504    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 HAL_CAN_RxFifo0MsgPendingCallback
+     /tmp/ccB5SosB.s:735    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000114 $d
+     /tmp/ccB5SosB.s:755    .bss.system_motion_mode:00000000 system_motion_mode
+     /tmp/ccB5SosB.s:761    .bss.system_control_mode:00000000 system_control_mode
+     /tmp/ccB5SosB.s:746    .data.battery_voltage:00000000 $d
+     /tmp/ccB5SosB.s:756    .bss.system_motion_mode:00000000 $d
+     /tmp/ccB5SosB.s:762    .bss.system_control_mode:00000000 $d
+     /tmp/ccB5SosB.s:765    .bss.canCmdQueueHandle:00000000 $d
+     /tmp/ccB5SosB.s:772    .bss.canTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_CAN_GetTxMailboxesFreeLevel
+HAL_CAN_AddTxMessage
+hcan1
+osDelay
+osMessageQueueGet
+rc_cmd
+check_rc_on_off
+can_cmd_received
+osMessageQueueNew
+memset
+osThreadNew
+HAL_CAN_GetRxMessage
+osMessageQueuePut

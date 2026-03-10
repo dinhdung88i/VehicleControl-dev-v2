@@ -1,0 +1,166 @@
+ARM GAS  /tmp/cccr4Nn1.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"iBus.c"
+  16              		.text
+  17              		.section	.text.iBus_FSM_Parse,"ax",%progbits
+  18              		.align	1
+  19              		.global	iBus_FSM_Parse
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	iBus_FSM_Parse:
+  25              		@ args = 0, pretend = 0, frame = 0
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27              		@ link register save eliminated.
+  28 0000 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+  29 0002 022B     		cmp	r3, #2
+  30 0004 45D0     		beq	.L2
+  31 0006 15D9     		bls	.L15
+  32 0008 032B     		cmp	r3, #3
+  33 000a 56D0     		beq	.L7
+  34 000c 042B     		cmp	r3, #4
+  35 000e 40F08980 		bne	.L6
+  36 0012 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+  37 0016 5A1C     		adds	r2, r3, #1
+  38 0018 80F84220 		strb	r2, [r0, #66]
+  39 001c 0344     		add	r3, r3, r0
+  40 001e 83F82210 		strb	r1, [r3, #34]
+  41 0022 B0F84430 		ldrh	r3, [r0, #68]
+  42 0026 B1EB132F 		cmp	r1, r3, lsr #8
+  43 002a 5AD0     		beq	.L16
+  44              	.L12:
+  45 002c 0023     		movs	r3, #0
+  46 002e 0370     		strb	r3, [r0]
+  47 0030 0120     		movs	r0, #1
+  48 0032 7047     		bx	lr
+  49              	.L15:
+  50 0034 3BB1     		cbz	r3, .L4
+  51 0036 012B     		cmp	r3, #1
+  52 0038 74D1     		bne	.L6
+  53 003a 4029     		cmp	r1, #64
+  54 003c 18D0     		beq	.L17
+  55 003e 0023     		movs	r3, #0
+  56 0040 0370     		strb	r3, [r0]
+  57 0042 1846     		mov	r0, r3
+  58 0044 7047     		bx	lr
+ARM GAS  /tmp/cccr4Nn1.s 			page 2
+
+
+  59              	.L4:
+  60 0046 2029     		cmp	r1, #32
+  61 0048 01D0     		beq	.L18
+  62 004a 0020     		movs	r0, #0
+  63 004c 7047     		bx	lr
+  64              	.L18:
+  65 004e 80F84230 		strb	r3, [r0, #66]
+  66 0052 4FF6FF72 		movw	r2, #65535
+  67 0056 A0F84420 		strh	r2, [r0, #68]	@ movhi
+  68 005a 0122     		movs	r2, #1
+  69 005c 80F84220 		strb	r2, [r0, #66]
+  70 0060 80F82210 		strb	r1, [r0, #34]
+  71 0064 C943     		mvns	r1, r1
+  72 0066 A0F84410 		strh	r1, [r0, #68]	@ movhi
+  73 006a 0270     		strb	r2, [r0]
+  74 006c 1846     		mov	r0, r3
+  75 006e 7047     		bx	lr
+  76              	.L17:
+  77 0070 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+  78 0074 5A1C     		adds	r2, r3, #1
+  79 0076 80F84220 		strb	r2, [r0, #66]
+  80 007a 0344     		add	r3, r3, r0
+  81 007c 83F82210 		strb	r1, [r3, #34]
+  82 0080 B0F84430 		ldrh	r3, [r0, #68]
+  83 0084 5B1A     		subs	r3, r3, r1
+  84 0086 A0F84430 		strh	r3, [r0, #68]	@ movhi
+  85 008a 0223     		movs	r3, #2
+  86 008c 0370     		strb	r3, [r0]
+  87 008e 0020     		movs	r0, #0
+  88 0090 7047     		bx	lr
+  89              	.L2:
+  90 0092 90F84220 		ldrb	r2, [r0, #66]	@ zero_extendqisi2
+  91 0096 531C     		adds	r3, r2, #1
+  92 0098 DBB2     		uxtb	r3, r3
+  93 009a 80F84230 		strb	r3, [r0, #66]
+  94 009e 0244     		add	r2, r2, r0
+  95 00a0 82F82210 		strb	r1, [r2, #34]
+  96 00a4 B0F84420 		ldrh	r2, [r0, #68]
+  97 00a8 521A     		subs	r2, r2, r1
+  98 00aa A0F84420 		strh	r2, [r0, #68]	@ movhi
+  99 00ae 1D2B     		cmp	r3, #29
+ 100 00b0 3CD9     		bls	.L14
+ 101 00b2 0323     		movs	r3, #3
+ 102 00b4 0370     		strb	r3, [r0]
+ 103 00b6 0020     		movs	r0, #0
+ 104 00b8 7047     		bx	lr
+ 105              	.L7:
+ 106 00ba 90F84230 		ldrb	r3, [r0, #66]	@ zero_extendqisi2
+ 107 00be 5A1C     		adds	r2, r3, #1
+ 108 00c0 80F84220 		strb	r2, [r0, #66]
+ 109 00c4 0344     		add	r3, r3, r0
+ 110 00c6 83F82210 		strb	r1, [r3, #34]
+ 111 00ca 90F84430 		ldrb	r3, [r0, #68]	@ zero_extendqisi2
+ 112 00ce 9942     		cmp	r1, r3
+ 113 00d0 03D0     		beq	.L19
+ 114 00d2 0023     		movs	r3, #0
+ 115 00d4 0370     		strb	r3, [r0]
+ARM GAS  /tmp/cccr4Nn1.s 			page 3
+
+
+ 116 00d6 1846     		mov	r0, r3
+ 117 00d8 7047     		bx	lr
+ 118              	.L19:
+ 119 00da 0423     		movs	r3, #4
+ 120 00dc 0370     		strb	r3, [r0]
+ 121 00de 0020     		movs	r0, #0
+ 122 00e0 7047     		bx	lr
+ 123              	.L16:
+ 124 00e2 D0F822C0 		ldr	ip, [r0, #34]	@ unaligned
+ 125 00e6 D0F82610 		ldr	r1, [r0, #38]	@ unaligned
+ 126 00ea D0F82A20 		ldr	r2, [r0, #42]	@ unaligned
+ 127 00ee D0F82E30 		ldr	r3, [r0, #46]	@ unaligned
+ 128 00f2 C0F802C0 		str	ip, [r0, #2]	@ unaligned
+ 129 00f6 C0F80610 		str	r1, [r0, #6]	@ unaligned
+ 130 00fa C0F80A20 		str	r2, [r0, #10]	@ unaligned
+ 131 00fe C0F80E30 		str	r3, [r0, #14]	@ unaligned
+ 132 0102 D0F832C0 		ldr	ip, [r0, #50]	@ unaligned
+ 133 0106 D0F83610 		ldr	r1, [r0, #54]	@ unaligned
+ 134 010a D0F83A20 		ldr	r2, [r0, #58]	@ unaligned
+ 135 010e D0F83E30 		ldr	r3, [r0, #62]	@ unaligned
+ 136 0112 C0F812C0 		str	ip, [r0, #18]	@ unaligned
+ 137 0116 C0F81610 		str	r1, [r0, #22]	@ unaligned
+ 138 011a C0F81A20 		str	r2, [r0, #26]	@ unaligned
+ 139 011e C0F81E30 		str	r3, [r0, #30]	@ unaligned
+ 140 0122 83E7     		b	.L12
+ 141              	.L6:
+ 142 0124 0023     		movs	r3, #0
+ 143 0126 0370     		strb	r3, [r0]
+ 144 0128 1846     		mov	r0, r3
+ 145 012a 7047     		bx	lr
+ 146              	.L14:
+ 147 012c 0020     		movs	r0, #0
+ 148 012e 7047     		bx	lr
+ 150              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/cccr4Nn1.s 			page 4
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 iBus.c
+     /tmp/cccr4Nn1.s:18     .text.iBus_FSM_Parse:00000000 $t
+     /tmp/cccr4Nn1.s:24     .text.iBus_FSM_Parse:00000000 iBus_FSM_Parse
+
+NO UNDEFINED SYMBOLS

@@ -1,0 +1,1092 @@
+ARM GAS  /tmp/ccDnDUv2.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"remote_control.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/Src/remote_control.c"
+  20              		.section	.text.RemoteControlTask,"ax",%progbits
+  21              		.align	1
+  22              		.global	RemoteControlTask
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	RemoteControlTask:
+  28              	.LFB142:
+   1:App/Src/remote_control.c **** #include "remote_control.h"
+   2:App/Src/remote_control.c **** #include "iBus.h"
+   3:App/Src/remote_control.c **** #include "cmsis_os.h"
+   4:App/Src/remote_control.c **** #include "main.h"
+   5:App/Src/remote_control.c **** #include "config.h"
+   6:App/Src/remote_control.c **** #include "global.h"
+   7:App/Src/remote_control.c **** #include "stdlib.h"
+   8:App/Src/remote_control.c **** #include "string.h"
+   9:App/Src/remote_control.c **** 
+  10:App/Src/remote_control.c **** 
+  11:App/Src/remote_control.c **** 
+  12:App/Src/remote_control.c **** osThreadId_t remoteControlTaskHandle;
+  13:App/Src/remote_control.c **** IBus_FSM_t ibus_state;
+  14:App/Src/remote_control.c **** uint8_t byte;
+  15:App/Src/remote_control.c **** 
+  16:App/Src/remote_control.c **** osSemaphoreId_t remoteControlSemaphoreHandle;
+  17:App/Src/remote_control.c **** osSemaphoreAttr_t remoteControlSemaphore_attributes = {
+  18:App/Src/remote_control.c ****   .name = "remoteControlSemaphore"
+  19:App/Src/remote_control.c **** };
+  20:App/Src/remote_control.c **** 
+  21:App/Src/remote_control.c **** RC_Cmd_t rc_cmd;
+  22:App/Src/remote_control.c **** 
+  23:App/Src/remote_control.c **** osMessageQueueId_t remoteCmdQueueHandle;
+  24:App/Src/remote_control.c **** const osMessageQueueAttr_t remoteCmdQueue_attributes = {
+  25:App/Src/remote_control.c ****   .name = "remoteCmdQueue"
+  26:App/Src/remote_control.c **** };
+  27:App/Src/remote_control.c **** 
+  28:App/Src/remote_control.c **** void RemoteControl_Init(UART_HandleTypeDef *huart)
+  29:App/Src/remote_control.c **** {
+  30:App/Src/remote_control.c ****     ibus_state.state = STATE_WAIT_HEADER_1;
+ARM GAS  /tmp/ccDnDUv2.s 			page 2
+
+
+  31:App/Src/remote_control.c ****     HAL_UART_Receive_DMA(huart, &byte, 1);
+  32:App/Src/remote_control.c ****     const osThreadAttr_t remoteControlTask_attributes = {
+  33:App/Src/remote_control.c ****         .name = "remoteControlTask",
+  34:App/Src/remote_control.c ****         .stack_size = 128 * 4,
+  35:App/Src/remote_control.c ****         .priority = (osPriority_t) osPriorityNormal,
+  36:App/Src/remote_control.c ****     };
+  37:App/Src/remote_control.c ****     remoteControlTaskHandle = osThreadNew(RemoteControlTask, NULL, &remoteControlTask_attributes);
+  38:App/Src/remote_control.c ****     remoteControlSemaphoreHandle = osSemaphoreNew(1, 0, &remoteControlSemaphore_attributes);
+  39:App/Src/remote_control.c ****     remoteCmdQueueHandle = osMessageQueueNew(1, sizeof(RC_Cmd_t), &remoteCmdQueue_attributes);
+  40:App/Src/remote_control.c **** }
+  41:App/Src/remote_control.c **** 
+  42:App/Src/remote_control.c **** void RemoteControlTask(void *argument)
+  43:App/Src/remote_control.c **** {
+  29              		.loc 1 43 1 view -0
+  30              		.cfi_startproc
+  31              		@ Volatile: function does not return.
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              	.LVL0:
+  35              		.loc 1 43 1 is_stmt 0 view .LVU1
+  36 0000 08B5     		push	{r3, lr}
+  37              		.cfi_def_cfa_offset 8
+  38              		.cfi_offset 3, -8
+  39              		.cfi_offset 14, -4
+  40 0002 4CE0     		b	.L2
+  41              	.LVL1:
+  42              	.L3:
+  44:App/Src/remote_control.c ****     /* Infinite loop */
+  45:App/Src/remote_control.c ****     for(;;)
+  46:App/Src/remote_control.c ****     {
+  47:App/Src/remote_control.c ****         if(osSemaphoreAcquire(remoteControlSemaphoreHandle, osWaitForever) == osOK)
+  48:App/Src/remote_control.c ****         {
+  49:App/Src/remote_control.c ****             memcpy(rc_cmd.channels, ibus_state.data.channels, sizeof(ibus_state.data.channels));
+  50:App/Src/remote_control.c ****             switch(rc_cmd.channels[5])
+  51:App/Src/remote_control.c ****             {
+  52:App/Src/remote_control.c ****                 case 1000:
+  53:App/Src/remote_control.c ****                     rc_cmd.control_mode = STANDBY_MODE;
+  54:App/Src/remote_control.c ****                     break;
+  55:App/Src/remote_control.c ****                 case 1500:
+  56:App/Src/remote_control.c ****                     rc_cmd.control_mode = REMOTE_CONTROL_MODE;
+  43              		.loc 1 56 21 is_stmt 1 view .LVU2
+  44              		.loc 1 56 41 is_stmt 0 view .LVU3
+  45 0004 A54B     		ldr	r3, .L28
+  46 0006 0122     		movs	r2, #1
+  47 0008 1A70     		strb	r2, [r3]
+  57:App/Src/remote_control.c ****                     break;
+  48              		.loc 1 57 21 is_stmt 1 view .LVU4
+  49 000a 6FE0     		b	.L6
+  50              	.L4:
+  58:App/Src/remote_control.c ****                 case 2000:
+  59:App/Src/remote_control.c ****                     rc_cmd.control_mode = CAN_CONTROL_MODE;
+  51              		.loc 1 59 21 view .LVU5
+  52              		.loc 1 59 41 is_stmt 0 view .LVU6
+  53 000c A34B     		ldr	r3, .L28
+  54 000e 0222     		movs	r2, #2
+  55 0010 1A70     		strb	r2, [r3]
+  60:App/Src/remote_control.c ****                     break;
+ARM GAS  /tmp/ccDnDUv2.s 			page 3
+
+
+  56              		.loc 1 60 21 is_stmt 1 view .LVU7
+  57 0012 6BE0     		b	.L6
+  58              	.L5:
+  61:App/Src/remote_control.c ****                 default:
+  62:App/Src/remote_control.c ****                     rc_cmd.control_mode = STANDBY_MODE;
+  59              		.loc 1 62 21 view .LVU8
+  60              		.loc 1 62 41 is_stmt 0 view .LVU9
+  61 0014 A14B     		ldr	r3, .L28
+  62 0016 0022     		movs	r2, #0
+  63 0018 1A70     		strb	r2, [r3]
+  63:App/Src/remote_control.c ****                     break;
+  64              		.loc 1 63 21 is_stmt 1 view .LVU10
+  65 001a 67E0     		b	.L6
+  66              	.L10:
+  64:App/Src/remote_control.c ****             }
+  65:App/Src/remote_control.c ****             switch (rc_cmd.channels[6])
+  66:App/Src/remote_control.c ****             {
+  67:App/Src/remote_control.c ****                 case 1000:
+  68:App/Src/remote_control.c ****                     rc_cmd.motion_mode = ACKERMAN_MODE;
+  69:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+  70:App/Src/remote_control.c ****                     {
+  71:App/Src/remote_control.c ****                         rc_cmd.linear_velocity = 0.0f;
+  72:App/Src/remote_control.c ****                     } 
+  73:App/Src/remote_control.c ****                     else
+  74:App/Src/remote_control.c ****                     {
+  75:App/Src/remote_control.c ****                         if(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE > 0)
+  67              		.loc 1 75 25 view .LVU11
+  68              		.loc 1 75 27 is_stmt 0 view .LVU12
+  69 001c 40F2DC52 		movw	r2, #1500
+  70 0020 9342     		cmp	r3, r2
+  71 0022 0DD9     		bls	.L12
+  76:App/Src/remote_control.c ****                         {
+  77:App/Src/remote_control.c ****                             rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTE
+  72              		.loc 1 77 29 is_stmt 1 view .LVU13
+  73              		.loc 1 77 108 is_stmt 0 view .LVU14
+  74 0024 A3F5BE63 		sub	r3, r3, #1520
+  75              		.loc 1 77 54 view .LVU15
+  76 0028 07EE903A 		vmov	s15, r3	@ int
+  77 002c F8EEE77A 		vcvt.f32.s32	s15, s15
+  78              		.loc 1 77 147 view .LVU16
+  79 0030 DFED9B6A 		vldr.32	s13, .L28+4
+  80 0034 87EEA67A 		vdiv.f32	s14, s15, s13
+  81              		.loc 1 77 52 view .LVU17
+  82 0038 984B     		ldr	r3, .L28
+  83 003a 83ED087A 		vstr.32	s14, [r3, #32]
+  84 003e 6FE0     		b	.L11
+  85              	.L12:
+  78:App/Src/remote_control.c ****                         }
+  79:App/Src/remote_control.c ****                         else
+  80:App/Src/remote_control.c ****                         {
+  81:App/Src/remote_control.c ****                             rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTE
+  86              		.loc 1 81 29 is_stmt 1 view .LVU18
+  87              		.loc 1 81 108 is_stmt 0 view .LVU19
+  88 0040 A3F5B963 		sub	r3, r3, #1480
+  89              		.loc 1 81 54 view .LVU20
+  90 0044 07EE903A 		vmov	s15, r3	@ int
+  91 0048 F8EEE77A 		vcvt.f32.s32	s15, s15
+ARM GAS  /tmp/ccDnDUv2.s 			page 4
+
+
+  92              		.loc 1 81 147 view .LVU21
+  93 004c DFED946A 		vldr.32	s13, .L28+4
+  94 0050 87EEA67A 		vdiv.f32	s14, s15, s13
+  95              		.loc 1 81 52 view .LVU22
+  96 0054 914B     		ldr	r3, .L28
+  97 0056 83ED087A 		vstr.32	s14, [r3, #32]
+  98 005a 61E0     		b	.L11
+  99              	.L13:
+  82:App/Src/remote_control.c ****                         }
+  83:App/Src/remote_control.c ****                     }
+  84:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+  85:App/Src/remote_control.c ****                     {
+  86:App/Src/remote_control.c ****                         rc_cmd.steering_angle = 0.0f;
+  87:App/Src/remote_control.c ****                     }
+  88:App/Src/remote_control.c ****                     else
+  89:App/Src/remote_control.c ****                     {
+  90:App/Src/remote_control.c ****                         if(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE > 0)
+ 100              		.loc 1 90 25 is_stmt 1 view .LVU23
+ 101              		.loc 1 90 27 is_stmt 0 view .LVU24
+ 102 005c 40F2DC52 		movw	r2, #1500
+ 103 0060 9342     		cmp	r3, r2
+ 104 0062 68D9     		bls	.L15
+  91:App/Src/remote_control.c ****                         {
+  92:App/Src/remote_control.c ****                             rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CE
+ 105              		.loc 1 92 29 is_stmt 1 view .LVU25
+ 106              		.loc 1 92 111 is_stmt 0 view .LVU26
+ 107 0064 A3F5BE63 		sub	r3, r3, #1520
+ 108 0068 07EE903A 		vmov	s15, r3	@ int
+ 109              		.loc 1 92 54 view .LVU27
+ 110 006c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 111              		.loc 1 92 53 view .LVU28
+ 112 0070 F1EE677A 		vneg.f32	s15, s15
+ 113              		.loc 1 92 124 view .LVU29
+ 114 0074 DFED8A6A 		vldr.32	s13, .L28+4
+ 115 0078 87EEA67A 		vdiv.f32	s14, s15, s13
+ 116              		.loc 1 92 150 view .LVU30
+ 117 007c DFED897A 		vldr.32	s15, .L28+8
+ 118 0080 67EE277A 		vmul.f32	s15, s14, s15
+ 119              		.loc 1 92 51 view .LVU31
+ 120 0084 854B     		ldr	r3, .L28
+ 121 0086 C3ED097A 		vstr.32	s15, [r3, #36]
+ 122              	.L14:
+  93:App/Src/remote_control.c ****                         }
+  94:App/Src/remote_control.c ****                         else
+  95:App/Src/remote_control.c ****                         {
+  96:App/Src/remote_control.c ****                             rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CE
+  97:App/Src/remote_control.c ****                         }
+  98:App/Src/remote_control.c ****                     }
+  99:App/Src/remote_control.c ****                     rc_cmd.angular_velocity = 0.0f;
+ 123              		.loc 1 99 21 is_stmt 1 view .LVU32
+ 124              		.loc 1 99 45 is_stmt 0 view .LVU33
+ 125 008a 844B     		ldr	r3, .L28
+ 126 008c 0022     		movs	r2, #0
+ 127 008e 9A62     		str	r2, [r3, #40]	@ float
+ 100:App/Src/remote_control.c ****                     break;
+ 128              		.loc 1 100 21 is_stmt 1 view .LVU34
+ 129              	.L16:
+ARM GAS  /tmp/ccDnDUv2.s 			page 5
+
+
+ 101:App/Src/remote_control.c ****                 case 1500:
+ 102:App/Src/remote_control.c ****                     rc_cmd.motion_mode = OBLIQUE_MODE;
+ 103:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 104:App/Src/remote_control.c ****                     {
+ 105:App/Src/remote_control.c ****                         rc_cmd.linear_velocity = 0.0f;
+ 106:App/Src/remote_control.c ****                     } 
+ 107:App/Src/remote_control.c ****                     else
+ 108:App/Src/remote_control.c ****                     {
+ 109:App/Src/remote_control.c ****                         if(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE > 0)
+ 110:App/Src/remote_control.c ****                         {
+ 111:App/Src/remote_control.c ****                             rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTE
+ 112:App/Src/remote_control.c ****                         }
+ 113:App/Src/remote_control.c ****                         else
+ 114:App/Src/remote_control.c ****                         {
+ 115:App/Src/remote_control.c ****                             rc_cmd.linear_velocity = (float)(rc_cmd.channels[SPEED_CHANNEL] - CENTE
+ 116:App/Src/remote_control.c ****                         }
+ 117:App/Src/remote_control.c ****                     }
+ 118:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 119:App/Src/remote_control.c ****                     {
+ 120:App/Src/remote_control.c ****                         rc_cmd.steering_angle = 0.0f;
+ 121:App/Src/remote_control.c ****                     }
+ 122:App/Src/remote_control.c ****                     else
+ 123:App/Src/remote_control.c ****                     {
+ 124:App/Src/remote_control.c ****                         if(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE > 0)
+ 125:App/Src/remote_control.c ****                         {
+ 126:App/Src/remote_control.c ****                             rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CE
+ 127:App/Src/remote_control.c ****                         }
+ 128:App/Src/remote_control.c ****                         else
+ 129:App/Src/remote_control.c ****                         {
+ 130:App/Src/remote_control.c ****                             rc_cmd.steering_angle = -(float)(rc_cmd.channels[STEERING_CHANNEL] - CE
+ 131:App/Src/remote_control.c ****                         }
+ 132:App/Src/remote_control.c ****                     }
+ 133:App/Src/remote_control.c ****                     rc_cmd.angular_velocity = 0.0f;
+ 134:App/Src/remote_control.c ****                     break;
+ 135:App/Src/remote_control.c ****                 case 2000:
+ 136:App/Src/remote_control.c ****                     rc_cmd.motion_mode = SPIN_MODE;
+ 137:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 138:App/Src/remote_control.c ****                     {
+ 139:App/Src/remote_control.c ****                         rc_cmd.angular_velocity = 0.0f;
+ 140:App/Src/remote_control.c ****                     }
+ 141:App/Src/remote_control.c ****                     else
+ 142:App/Src/remote_control.c ****                     {
+ 143:App/Src/remote_control.c ****                         if(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE > 0)
+ 144:App/Src/remote_control.c ****                         {
+ 145:App/Src/remote_control.c ****                             rc_cmd.angular_velocity = -(float)(rc_cmd.channels[STEERING_CHANNEL] - 
+ 146:App/Src/remote_control.c ****                         }
+ 147:App/Src/remote_control.c ****                         else
+ 148:App/Src/remote_control.c ****                         {
+ 149:App/Src/remote_control.c ****                             rc_cmd.angular_velocity = -(float)(rc_cmd.channels[STEERING_CHANNEL] - 
+ 150:App/Src/remote_control.c ****                         }
+ 151:App/Src/remote_control.c ****                     }
+ 152:App/Src/remote_control.c ****                     rc_cmd.linear_velocity = 0.0f;
+ 153:App/Src/remote_control.c ****                     rc_cmd.steering_angle = 0.0f;
+ 154:App/Src/remote_control.c ****                     break;
+ 155:App/Src/remote_control.c ****                 default:
+ 156:App/Src/remote_control.c ****                     rc_cmd.motion_mode = ACKERMAN_MODE;
+ 157:App/Src/remote_control.c ****                     break;
+ARM GAS  /tmp/ccDnDUv2.s 			page 6
+
+
+ 158:App/Src/remote_control.c ****             }
+ 159:App/Src/remote_control.c **** 
+ 160:App/Src/remote_control.c ****             osMessageQueuePut(remoteCmdQueueHandle, &rc_cmd, 0, 100);
+ 130              		.loc 1 160 13 view .LVU35
+ 131 0090 6423     		movs	r3, #100
+ 132 0092 0022     		movs	r2, #0
+ 133 0094 8149     		ldr	r1, .L28
+ 134 0096 8448     		ldr	r0, .L28+12
+ 135 0098 0068     		ldr	r0, [r0]
+ 136 009a FFF7FEFF 		bl	osMessageQueuePut
+ 137              	.LVL2:
+ 138              	.L2:
+  45:App/Src/remote_control.c ****     {
+ 139              		.loc 1 45 5 view .LVU36
+  47:App/Src/remote_control.c ****         {
+ 140              		.loc 1 47 9 view .LVU37
+  47:App/Src/remote_control.c ****         {
+ 141              		.loc 1 47 12 is_stmt 0 view .LVU38
+ 142 009e 4FF0FF31 		mov	r1, #-1
+ 143 00a2 824B     		ldr	r3, .L28+16
+ 144 00a4 1868     		ldr	r0, [r3]
+ 145 00a6 FFF7FEFF 		bl	osSemaphoreAcquire
+ 146              	.LVL3:
+  47:App/Src/remote_control.c ****         {
+ 147              		.loc 1 47 11 discriminator 1 view .LVU39
+ 148 00aa 0028     		cmp	r0, #0
+ 149 00ac F7D1     		bne	.L2
+  49:App/Src/remote_control.c ****             switch(rc_cmd.channels[5])
+ 150              		.loc 1 49 13 is_stmt 1 view .LVU40
+ 151 00ae 7B4D     		ldr	r5, .L28
+ 152 00b0 7F4C     		ldr	r4, .L28+20
+ 153 00b2 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 154 00b4 C5F80200 		str	r0, [r5, #2]	@ unaligned
+ 155 00b8 C5F80610 		str	r1, [r5, #6]	@ unaligned
+ 156 00bc C5F80A20 		str	r2, [r5, #10]	@ unaligned
+ 157 00c0 C5F80E30 		str	r3, [r5, #14]	@ unaligned
+ 158 00c4 07CC     		ldmia	r4!, {r0, r1, r2}
+ 159 00c6 C5F81200 		str	r0, [r5, #18]	@ unaligned
+ 160 00ca C5F81610 		str	r1, [r5, #22]	@ unaligned
+ 161 00ce C5F81A20 		str	r2, [r5, #26]	@ unaligned
+  50:App/Src/remote_control.c ****             {
+ 162              		.loc 1 50 13 view .LVU41
+  50:App/Src/remote_control.c ****             {
+ 163              		.loc 1 50 35 is_stmt 0 view .LVU42
+ 164 00d2 AB89     		ldrh	r3, [r5, #12]
+  50:App/Src/remote_control.c ****             {
+ 165              		.loc 1 50 13 view .LVU43
+ 166 00d4 40F2DC52 		movw	r2, #1500
+ 167 00d8 9342     		cmp	r3, r2
+ 168 00da 93D0     		beq	.L3
+ 169 00dc B3F5FA6F 		cmp	r3, #2000
+ 170 00e0 94D0     		beq	.L4
+ 171 00e2 B3F57A7F 		cmp	r3, #1000
+ 172 00e6 95D1     		bne	.L5
+  53:App/Src/remote_control.c ****                     break;
+ 173              		.loc 1 53 21 is_stmt 1 view .LVU44
+  53:App/Src/remote_control.c ****                     break;
+ARM GAS  /tmp/ccDnDUv2.s 			page 7
+
+
+ 174              		.loc 1 53 41 is_stmt 0 view .LVU45
+ 175 00e8 0022     		movs	r2, #0
+ 176 00ea 2A70     		strb	r2, [r5]
+  54:App/Src/remote_control.c ****                 case 1500:
+ 177              		.loc 1 54 21 is_stmt 1 view .LVU46
+ 178              	.L6:
+  65:App/Src/remote_control.c ****             {
+ 179              		.loc 1 65 13 view .LVU47
+  65:App/Src/remote_control.c ****             {
+ 180              		.loc 1 65 36 is_stmt 0 view .LVU48
+ 181 00ec 6B4B     		ldr	r3, .L28
+ 182 00ee DB89     		ldrh	r3, [r3, #14]
+  65:App/Src/remote_control.c ****             {
+ 183              		.loc 1 65 13 view .LVU49
+ 184 00f0 40F2DC52 		movw	r2, #1500
+ 185 00f4 9342     		cmp	r3, r2
+ 186 00f6 32D0     		beq	.L7
+ 187 00f8 B3F5FA6F 		cmp	r3, #2000
+ 188 00fc 00F09580 		beq	.L8
+ 189 0100 B3F57A7F 		cmp	r3, #1000
+ 190 0104 40F0C680 		bne	.L9
+  68:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 191              		.loc 1 68 21 is_stmt 1 view .LVU50
+  68:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 192              		.loc 1 68 40 is_stmt 0 view .LVU51
+ 193 0108 644B     		ldr	r3, .L28
+ 194 010a 0022     		movs	r2, #0
+ 195 010c 5A70     		strb	r2, [r3, #1]
+  69:App/Src/remote_control.c ****                     {
+ 196              		.loc 1 69 21 is_stmt 1 view .LVU52
+  69:App/Src/remote_control.c ****                     {
+ 197              		.loc 1 69 43 is_stmt 0 view .LVU53
+ 198 010e 9B88     		ldrh	r3, [r3, #4]
+  69:App/Src/remote_control.c ****                     {
+ 199              		.loc 1 69 75 view .LVU54
+ 200 0110 A3F2C952 		subw	r2, r3, #1481
+ 201 0114 92B2     		uxth	r2, r2
+  69:App/Src/remote_control.c ****                     {
+ 202              		.loc 1 69 23 view .LVU55
+ 203 0116 262A     		cmp	r2, #38
+ 204 0118 80D8     		bhi	.L10
+  71:App/Src/remote_control.c ****                     } 
+ 205              		.loc 1 71 25 is_stmt 1 view .LVU56
+  71:App/Src/remote_control.c ****                     } 
+ 206              		.loc 1 71 48 is_stmt 0 view .LVU57
+ 207 011a 604B     		ldr	r3, .L28
+ 208 011c 0022     		movs	r2, #0
+ 209 011e 1A62     		str	r2, [r3, #32]	@ float
+ 210              	.L11:
+  84:App/Src/remote_control.c ****                     {
+ 211              		.loc 1 84 21 is_stmt 1 view .LVU58
+  84:App/Src/remote_control.c ****                     {
+ 212              		.loc 1 84 43 is_stmt 0 view .LVU59
+ 213 0120 5E4B     		ldr	r3, .L28
+ 214 0122 5B88     		ldrh	r3, [r3, #2]
+  84:App/Src/remote_control.c ****                     {
+ 215              		.loc 1 84 78 view .LVU60
+ARM GAS  /tmp/ccDnDUv2.s 			page 8
+
+
+ 216 0124 A3F2C952 		subw	r2, r3, #1481
+ 217 0128 92B2     		uxth	r2, r2
+  84:App/Src/remote_control.c ****                     {
+ 218              		.loc 1 84 23 view .LVU61
+ 219 012a 262A     		cmp	r2, #38
+ 220 012c 96D8     		bhi	.L13
+  86:App/Src/remote_control.c ****                     }
+ 221              		.loc 1 86 25 is_stmt 1 view .LVU62
+  86:App/Src/remote_control.c ****                     }
+ 222              		.loc 1 86 47 is_stmt 0 view .LVU63
+ 223 012e 5B4B     		ldr	r3, .L28
+ 224 0130 0022     		movs	r2, #0
+ 225 0132 5A62     		str	r2, [r3, #36]	@ float
+ 226 0134 A9E7     		b	.L14
+ 227              	.L15:
+  96:App/Src/remote_control.c ****                         }
+ 228              		.loc 1 96 29 is_stmt 1 view .LVU64
+  96:App/Src/remote_control.c ****                         }
+ 229              		.loc 1 96 111 is_stmt 0 view .LVU65
+ 230 0136 A3F5B963 		sub	r3, r3, #1480
+ 231 013a 07EE903A 		vmov	s15, r3	@ int
+  96:App/Src/remote_control.c ****                         }
+ 232              		.loc 1 96 54 view .LVU66
+ 233 013e F8EEE77A 		vcvt.f32.s32	s15, s15
+  96:App/Src/remote_control.c ****                         }
+ 234              		.loc 1 96 53 view .LVU67
+ 235 0142 F1EE677A 		vneg.f32	s15, s15
+  96:App/Src/remote_control.c ****                         }
+ 236              		.loc 1 96 124 view .LVU68
+ 237 0146 DFED566A 		vldr.32	s13, .L28+4
+ 238 014a 87EEA67A 		vdiv.f32	s14, s15, s13
+  96:App/Src/remote_control.c ****                         }
+ 239              		.loc 1 96 150 view .LVU69
+ 240 014e DFED557A 		vldr.32	s15, .L28+8
+ 241 0152 67EE277A 		vmul.f32	s15, s14, s15
+  96:App/Src/remote_control.c ****                         }
+ 242              		.loc 1 96 51 view .LVU70
+ 243 0156 514B     		ldr	r3, .L28
+ 244 0158 C3ED097A 		vstr.32	s15, [r3, #36]
+ 245 015c 95E7     		b	.L14
+ 246              	.L7:
+ 102:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 247              		.loc 1 102 21 is_stmt 1 view .LVU71
+ 102:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[SPEED_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 248              		.loc 1 102 40 is_stmt 0 view .LVU72
+ 249 015e 4F4B     		ldr	r3, .L28
+ 250 0160 0122     		movs	r2, #1
+ 251 0162 5A70     		strb	r2, [r3, #1]
+ 103:App/Src/remote_control.c ****                     {
+ 252              		.loc 1 103 21 is_stmt 1 view .LVU73
+ 103:App/Src/remote_control.c ****                     {
+ 253              		.loc 1 103 43 is_stmt 0 view .LVU74
+ 254 0164 9B88     		ldrh	r3, [r3, #4]
+ 103:App/Src/remote_control.c ****                     {
+ 255              		.loc 1 103 75 view .LVU75
+ 256 0166 A3F2C952 		subw	r2, r3, #1481
+ 257 016a 92B2     		uxth	r2, r2
+ARM GAS  /tmp/ccDnDUv2.s 			page 9
+
+
+ 103:App/Src/remote_control.c ****                     {
+ 258              		.loc 1 103 23 view .LVU76
+ 259 016c 262A     		cmp	r2, #38
+ 260 016e 10D8     		bhi	.L17
+ 105:App/Src/remote_control.c ****                     } 
+ 261              		.loc 1 105 25 is_stmt 1 view .LVU77
+ 105:App/Src/remote_control.c ****                     } 
+ 262              		.loc 1 105 48 is_stmt 0 view .LVU78
+ 263 0170 4A4B     		ldr	r3, .L28
+ 264 0172 0022     		movs	r2, #0
+ 265 0174 1A62     		str	r2, [r3, #32]	@ float
+ 266              	.L18:
+ 118:App/Src/remote_control.c ****                     {
+ 267              		.loc 1 118 21 is_stmt 1 view .LVU79
+ 118:App/Src/remote_control.c ****                     {
+ 268              		.loc 1 118 43 is_stmt 0 view .LVU80
+ 269 0176 494B     		ldr	r3, .L28
+ 270 0178 5B88     		ldrh	r3, [r3, #2]
+ 118:App/Src/remote_control.c ****                     {
+ 271              		.loc 1 118 78 view .LVU81
+ 272 017a A3F2C952 		subw	r2, r3, #1481
+ 273 017e 92B2     		uxth	r2, r2
+ 118:App/Src/remote_control.c ****                     {
+ 274              		.loc 1 118 23 view .LVU82
+ 275 0180 262A     		cmp	r2, #38
+ 276 0182 26D8     		bhi	.L20
+ 120:App/Src/remote_control.c ****                     }
+ 277              		.loc 1 120 25 is_stmt 1 view .LVU83
+ 120:App/Src/remote_control.c ****                     }
+ 278              		.loc 1 120 47 is_stmt 0 view .LVU84
+ 279 0184 454B     		ldr	r3, .L28
+ 280 0186 0022     		movs	r2, #0
+ 281 0188 5A62     		str	r2, [r3, #36]	@ float
+ 282              	.L21:
+ 133:App/Src/remote_control.c ****                     break;
+ 283              		.loc 1 133 21 is_stmt 1 view .LVU85
+ 133:App/Src/remote_control.c ****                     break;
+ 284              		.loc 1 133 45 is_stmt 0 view .LVU86
+ 285 018a 444B     		ldr	r3, .L28
+ 286 018c 0022     		movs	r2, #0
+ 287 018e 9A62     		str	r2, [r3, #40]	@ float
+ 134:App/Src/remote_control.c ****                 case 2000:
+ 288              		.loc 1 134 21 is_stmt 1 view .LVU87
+ 289 0190 7EE7     		b	.L16
+ 290              	.L17:
+ 109:App/Src/remote_control.c ****                         {
+ 291              		.loc 1 109 25 view .LVU88
+ 109:App/Src/remote_control.c ****                         {
+ 292              		.loc 1 109 27 is_stmt 0 view .LVU89
+ 293 0192 40F2DC52 		movw	r2, #1500
+ 294 0196 9342     		cmp	r3, r2
+ 295 0198 0DD9     		bls	.L19
+ 111:App/Src/remote_control.c ****                         }
+ 296              		.loc 1 111 29 is_stmt 1 view .LVU90
+ 111:App/Src/remote_control.c ****                         }
+ 297              		.loc 1 111 108 is_stmt 0 view .LVU91
+ 298 019a A3F5BE63 		sub	r3, r3, #1520
+ARM GAS  /tmp/ccDnDUv2.s 			page 10
+
+
+ 111:App/Src/remote_control.c ****                         }
+ 299              		.loc 1 111 54 view .LVU92
+ 300 019e 07EE903A 		vmov	s15, r3	@ int
+ 301 01a2 F8EEE77A 		vcvt.f32.s32	s15, s15
+ 111:App/Src/remote_control.c ****                         }
+ 302              		.loc 1 111 147 view .LVU93
+ 303 01a6 DFED3E6A 		vldr.32	s13, .L28+4
+ 304 01aa 87EEA67A 		vdiv.f32	s14, s15, s13
+ 111:App/Src/remote_control.c ****                         }
+ 305              		.loc 1 111 52 view .LVU94
+ 306 01ae 3B4B     		ldr	r3, .L28
+ 307 01b0 83ED087A 		vstr.32	s14, [r3, #32]
+ 308 01b4 DFE7     		b	.L18
+ 309              	.L19:
+ 115:App/Src/remote_control.c ****                         }
+ 310              		.loc 1 115 29 is_stmt 1 view .LVU95
+ 115:App/Src/remote_control.c ****                         }
+ 311              		.loc 1 115 108 is_stmt 0 view .LVU96
+ 312 01b6 A3F5B963 		sub	r3, r3, #1480
+ 115:App/Src/remote_control.c ****                         }
+ 313              		.loc 1 115 54 view .LVU97
+ 314 01ba 07EE903A 		vmov	s15, r3	@ int
+ 315 01be F8EEE77A 		vcvt.f32.s32	s15, s15
+ 115:App/Src/remote_control.c ****                         }
+ 316              		.loc 1 115 147 view .LVU98
+ 317 01c2 DFED376A 		vldr.32	s13, .L28+4
+ 318 01c6 87EEA67A 		vdiv.f32	s14, s15, s13
+ 115:App/Src/remote_control.c ****                         }
+ 319              		.loc 1 115 52 view .LVU99
+ 320 01ca 344B     		ldr	r3, .L28
+ 321 01cc 83ED087A 		vstr.32	s14, [r3, #32]
+ 322 01d0 D1E7     		b	.L18
+ 323              	.L20:
+ 124:App/Src/remote_control.c ****                         {
+ 324              		.loc 1 124 25 is_stmt 1 view .LVU100
+ 124:App/Src/remote_control.c ****                         {
+ 325              		.loc 1 124 27 is_stmt 0 view .LVU101
+ 326 01d2 40F2DC52 		movw	r2, #1500
+ 327 01d6 9342     		cmp	r3, r2
+ 328 01d8 13D9     		bls	.L22
+ 126:App/Src/remote_control.c ****                         }
+ 329              		.loc 1 126 29 is_stmt 1 view .LVU102
+ 126:App/Src/remote_control.c ****                         }
+ 330              		.loc 1 126 111 is_stmt 0 view .LVU103
+ 331 01da A3F5BE63 		sub	r3, r3, #1520
+ 332 01de 07EE903A 		vmov	s15, r3	@ int
+ 126:App/Src/remote_control.c ****                         }
+ 333              		.loc 1 126 54 view .LVU104
+ 334 01e2 F8EEE77A 		vcvt.f32.s32	s15, s15
+ 126:App/Src/remote_control.c ****                         }
+ 335              		.loc 1 126 53 view .LVU105
+ 336 01e6 F1EE677A 		vneg.f32	s15, s15
+ 126:App/Src/remote_control.c ****                         }
+ 337              		.loc 1 126 124 view .LVU106
+ 338 01ea DFED2D6A 		vldr.32	s13, .L28+4
+ 339 01ee 87EEA67A 		vdiv.f32	s14, s15, s13
+ 126:App/Src/remote_control.c ****                         }
+ARM GAS  /tmp/ccDnDUv2.s 			page 11
+
+
+ 340              		.loc 1 126 150 view .LVU107
+ 341 01f2 DFED2C7A 		vldr.32	s15, .L28+8
+ 342 01f6 67EE277A 		vmul.f32	s15, s14, s15
+ 126:App/Src/remote_control.c ****                         }
+ 343              		.loc 1 126 51 view .LVU108
+ 344 01fa 284B     		ldr	r3, .L28
+ 345 01fc C3ED097A 		vstr.32	s15, [r3, #36]
+ 346 0200 C3E7     		b	.L21
+ 347              	.L22:
+ 130:App/Src/remote_control.c ****                         }
+ 348              		.loc 1 130 29 is_stmt 1 view .LVU109
+ 130:App/Src/remote_control.c ****                         }
+ 349              		.loc 1 130 111 is_stmt 0 view .LVU110
+ 350 0202 A3F5B963 		sub	r3, r3, #1480
+ 351 0206 07EE903A 		vmov	s15, r3	@ int
+ 130:App/Src/remote_control.c ****                         }
+ 352              		.loc 1 130 54 view .LVU111
+ 353 020a F8EEE77A 		vcvt.f32.s32	s15, s15
+ 130:App/Src/remote_control.c ****                         }
+ 354              		.loc 1 130 53 view .LVU112
+ 355 020e F1EE677A 		vneg.f32	s15, s15
+ 130:App/Src/remote_control.c ****                         }
+ 356              		.loc 1 130 124 view .LVU113
+ 357 0212 DFED236A 		vldr.32	s13, .L28+4
+ 358 0216 87EEA67A 		vdiv.f32	s14, s15, s13
+ 130:App/Src/remote_control.c ****                         }
+ 359              		.loc 1 130 150 view .LVU114
+ 360 021a DFED227A 		vldr.32	s15, .L28+8
+ 361 021e 67EE277A 		vmul.f32	s15, s14, s15
+ 130:App/Src/remote_control.c ****                         }
+ 362              		.loc 1 130 51 view .LVU115
+ 363 0222 1E4B     		ldr	r3, .L28
+ 364 0224 C3ED097A 		vstr.32	s15, [r3, #36]
+ 365 0228 AFE7     		b	.L21
+ 366              	.L8:
+ 136:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 367              		.loc 1 136 21 is_stmt 1 view .LVU116
+ 136:App/Src/remote_control.c ****                     if(abs(rc_cmd.channels[STEERING_CHANNEL] - CENTER_VALUE) < DEAD_ZONE)
+ 368              		.loc 1 136 40 is_stmt 0 view .LVU117
+ 369 022a 1C4B     		ldr	r3, .L28
+ 370 022c 0222     		movs	r2, #2
+ 371 022e 5A70     		strb	r2, [r3, #1]
+ 137:App/Src/remote_control.c ****                     {
+ 372              		.loc 1 137 21 is_stmt 1 view .LVU118
+ 137:App/Src/remote_control.c ****                     {
+ 373              		.loc 1 137 43 is_stmt 0 view .LVU119
+ 374 0230 5B88     		ldrh	r3, [r3, #2]
+ 137:App/Src/remote_control.c ****                     {
+ 375              		.loc 1 137 78 view .LVU120
+ 376 0232 A3F2C952 		subw	r2, r3, #1481
+ 377 0236 92B2     		uxth	r2, r2
+ 137:App/Src/remote_control.c ****                     {
+ 378              		.loc 1 137 23 view .LVU121
+ 379 0238 262A     		cmp	r2, #38
+ 380 023a 07D8     		bhi	.L23
+ 139:App/Src/remote_control.c ****                     }
+ 381              		.loc 1 139 25 is_stmt 1 view .LVU122
+ARM GAS  /tmp/ccDnDUv2.s 			page 12
+
+
+ 139:App/Src/remote_control.c ****                     }
+ 382              		.loc 1 139 49 is_stmt 0 view .LVU123
+ 383 023c 174B     		ldr	r3, .L28
+ 384 023e 0022     		movs	r2, #0
+ 385 0240 9A62     		str	r2, [r3, #40]	@ float
+ 386              	.L24:
+ 152:App/Src/remote_control.c ****                     rc_cmd.steering_angle = 0.0f;
+ 387              		.loc 1 152 21 is_stmt 1 view .LVU124
+ 152:App/Src/remote_control.c ****                     rc_cmd.steering_angle = 0.0f;
+ 388              		.loc 1 152 44 is_stmt 0 view .LVU125
+ 389 0242 164B     		ldr	r3, .L28
+ 390 0244 0022     		movs	r2, #0
+ 391 0246 1A62     		str	r2, [r3, #32]	@ float
+ 153:App/Src/remote_control.c ****                     break;
+ 392              		.loc 1 153 21 is_stmt 1 view .LVU126
+ 153:App/Src/remote_control.c ****                     break;
+ 393              		.loc 1 153 43 is_stmt 0 view .LVU127
+ 394 0248 5A62     		str	r2, [r3, #36]	@ float
+ 154:App/Src/remote_control.c ****                 default:
+ 395              		.loc 1 154 21 is_stmt 1 view .LVU128
+ 396 024a 21E7     		b	.L16
+ 397              	.L23:
+ 143:App/Src/remote_control.c ****                         {
+ 398              		.loc 1 143 25 view .LVU129
+ 143:App/Src/remote_control.c ****                         {
+ 399              		.loc 1 143 27 is_stmt 0 view .LVU130
+ 400 024c 40F2DC52 		movw	r2, #1500
+ 401 0250 9342     		cmp	r3, r2
+ 402 0252 0FD9     		bls	.L25
+ 145:App/Src/remote_control.c ****                         }
+ 403              		.loc 1 145 29 is_stmt 1 view .LVU131
+ 145:App/Src/remote_control.c ****                         }
+ 404              		.loc 1 145 113 is_stmt 0 view .LVU132
+ 405 0254 A3F5BE63 		sub	r3, r3, #1520
+ 406 0258 07EE903A 		vmov	s15, r3	@ int
+ 145:App/Src/remote_control.c ****                         }
+ 407              		.loc 1 145 56 view .LVU133
+ 408 025c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 145:App/Src/remote_control.c ****                         }
+ 409              		.loc 1 145 55 view .LVU134
+ 410 0260 F1EE677A 		vneg.f32	s15, s15
+ 145:App/Src/remote_control.c ****                         }
+ 411              		.loc 1 145 152 view .LVU135
+ 412 0264 DFED0E6A 		vldr.32	s13, .L28+4
+ 413 0268 87EEA67A 		vdiv.f32	s14, s15, s13
+ 145:App/Src/remote_control.c ****                         }
+ 414              		.loc 1 145 53 view .LVU136
+ 415 026c 0B4B     		ldr	r3, .L28
+ 416 026e 83ED0A7A 		vstr.32	s14, [r3, #40]
+ 417 0272 E6E7     		b	.L24
+ 418              	.L25:
+ 149:App/Src/remote_control.c ****                         }
+ 419              		.loc 1 149 29 is_stmt 1 view .LVU137
+ 149:App/Src/remote_control.c ****                         }
+ 420              		.loc 1 149 113 is_stmt 0 view .LVU138
+ 421 0274 A3F5B963 		sub	r3, r3, #1480
+ 422 0278 07EE903A 		vmov	s15, r3	@ int
+ARM GAS  /tmp/ccDnDUv2.s 			page 13
+
+
+ 149:App/Src/remote_control.c ****                         }
+ 423              		.loc 1 149 56 view .LVU139
+ 424 027c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 149:App/Src/remote_control.c ****                         }
+ 425              		.loc 1 149 55 view .LVU140
+ 426 0280 F1EE677A 		vneg.f32	s15, s15
+ 149:App/Src/remote_control.c ****                         }
+ 427              		.loc 1 149 152 view .LVU141
+ 428 0284 DFED066A 		vldr.32	s13, .L28+4
+ 429 0288 87EEA67A 		vdiv.f32	s14, s15, s13
+ 149:App/Src/remote_control.c ****                         }
+ 430              		.loc 1 149 53 view .LVU142
+ 431 028c 034B     		ldr	r3, .L28
+ 432 028e 83ED0A7A 		vstr.32	s14, [r3, #40]
+ 433 0292 D6E7     		b	.L24
+ 434              	.L9:
+ 156:App/Src/remote_control.c ****                     break;
+ 435              		.loc 1 156 21 is_stmt 1 view .LVU143
+ 156:App/Src/remote_control.c ****                     break;
+ 436              		.loc 1 156 40 is_stmt 0 view .LVU144
+ 437 0294 014B     		ldr	r3, .L28
+ 438 0296 0022     		movs	r2, #0
+ 439 0298 5A70     		strb	r2, [r3, #1]
+ 157:App/Src/remote_control.c ****             }
+ 440              		.loc 1 157 21 is_stmt 1 view .LVU145
+ 441 029a F9E6     		b	.L16
+ 442              	.L29:
+ 443              		.align	2
+ 444              	.L28:
+ 445 029c 00000000 		.word	rc_cmd
+ 446 02a0 0000F043 		.word	1139802112
+ 447 02a4 DDB8323F 		.word	1060288733
+ 448 02a8 00000000 		.word	remoteCmdQueueHandle
+ 449 02ac 00000000 		.word	remoteControlSemaphoreHandle
+ 450 02b0 04000000 		.word	ibus_state+4
+ 451              		.cfi_endproc
+ 452              	.LFE142:
+ 454              		.section	.rodata.RemoteControl_Init.str1.4,"aMS",%progbits,1
+ 455              		.align	2
+ 456              	.LC0:
+ 457 0000 72656D6F 		.ascii	"remoteControlTask\000"
+ 457      7465436F 
+ 457      6E74726F 
+ 457      6C546173 
+ 457      6B00
+ 458              		.section	.text.RemoteControl_Init,"ax",%progbits
+ 459              		.align	1
+ 460              		.global	RemoteControl_Init
+ 461              		.syntax unified
+ 462              		.thumb
+ 463              		.thumb_func
+ 465              	RemoteControl_Init:
+ 466              	.LVL4:
+ 467              	.LFB141:
+  29:App/Src/remote_control.c ****     ibus_state.state = STATE_WAIT_HEADER_1;
+ 468              		.loc 1 29 1 view -0
+ 469              		.cfi_startproc
+ARM GAS  /tmp/ccDnDUv2.s 			page 14
+
+
+ 470              		@ args = 0, pretend = 0, frame = 40
+ 471              		@ frame_needed = 0, uses_anonymous_args = 0
+  29:App/Src/remote_control.c ****     ibus_state.state = STATE_WAIT_HEADER_1;
+ 472              		.loc 1 29 1 is_stmt 0 view .LVU147
+ 473 0000 30B5     		push	{r4, r5, lr}
+ 474              		.cfi_def_cfa_offset 12
+ 475              		.cfi_offset 4, -12
+ 476              		.cfi_offset 5, -8
+ 477              		.cfi_offset 14, -4
+ 478 0002 8BB0     		sub	sp, sp, #44
+ 479              		.cfi_def_cfa_offset 56
+  30:App/Src/remote_control.c ****     HAL_UART_Receive_DMA(huart, &byte, 1);
+ 480              		.loc 1 30 5 is_stmt 1 view .LVU148
+  30:App/Src/remote_control.c ****     HAL_UART_Receive_DMA(huart, &byte, 1);
+ 481              		.loc 1 30 22 is_stmt 0 view .LVU149
+ 482 0004 0024     		movs	r4, #0
+ 483 0006 154B     		ldr	r3, .L32
+ 484 0008 1C70     		strb	r4, [r3]
+  31:App/Src/remote_control.c ****     const osThreadAttr_t remoteControlTask_attributes = {
+ 485              		.loc 1 31 5 is_stmt 1 view .LVU150
+ 486 000a 0122     		movs	r2, #1
+ 487 000c 1449     		ldr	r1, .L32+4
+ 488 000e FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 489              	.LVL5:
+  32:App/Src/remote_control.c ****         .name = "remoteControlTask",
+ 490              		.loc 1 32 5 view .LVU151
+  32:App/Src/remote_control.c ****         .name = "remoteControlTask",
+ 491              		.loc 1 32 26 is_stmt 0 view .LVU152
+ 492 0012 01AD     		add	r5, sp, #4
+ 493 0014 2422     		movs	r2, #36
+ 494 0016 2146     		mov	r1, r4
+ 495 0018 2846     		mov	r0, r5
+ 496 001a FFF7FEFF 		bl	memset
+ 497              	.LVL6:
+ 498 001e 114B     		ldr	r3, .L32+8
+ 499 0020 0193     		str	r3, [sp, #4]
+ 500 0022 4FF40073 		mov	r3, #512
+ 501 0026 0693     		str	r3, [sp, #24]
+ 502 0028 1823     		movs	r3, #24
+ 503 002a 0793     		str	r3, [sp, #28]
+  37:App/Src/remote_control.c ****     remoteControlSemaphoreHandle = osSemaphoreNew(1, 0, &remoteControlSemaphore_attributes);
+ 504              		.loc 1 37 5 is_stmt 1 view .LVU153
+  37:App/Src/remote_control.c ****     remoteControlSemaphoreHandle = osSemaphoreNew(1, 0, &remoteControlSemaphore_attributes);
+ 505              		.loc 1 37 31 is_stmt 0 view .LVU154
+ 506 002c 2A46     		mov	r2, r5
+ 507 002e 2146     		mov	r1, r4
+ 508 0030 0D48     		ldr	r0, .L32+12
+ 509 0032 FFF7FEFF 		bl	osThreadNew
+ 510              	.LVL7:
+  37:App/Src/remote_control.c ****     remoteControlSemaphoreHandle = osSemaphoreNew(1, 0, &remoteControlSemaphore_attributes);
+ 511              		.loc 1 37 29 discriminator 1 view .LVU155
+ 512 0036 0D4B     		ldr	r3, .L32+16
+ 513 0038 1860     		str	r0, [r3]
+  38:App/Src/remote_control.c ****     remoteCmdQueueHandle = osMessageQueueNew(1, sizeof(RC_Cmd_t), &remoteCmdQueue_attributes);
+ 514              		.loc 1 38 5 is_stmt 1 view .LVU156
+  38:App/Src/remote_control.c ****     remoteCmdQueueHandle = osMessageQueueNew(1, sizeof(RC_Cmd_t), &remoteCmdQueue_attributes);
+ 515              		.loc 1 38 36 is_stmt 0 view .LVU157
+ARM GAS  /tmp/ccDnDUv2.s 			page 15
+
+
+ 516 003a 0D4A     		ldr	r2, .L32+20
+ 517 003c 2146     		mov	r1, r4
+ 518 003e 0120     		movs	r0, #1
+ 519 0040 FFF7FEFF 		bl	osSemaphoreNew
+ 520              	.LVL8:
+  38:App/Src/remote_control.c ****     remoteCmdQueueHandle = osMessageQueueNew(1, sizeof(RC_Cmd_t), &remoteCmdQueue_attributes);
+ 521              		.loc 1 38 34 discriminator 1 view .LVU158
+ 522 0044 0B4B     		ldr	r3, .L32+24
+ 523 0046 1860     		str	r0, [r3]
+  39:App/Src/remote_control.c **** }
+ 524              		.loc 1 39 5 is_stmt 1 view .LVU159
+  39:App/Src/remote_control.c **** }
+ 525              		.loc 1 39 28 is_stmt 0 view .LVU160
+ 526 0048 0B4A     		ldr	r2, .L32+28
+ 527 004a 2C21     		movs	r1, #44
+ 528 004c 0120     		movs	r0, #1
+ 529 004e FFF7FEFF 		bl	osMessageQueueNew
+ 530              	.LVL9:
+  39:App/Src/remote_control.c **** }
+ 531              		.loc 1 39 26 discriminator 1 view .LVU161
+ 532 0052 0A4B     		ldr	r3, .L32+32
+ 533 0054 1860     		str	r0, [r3]
+  40:App/Src/remote_control.c **** 
+ 534              		.loc 1 40 1 view .LVU162
+ 535 0056 0BB0     		add	sp, sp, #44
+ 536              		.cfi_def_cfa_offset 12
+ 537              		@ sp needed
+ 538 0058 30BD     		pop	{r4, r5, pc}
+ 539              	.L33:
+ 540 005a 00BF     		.align	2
+ 541              	.L32:
+ 542 005c 00000000 		.word	ibus_state
+ 543 0060 00000000 		.word	byte
+ 544 0064 00000000 		.word	.LC0
+ 545 0068 00000000 		.word	RemoteControlTask
+ 546 006c 00000000 		.word	remoteControlTaskHandle
+ 547 0070 00000000 		.word	remoteControlSemaphore_attributes
+ 548 0074 00000000 		.word	remoteControlSemaphoreHandle
+ 549 0078 00000000 		.word	remoteCmdQueue_attributes
+ 550 007c 00000000 		.word	remoteCmdQueueHandle
+ 551              		.cfi_endproc
+ 552              	.LFE141:
+ 554              		.section	.text.RemoteControlCallback,"ax",%progbits
+ 555              		.align	1
+ 556              		.global	RemoteControlCallback
+ 557              		.syntax unified
+ 558              		.thumb
+ 559              		.thumb_func
+ 561              	RemoteControlCallback:
+ 562              	.LVL10:
+ 563              	.LFB143:
+ 161:App/Src/remote_control.c ****             // mPrintf("Control Mode: %d | Motion Mode: %d | Linear Velocity: %.2f | Steering Angle
+ 162:App/Src/remote_control.c ****             // mPrintf("Steering Angle: %.2f \r\n", rc_cmd.steering_angle);
+ 163:App/Src/remote_control.c ****             // mPrintf("CH1: %d | CH2: %d | CH3: %d | CH4: %d | CH5: %d | CH6: %d | CH7: %d | CH8: 
+ 164:App/Src/remote_control.c ****         }
+ 165:App/Src/remote_control.c ****         // osDelay(50);
+ 166:App/Src/remote_control.c ****     }
+ARM GAS  /tmp/ccDnDUv2.s 			page 16
+
+
+ 167:App/Src/remote_control.c **** }
+ 168:App/Src/remote_control.c **** 
+ 169:App/Src/remote_control.c **** void RemoteControlCallback(UART_HandleTypeDef *huart)
+ 170:App/Src/remote_control.c **** {
+ 564              		.loc 1 170 1 is_stmt 1 view -0
+ 565              		.cfi_startproc
+ 566              		@ args = 0, pretend = 0, frame = 0
+ 567              		@ frame_needed = 0, uses_anonymous_args = 0
+ 568              		.loc 1 170 1 is_stmt 0 view .LVU164
+ 569 0000 10B5     		push	{r4, lr}
+ 570              		.cfi_def_cfa_offset 8
+ 571              		.cfi_offset 4, -8
+ 572              		.cfi_offset 14, -4
+ 573 0002 0446     		mov	r4, r0
+ 171:App/Src/remote_control.c ****     if(iBus_FSM_Parse(&ibus_state, byte))
+ 574              		.loc 1 171 5 is_stmt 1 view .LVU165
+ 575              		.loc 1 171 8 is_stmt 0 view .LVU166
+ 576 0004 084B     		ldr	r3, .L38
+ 577 0006 1978     		ldrb	r1, [r3]	@ zero_extendqisi2
+ 578 0008 0848     		ldr	r0, .L38+4
+ 579              	.LVL11:
+ 580              		.loc 1 171 8 view .LVU167
+ 581 000a FFF7FEFF 		bl	iBus_FSM_Parse
+ 582              	.LVL12:
+ 583              		.loc 1 171 7 discriminator 1 view .LVU168
+ 584 000e 28B9     		cbnz	r0, .L37
+ 585              	.L35:
+ 172:App/Src/remote_control.c ****     {
+ 173:App/Src/remote_control.c ****         osSemaphoreRelease(remoteControlSemaphoreHandle);
+ 174:App/Src/remote_control.c ****     }
+ 175:App/Src/remote_control.c ****     HAL_UART_Receive_DMA(huart, &byte, 1);
+ 586              		.loc 1 175 5 is_stmt 1 view .LVU169
+ 587 0010 0122     		movs	r2, #1
+ 588 0012 0549     		ldr	r1, .L38
+ 589 0014 2046     		mov	r0, r4
+ 590 0016 FFF7FEFF 		bl	HAL_UART_Receive_DMA
+ 591              	.LVL13:
+ 176:App/Src/remote_control.c **** }...
+ 592              		.loc 1 176 1 is_stmt 0 view .LVU170
+ 593 001a 10BD     		pop	{r4, pc}
+ 594              	.LVL14:
+ 595              	.L37:
+ 173:App/Src/remote_control.c ****         osSemaphoreRelease(remoteControlSemaphoreHandle);
+ 596              		.loc 1 173 9 is_stmt 1 view .LVU171
+ 597 001c 044B     		ldr	r3, .L38+8
+ 598 001e 1868     		ldr	r0, [r3]
+ 599 0020 FFF7FEFF 		bl	osSemaphoreRelease
+ 600              	.LVL15:
+ 601 0024 F4E7     		b	.L35
+ 602              	.L39:
+ 603 0026 00BF     		.align	2
+ 604              	.L38:
+ 605 0028 00000000 		.word	byte
+ 606 002c 00000000 		.word	ibus_state
+ 607 0030 00000000 		.word	remoteControlSemaphoreHandle
+ 608              		.cfi_endproc
+ 609              	.LFE143:
+ARM GAS  /tmp/ccDnDUv2.s 			page 17
+
+
+ 611              		.global	remoteCmdQueue_attributes
+ 612              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 613              		.align	2
+ 614              	.LC1:
+ 615 0000 72656D6F 		.ascii	"remoteCmdQueue\000"
+ 615      7465436D 
+ 615      64517565 
+ 615      756500
+ 616              		.section	.rodata.remoteCmdQueue_attributes,"a"
+ 617              		.align	2
+ 620              	remoteCmdQueue_attributes:
+ 621 0000 00000000 		.word	.LC1
+ 622 0004 00000000 		.space	20
+ 622      00000000 
+ 622      00000000 
+ 622      00000000 
+ 622      00000000 
+ 623              		.global	remoteCmdQueueHandle
+ 624              		.section	.bss.remoteCmdQueueHandle,"aw",%nobits
+ 625              		.align	2
+ 628              	remoteCmdQueueHandle:
+ 629 0000 00000000 		.space	4
+ 630              		.global	rc_cmd
+ 631              		.section	.bss.rc_cmd,"aw",%nobits
+ 632              		.align	2
+ 635              	rc_cmd:
+ 636 0000 00000000 		.space	44
+ 636      00000000 
+ 636      00000000 
+ 636      00000000 
+ 636      00000000 
+ 637              		.global	remoteControlSemaphore_attributes
+ 638              		.section	.rodata.str1.4
+ 639 000f 00       		.align	2
+ 640              	.LC2:
+ 641 0010 72656D6F 		.ascii	"remoteControlSemaphore\000"
+ 641      7465436F 
+ 641      6E74726F 
+ 641      6C53656D 
+ 641      6170686F 
+ 642              		.section	.data.remoteControlSemaphore_attributes,"aw"
+ 643              		.align	2
+ 646              	remoteControlSemaphore_attributes:
+ 647 0000 10000000 		.word	.LC2
+ 648 0004 00000000 		.space	12
+ 648      00000000 
+ 648      00000000 
+ 649              		.global	remoteControlSemaphoreHandle
+ 650              		.section	.bss.remoteControlSemaphoreHandle,"aw",%nobits
+ 651              		.align	2
+ 654              	remoteControlSemaphoreHandle:
+ 655 0000 00000000 		.space	4
+ 656              		.global	byte
+ 657              		.section	.bss.byte,"aw",%nobits
+ 660              	byte:
+ 661 0000 00       		.space	1
+ 662              		.global	ibus_state
+ARM GAS  /tmp/ccDnDUv2.s 			page 18
+
+
+ 663              		.section	.bss.ibus_state,"aw",%nobits
+ 664              		.align	2
+ 667              	ibus_state:
+ 668 0000 00000000 		.space	70
+ 668      00000000 
+ 668      00000000 
+ 668      00000000 
+ 668      00000000 
+ 669              		.global	remoteControlTaskHandle
+ 670              		.section	.bss.remoteControlTaskHandle,"aw",%nobits
+ 671              		.align	2
+ 674              	remoteControlTaskHandle:
+ 675 0000 00000000 		.space	4
+ 676              		.text
+ 677              	.Letext0:
+ 678              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 679              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 680              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 681              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 682              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 683              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ 684              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h"
+ 685              		.file 9 "BSP/iBus/iBus.h"
+ 686              		.file 10 "App/Inc/app_typedef.h"
+ 687              		.file 11 "App/Inc/global.h"
+ 688              		.file 12 "<built-in>"
+ARM GAS  /tmp/ccDnDUv2.s 			page 19
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 remote_control.c
+     /tmp/ccDnDUv2.s:21     .text.RemoteControlTask:00000000 $t
+     /tmp/ccDnDUv2.s:27     .text.RemoteControlTask:00000000 RemoteControlTask
+     /tmp/ccDnDUv2.s:445    .text.RemoteControlTask:0000029c $d
+     /tmp/ccDnDUv2.s:635    .bss.rc_cmd:00000000 rc_cmd
+     /tmp/ccDnDUv2.s:628    .bss.remoteCmdQueueHandle:00000000 remoteCmdQueueHandle
+     /tmp/ccDnDUv2.s:654    .bss.remoteControlSemaphoreHandle:00000000 remoteControlSemaphoreHandle
+     /tmp/ccDnDUv2.s:667    .bss.ibus_state:00000000 ibus_state
+     /tmp/ccDnDUv2.s:455    .rodata.RemoteControl_Init.str1.4:00000000 $d
+     /tmp/ccDnDUv2.s:459    .text.RemoteControl_Init:00000000 $t
+     /tmp/ccDnDUv2.s:465    .text.RemoteControl_Init:00000000 RemoteControl_Init
+     /tmp/ccDnDUv2.s:542    .text.RemoteControl_Init:0000005c $d
+     /tmp/ccDnDUv2.s:660    .bss.byte:00000000 byte
+     /tmp/ccDnDUv2.s:674    .bss.remoteControlTaskHandle:00000000 remoteControlTaskHandle
+     /tmp/ccDnDUv2.s:646    .data.remoteControlSemaphore_attributes:00000000 remoteControlSemaphore_attributes
+     /tmp/ccDnDUv2.s:620    .rodata.remoteCmdQueue_attributes:00000000 remoteCmdQueue_attributes
+     /tmp/ccDnDUv2.s:555    .text.RemoteControlCallback:00000000 $t
+     /tmp/ccDnDUv2.s:561    .text.RemoteControlCallback:00000000 RemoteControlCallback
+     /tmp/ccDnDUv2.s:605    .text.RemoteControlCallback:00000028 $d
+     /tmp/ccDnDUv2.s:613    .rodata.str1.4:00000000 $d
+     /tmp/ccDnDUv2.s:617    .rodata.remoteCmdQueue_attributes:00000000 $d
+     /tmp/ccDnDUv2.s:625    .bss.remoteCmdQueueHandle:00000000 $d
+     /tmp/ccDnDUv2.s:632    .bss.rc_cmd:00000000 $d
+     /tmp/ccDnDUv2.s:643    .data.remoteControlSemaphore_attributes:00000000 $d
+     /tmp/ccDnDUv2.s:651    .bss.remoteControlSemaphoreHandle:00000000 $d
+     /tmp/ccDnDUv2.s:661    .bss.byte:00000000 $d
+     /tmp/ccDnDUv2.s:664    .bss.ibus_state:00000000 $d
+     /tmp/ccDnDUv2.s:671    .bss.remoteControlTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+osMessageQueuePut
+osSemaphoreAcquire
+HAL_UART_Receive_DMA
+memset
+osThreadNew
+osSemaphoreNew
+osMessageQueueNew
+iBus_FSM_Parse
+osSemaphoreRelease

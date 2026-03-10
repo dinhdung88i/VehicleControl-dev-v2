@@ -1,0 +1,963 @@
+ARM GAS  /tmp/ccHhAzB3.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"control.c"
+  16              		.text
+  17              		.section	.text.checkNewControlMode,"ax",%progbits
+  18              		.align	1
+  19              		.global	checkNewControlMode
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	checkNewControlMode:
+  25              		@ args = 0, pretend = 0, frame = 0
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27 0000 10B5     		push	{r4, lr}
+  28 0002 FFF7FEFF 		bl	osKernelGetTickCount
+  29 0006 1C4B     		ldr	r3, .L10
+  30 0008 1860     		str	r0, [r3]
+  31 000a 1C4B     		ldr	r3, .L10+4
+  32 000c 1C78     		ldrb	r4, [r3]	@ zero_extendqisi2
+  33 000e 0023     		movs	r3, #0
+  34 0010 1A46     		mov	r2, r3
+  35 0012 1B49     		ldr	r1, .L10+8
+  36 0014 1B48     		ldr	r0, .L10+12
+  37 0016 0068     		ldr	r0, [r0]
+  38 0018 FFF7FEFF 		bl	osMessageQueueGet
+  39 001c 0246     		mov	r2, r0
+  40 001e 98B9     		cbnz	r0, .L2
+  41 0020 154B     		ldr	r3, .L10
+  42 0022 1968     		ldr	r1, [r3]
+  43 0024 184B     		ldr	r3, .L10+16
+  44 0026 1960     		str	r1, [r3]
+  45 0028 184B     		ldr	r3, .L10+20
+  46 002a 1870     		strb	r0, [r3]
+  47              	.L3:
+  48 002c 134B     		ldr	r3, .L10+4
+  49 002e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  50 0030 012B     		cmp	r3, #1
+  51 0032 14D0     		beq	.L4
+  52 0034 022B     		cmp	r3, #2
+  53 0036 17D0     		beq	.L5
+  54 0038 A3B9     		cbnz	r3, .L6
+  55 003a 9AB9     		cbnz	r2, .L6
+  56 003c 104B     		ldr	r3, .L10+8
+  57 003e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  58 0040 012B     		cmp	r3, #1
+ARM GAS  /tmp/ccHhAzB3.s 			page 2
+
+
+  59 0042 0FD1     		bne	.L6
+  60 0044 1C46     		mov	r4, r3
+  61 0046 0DE0     		b	.L6
+  62              	.L2:
+  63 0048 0B4B     		ldr	r3, .L10
+  64 004a 1B68     		ldr	r3, [r3]
+  65 004c 0E49     		ldr	r1, .L10+16
+  66 004e 0968     		ldr	r1, [r1]
+  67 0050 5B1A     		subs	r3, r3, r1
+  68 0052 C82B     		cmp	r3, #200
+  69 0054 EAD9     		bls	.L3
+  70 0056 0D4B     		ldr	r3, .L10+20
+  71 0058 0221     		movs	r1, #2
+  72 005a 1970     		strb	r1, [r3]
+  73 005c E6E7     		b	.L3
+  74              	.L4:
+  75 005e 0AB9     		cbnz	r2, .L6
+  76 0060 074B     		ldr	r3, .L10+8
+  77 0062 1C78     		ldrb	r4, [r3]	@ zero_extendqisi2
+  78              	.L6:
+  79 0064 2046     		mov	r0, r4
+  80 0066 10BD     		pop	{r4, pc}
+  81              	.L5:
+  82 0068 002A     		cmp	r2, #0
+  83 006a FBD1     		bne	.L6
+  84 006c 044B     		ldr	r3, .L10+8
+  85 006e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  86 0070 012B     		cmp	r3, #1
+  87 0072 F7D1     		bne	.L6
+  88 0074 1C46     		mov	r4, r3
+  89 0076 F5E7     		b	.L6
+  90              	.L11:
+  91              		.align	2
+  92              	.L10:
+  93 0078 00000000 		.word	now_rc
+  94 007c 00000000 		.word	control_mode
+  95 0080 00000000 		.word	rc_cmd_received
+  96 0084 00000000 		.word	remoteCmdQueueHandle
+  97 0088 00000000 		.word	last_rc_time
+  98 008c 00000000 		.word	check_rc_on_off
+ 100              		.section	.text.preTransistionMode,"ax",%progbits
+ 101              		.align	1
+ 102              		.global	preTransistionMode
+ 103              		.syntax unified
+ 104              		.thumb
+ 105              		.thumb_func
+ 107              	preTransistionMode:
+ 108              		@ args = 0, pretend = 0, frame = 0
+ 109              		@ frame_needed = 0, uses_anonymous_args = 0
+ 110 0000 08B5     		push	{r3, lr}
+ 111 0002 0021     		movs	r1, #0
+ 112 0004 0846     		mov	r0, r1
+ 113 0006 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 114 000a 0021     		movs	r1, #0
+ 115 000c 0420     		movs	r0, #4
+ 116 000e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 117 0012 0021     		movs	r1, #0
+ARM GAS  /tmp/ccHhAzB3.s 			page 3
+
+
+ 118 0014 0820     		movs	r0, #8
+ 119 0016 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 120 001a 0021     		movs	r1, #0
+ 121 001c 0C20     		movs	r0, #12
+ 122 001e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 123 0022 08BD     		pop	{r3, pc}
+ 125              		.section	.text.inTransitionMode,"ax",%progbits
+ 126              		.align	1
+ 127              		.global	inTransitionMode
+ 128              		.syntax unified
+ 129              		.thumb
+ 130              		.thumb_func
+ 132              	inTransitionMode:
+ 133              		@ args = 0, pretend = 0, frame = 0
+ 134              		@ frame_needed = 0, uses_anonymous_args = 0
+ 135 0000 08B5     		push	{r3, lr}
+ 136 0002 0021     		movs	r1, #0
+ 137 0004 0846     		mov	r0, r1
+ 138 0006 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 139 000a 0021     		movs	r1, #0
+ 140 000c 0420     		movs	r0, #4
+ 141 000e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 142 0012 0021     		movs	r1, #0
+ 143 0014 0820     		movs	r0, #8
+ 144 0016 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 145 001a 0021     		movs	r1, #0
+ 146 001c 0C20     		movs	r0, #12
+ 147 001e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 148 0022 08BD     		pop	{r3, pc}
+ 150              		.section	.text.ackermanMotionControl,"ax",%progbits
+ 151              		.align	1
+ 152              		.global	ackermanMotionControl
+ 153              		.syntax unified
+ 154              		.thumb
+ 155              		.thumb_func
+ 157              	ackermanMotionControl:
+ 158              		@ args = 0, pretend = 0, frame = 8
+ 159              		@ frame_needed = 0, uses_anonymous_args = 0
+ 160 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 161 0002 2DED048B 		vpush.64	{d8, d9}
+ 162 0006 83B0     		sub	sp, sp, #12
+ 163 0008 904B     		ldr	r3, .L24
+ 164 000a D3ED007A 		vldr.32	s15, [r3]
+ 165 000e F5EE407A 		vcmp.f32	s15, #0
+ 166 0012 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 167 0016 68D1     		bne	.L17
+ 168 0018 8D4B     		ldr	r3, .L24+4
+ 169 001a D3ED007A 		vldr.32	s15, [r3]
+ 170 001e 9FED8D7A 		vldr.32	s14, .L24+8
+ 171 0022 67EE877A 		vmul.f32	s15, s15, s14
+ 172 0026 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 173 002a CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 174 002e 9DF90400 		ldrsb	r0, [sp, #4]
+ 175 0032 FFF7FEFF 		bl	__aeabi_i2d
+ 176 0036 884B     		ldr	r3, .L24+12
+ 177 0038 C3E90001 		strd	r0, [r3]
+ 178 003c 874B     		ldr	r3, .L24+16
+ARM GAS  /tmp/ccHhAzB3.s 			page 4
+
+
+ 179 003e C3E90001 		strd	r0, [r3]
+ 180 0042 0022     		movs	r2, #0
+ 181 0044 0023     		movs	r3, #0
+ 182 0046 8649     		ldr	r1, .L24+20
+ 183 0048 C1E90023 		strd	r2, [r1]
+ 184 004c 8549     		ldr	r1, .L24+24
+ 185 004e C1E90023 		strd	r2, [r1]
+ 186              	.L18:
+ 187 0052 814D     		ldr	r5, .L24+12
+ 188 0054 D5E90001 		ldrd	r0, [r5]
+ 189 0058 FFF7FEFF 		bl	__aeabi_d2iz
+ 190 005c 41B2     		sxtb	r1, r0
+ 191 005e 0020     		movs	r0, #0
+ 192 0060 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 193 0064 7D4C     		ldr	r4, .L24+16
+ 194 0066 D4E90001 		ldrd	r0, [r4]
+ 195 006a FFF7FEFF 		bl	__aeabi_d2iz
+ 196 006e 41B2     		sxtb	r1, r0
+ 197 0070 0420     		movs	r0, #4
+ 198 0072 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 199 0076 D5E90001 		ldrd	r0, [r5]
+ 200 007a FFF7FEFF 		bl	__aeabi_d2iz
+ 201 007e 41B2     		sxtb	r1, r0
+ 202 0080 0820     		movs	r0, #8
+ 203 0082 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 204 0086 D4E90001 		ldrd	r0, [r4]
+ 205 008a FFF7FEFF 		bl	__aeabi_d2iz
+ 206 008e 41B2     		sxtb	r1, r0
+ 207 0090 0C20     		movs	r0, #12
+ 208 0092 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 209 0096 724D     		ldr	r5, .L24+20
+ 210 0098 D5E90001 		ldrd	r0, [r5]
+ 211 009c FFF7FEFF 		bl	__aeabi_d2f
+ 212 00a0 00EE100A 		vmov	s0, r0
+ 213 00a4 0120     		movs	r0, #1
+ 214 00a6 FFF7FEFF 		bl	setSteeringAngle
+ 215 00aa 6E4C     		ldr	r4, .L24+24
+ 216 00ac D4E90001 		ldrd	r0, [r4]
+ 217 00b0 FFF7FEFF 		bl	__aeabi_d2f
+ 218 00b4 00EE100A 		vmov	s0, r0
+ 219 00b8 0220     		movs	r0, #2
+ 220 00ba FFF7FEFF 		bl	setSteeringAngle
+ 221 00be D5E90001 		ldrd	r0, [r5]
+ 222 00c2 FFF7FEFF 		bl	__aeabi_d2f
+ 223 00c6 00EE100A 		vmov	s0, r0
+ 224 00ca 0320     		movs	r0, #3
+ 225 00cc FFF7FEFF 		bl	setSteeringAngle
+ 226 00d0 D4E90001 		ldrd	r0, [r4]
+ 227 00d4 FFF7FEFF 		bl	__aeabi_d2f
+ 228 00d8 00EE100A 		vmov	s0, r0
+ 229 00dc 0420     		movs	r0, #4
+ 230 00de FFF7FEFF 		bl	setSteeringAngle
+ 231 00e2 03B0     		add	sp, sp, #12
+ 232              		@ sp needed
+ 233 00e4 BDEC048B 		vldm	sp!, {d8-d9}
+ 234 00e8 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 235              	.L17:
+ARM GAS  /tmp/ccHhAzB3.s 			page 5
+
+
+ 236 00ea 17EE900A 		vmov	r0, s15
+ 237 00ee FFF7FEFF 		bl	__aeabi_f2d
+ 238 00f2 41EC100B 		vmov	d0, r0, r1
+ 239 00f6 FFF7FEFF 		bl	tan
+ 240 00fa 55EC104B 		vmov	r4, r5, d0
+ 241 00fe 0022     		movs	r2, #0
+ 242 0100 594B     		ldr	r3, .L24+28
+ 243 0102 2046     		mov	r0, r4
+ 244 0104 2946     		mov	r1, r5
+ 245 0106 FFF7FEFF 		bl	__aeabi_dmul
+ 246 010a 41EC190B 		vmov	d9, r0, r1
+ 247 010e 2246     		mov	r2, r4
+ 248 0110 2B46     		mov	r3, r5
+ 249 0112 0020     		movs	r0, #0
+ 250 0114 5449     		ldr	r1, .L24+28
+ 251 0116 FFF7FEFF 		bl	__aeabi_dsub
+ 252 011a 41EC110B 		vmov	d1, r0, r1
+ 253 011e B0EE490A 		vmov.f32	s0, s18
+ 254 0122 F0EE690A 		vmov.f32	s1, s19
+ 255 0126 FFF7FEFF 		bl	atan2
+ 256 012a B0EE408A 		vmov.f32	s16, s0
+ 257 012e F0EE608A 		vmov.f32	s17, s1
+ 258 0132 57EC106B 		vmov	r6, r7, d0
+ 259 0136 4A4B     		ldr	r3, .L24+20
+ 260 0138 83ED000B 		vstr.64	d0, [r3]
+ 261 013c 0022     		movs	r2, #0
+ 262 013e 4A4B     		ldr	r3, .L24+28
+ 263 0140 2046     		mov	r0, r4
+ 264 0142 2946     		mov	r1, r5
+ 265 0144 FFF7FEFF 		bl	__aeabi_dadd
+ 266 0148 41EC110B 		vmov	d1, r0, r1
+ 267 014c B0EE490A 		vmov.f32	s0, s18
+ 268 0150 F0EE690A 		vmov.f32	s1, s19
+ 269 0154 FFF7FEFF 		bl	atan2
+ 270 0158 55EC104B 		vmov	r4, r5, d0
+ 271 015c 414B     		ldr	r3, .L24+24
+ 272 015e 83ED000B 		vstr.64	d0, [r3]
+ 273 0162 18EE100A 		vmov	r0, s16	@ int
+ 274 0166 18EE903A 		vmov	r3, s17	@ int
+ 275 016a 23F00041 		bic	r1, r3, #-2147483648
+ 276 016e 2246     		mov	r2, r4
+ 277 0170 25F00043 		bic	r3, r5, #-2147483648
+ 278 0174 FFF7FEFF 		bl	__aeabi_dcmpgt
+ 279 0178 A0B3     		cbz	r0, .L22
+ 280 017a 354B     		ldr	r3, .L24+4
+ 281 017c D3ED007A 		vldr.32	s15, [r3]
+ 282 0180 9FED347A 		vldr.32	s14, .L24+8
+ 283 0184 67EE877A 		vmul.f32	s15, s15, s14
+ 284 0188 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 285 018c CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 286 0190 9DF90400 		ldrsb	r0, [sp, #4]
+ 287 0194 FFF7FEFF 		bl	__aeabi_i2d
+ 288 0198 41EC190B 		vmov	d9, r0, r1
+ 289 019c 2F4B     		ldr	r3, .L24+16
+ 290 019e C3E90001 		strd	r0, [r3]
+ 291 01a2 45EC104B 		vmov	d0, r4, r5
+ 292 01a6 FFF7FEFF 		bl	sin
+ARM GAS  /tmp/ccHhAzB3.s 			page 6
+
+
+ 293 01aa 53EC102B 		vmov	r2, r3, d0
+ 294 01ae 51EC190B 		vmov	r0, r1, d9
+ 295 01b2 FFF7FEFF 		bl	__aeabi_dmul
+ 296 01b6 0446     		mov	r4, r0
+ 297 01b8 0D46     		mov	r5, r1
+ 298 01ba B0EE480A 		vmov.f32	s0, s16
+ 299 01be F0EE680A 		vmov.f32	s1, s17
+ 300 01c2 FFF7FEFF 		bl	sin
+ 301 01c6 53EC102B 		vmov	r2, r3, d0
+ 302 01ca 2046     		mov	r0, r4
+ 303 01cc 2946     		mov	r1, r5
+ 304 01ce FFF7FEFF 		bl	__aeabi_ddiv
+ 305 01d2 FFF7FEFF 		bl	__aeabi_d2iz
+ 306 01d6 40B2     		sxtb	r0, r0
+ 307 01d8 FFF7FEFF 		bl	__aeabi_i2d
+ 308 01dc 1E4B     		ldr	r3, .L24+12
+ 309 01de C3E90001 		strd	r0, [r3]
+ 310 01e2 36E7     		b	.L18
+ 311              	.L22:
+ 312 01e4 1A4B     		ldr	r3, .L24+4
+ 313 01e6 D3ED007A 		vldr.32	s15, [r3]
+ 314 01ea 9FED1A7A 		vldr.32	s14, .L24+8
+ 315 01ee 67EE877A 		vmul.f32	s15, s15, s14
+ 316 01f2 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 317 01f6 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 318 01fa 9DF90400 		ldrsb	r0, [sp, #4]
+ 319 01fe FFF7FEFF 		bl	__aeabi_i2d
+ 320 0202 41EC180B 		vmov	d8, r0, r1
+ 321 0206 144B     		ldr	r3, .L24+12
+ 322 0208 C3E90001 		strd	r0, [r3]
+ 323 020c 47EC106B 		vmov	d0, r6, r7
+ 324 0210 FFF7FEFF 		bl	sin
+ 325 0214 53EC102B 		vmov	r2, r3, d0
+ 326 0218 51EC180B 		vmov	r0, r1, d8
+ 327 021c FFF7FEFF 		bl	__aeabi_dmul
+ 328 0220 0646     		mov	r6, r0
+ 329 0222 0F46     		mov	r7, r1
+ 330 0224 45EC104B 		vmov	d0, r4, r5
+ 331 0228 FFF7FEFF 		bl	sin
+ 332 022c 53EC102B 		vmov	r2, r3, d0
+ 333 0230 3046     		mov	r0, r6
+ 334 0232 3946     		mov	r1, r7
+ 335 0234 FFF7FEFF 		bl	__aeabi_ddiv
+ 336 0238 FFF7FEFF 		bl	__aeabi_d2iz
+ 337 023c 40B2     		sxtb	r0, r0
+ 338 023e FFF7FEFF 		bl	__aeabi_i2d
+ 339 0242 064B     		ldr	r3, .L24+16
+ 340 0244 C3E90001 		strd	r0, [r3]
+ 341 0248 03E7     		b	.L18
+ 342              	.L25:
+ 343 024a 00BF     		.align	2
+ 344              	.L24:
+ 345 024c 00000000 		.word	steering_angle_cmd
+ 346 0250 00000000 		.word	linear_vel_cmd
+ 347 0254 0000C842 		.word	1120403456
+ 348 0258 00000000 		.word	duty1
+ 349 025c 00000000 		.word	duty2
+ARM GAS  /tmp/ccHhAzB3.s 			page 7
+
+
+ 350 0260 00000000 		.word	alpha1
+ 351 0264 00000000 		.word	alpha2
+ 352 0268 0000F83F 		.word	1073217536
+ 354              		.section	.text.obliqueMotionControl,"ax",%progbits
+ 355              		.align	1
+ 356              		.global	obliqueMotionControl
+ 357              		.syntax unified
+ 358              		.thumb
+ 359              		.thumb_func
+ 361              	obliqueMotionControl:
+ 362              		@ args = 0, pretend = 0, frame = 8
+ 363              		@ frame_needed = 0, uses_anonymous_args = 0
+ 364 0000 30B5     		push	{r4, r5, lr}
+ 365 0002 83B0     		sub	sp, sp, #12
+ 366 0004 224B     		ldr	r3, .L28
+ 367 0006 D3ED007A 		vldr.32	s15, [r3]
+ 368 000a 9FED227A 		vldr.32	s14, .L28+4
+ 369 000e 67EE877A 		vmul.f32	s15, s15, s14
+ 370 0012 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 371 0016 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 372 001a 9DF90450 		ldrsb	r5, [sp, #4]
+ 373 001e 1E4C     		ldr	r4, .L28+8
+ 374 0020 2846     		mov	r0, r5
+ 375 0022 FFF7FEFF 		bl	__aeabi_i2d
+ 376 0026 C4E90001 		strd	r0, [r4]
+ 377 002a 2946     		mov	r1, r5
+ 378 002c 0020     		movs	r0, #0
+ 379 002e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 380 0032 D4E90001 		ldrd	r0, [r4]
+ 381 0036 FFF7FEFF 		bl	__aeabi_d2iz
+ 382 003a 41B2     		sxtb	r1, r0
+ 383 003c 0420     		movs	r0, #4
+ 384 003e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 385 0042 D4E90001 		ldrd	r0, [r4]
+ 386 0046 FFF7FEFF 		bl	__aeabi_d2iz
+ 387 004a 41B2     		sxtb	r1, r0
+ 388 004c 0820     		movs	r0, #8
+ 389 004e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 390 0052 D4E90001 		ldrd	r0, [r4]
+ 391 0056 FFF7FEFF 		bl	__aeabi_d2iz
+ 392 005a 41B2     		sxtb	r1, r0
+ 393 005c 0C20     		movs	r0, #12
+ 394 005e FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 395 0062 0E4C     		ldr	r4, .L28+12
+ 396 0064 94ED000A 		vldr.32	s0, [r4]
+ 397 0068 0120     		movs	r0, #1
+ 398 006a FFF7FEFF 		bl	setSteeringAngle
+ 399 006e 94ED000A 		vldr.32	s0, [r4]
+ 400 0072 0220     		movs	r0, #2
+ 401 0074 FFF7FEFF 		bl	setSteeringAngle
+ 402 0078 94ED000A 		vldr.32	s0, [r4]
+ 403 007c 0320     		movs	r0, #3
+ 404 007e FFF7FEFF 		bl	setSteeringAngle
+ 405 0082 94ED000A 		vldr.32	s0, [r4]
+ 406 0086 0420     		movs	r0, #4
+ 407 0088 FFF7FEFF 		bl	setSteeringAngle
+ 408 008c 03B0     		add	sp, sp, #12
+ARM GAS  /tmp/ccHhAzB3.s 			page 8
+
+
+ 409              		@ sp needed
+ 410 008e 30BD     		pop	{r4, r5, pc}
+ 411              	.L29:
+ 412              		.align	2
+ 413              	.L28:
+ 414 0090 00000000 		.word	linear_vel_cmd
+ 415 0094 0000C842 		.word	1120403456
+ 416 0098 00000000 		.word	duty1
+ 417 009c 00000000 		.word	steering_angle_cmd
+ 419              		.section	.text.spinMotionControl,"ax",%progbits
+ 420              		.align	1
+ 421              		.global	spinMotionControl
+ 422              		.syntax unified
+ 423              		.thumb
+ 424              		.thumb_func
+ 426              	spinMotionControl:
+ 427              		@ args = 0, pretend = 0, frame = 8
+ 428              		@ frame_needed = 0, uses_anonymous_args = 0
+ 429 0000 70B5     		push	{r4, r5, r6, lr}
+ 430 0002 82B0     		sub	sp, sp, #8
+ 431 0004 384B     		ldr	r3, .L32+16
+ 432 0006 D3ED007A 		vldr.32	s15, [r3]
+ 433 000a 9FED387A 		vldr.32	s14, .L32+20
+ 434 000e 67EE877A 		vmul.f32	s15, s15, s14
+ 435 0012 FDEEE77A 		vcvt.s32.f32	s15, s15
+ 436 0016 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 437 001a 9DF90400 		ldrsb	r0, [sp, #4]
+ 438 001e FFF7FEFF 		bl	__aeabi_i2d
+ 439 0022 0246     		mov	r2, r0
+ 440 0024 0B46     		mov	r3, r1
+ 441 0026 324C     		ldr	r4, .L32+24
+ 442 0028 C4E90023 		strd	r2, [r4]
+ 443 002c 314D     		ldr	r5, .L32+28
+ 444 002e 2AA1     		adr	r1, .L32
+ 445 0030 D1E90001 		ldrd	r0, [r1]
+ 446 0034 C5E90001 		strd	r0, [r5]
+ 447 0038 2F4E     		ldr	r6, .L32+32
+ 448 003a 29A1     		adr	r1, .L32+8
+ 449 003c D1E90001 		ldrd	r0, [r1]
+ 450 0040 C6E90001 		strd	r0, [r6]
+ 451 0044 1046     		mov	r0, r2
+ 452 0046 03F10041 		add	r1, r3, #-2147483648
+ 453 004a FFF7FEFF 		bl	__aeabi_d2iz
+ 454 004e 41B2     		sxtb	r1, r0
+ 455 0050 0020     		movs	r0, #0
+ 456 0052 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 457 0056 D4E90001 		ldrd	r0, [r4]
+ 458 005a FFF7FEFF 		bl	__aeabi_d2iz
+ 459 005e 41B2     		sxtb	r1, r0
+ 460 0060 0420     		movs	r0, #4
+ 461 0062 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 462 0066 2068     		ldr	r0, [r4]
+ 463 0068 6368     		ldr	r3, [r4, #4]
+ 464 006a 03F10041 		add	r1, r3, #-2147483648
+ 465 006e FFF7FEFF 		bl	__aeabi_d2iz
+ 466 0072 41B2     		sxtb	r1, r0
+ 467 0074 0820     		movs	r0, #8
+ARM GAS  /tmp/ccHhAzB3.s 			page 9
+
+
+ 468 0076 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 469 007a D4E90001 		ldrd	r0, [r4]
+ 470 007e FFF7FEFF 		bl	__aeabi_d2iz
+ 471 0082 41B2     		sxtb	r1, r0
+ 472 0084 0C20     		movs	r0, #12
+ 473 0086 FFF7FEFF 		bl	setBLDCMotorDutyCycle
+ 474 008a D5E90001 		ldrd	r0, [r5]
+ 475 008e FFF7FEFF 		bl	__aeabi_d2f
+ 476 0092 00EE100A 		vmov	s0, r0
+ 477 0096 0120     		movs	r0, #1
+ 478 0098 FFF7FEFF 		bl	setSteeringAngle
+ 479 009c D6E90001 		ldrd	r0, [r6]
+ 480 00a0 FFF7FEFF 		bl	__aeabi_d2f
+ 481 00a4 00EE100A 		vmov	s0, r0
+ 482 00a8 0220     		movs	r0, #2
+ 483 00aa FFF7FEFF 		bl	setSteeringAngle
+ 484 00ae D6E90001 		ldrd	r0, [r6]
+ 485 00b2 FFF7FEFF 		bl	__aeabi_d2f
+ 486 00b6 00EE100A 		vmov	s0, r0
+ 487 00ba 0320     		movs	r0, #3
+ 488 00bc FFF7FEFF 		bl	setSteeringAngle
+ 489 00c0 D5E90001 		ldrd	r0, [r5]
+ 490 00c4 FFF7FEFF 		bl	__aeabi_d2f
+ 491 00c8 00EE100A 		vmov	s0, r0
+ 492 00cc 0420     		movs	r0, #4
+ 493 00ce FFF7FEFF 		bl	setSteeringAngle
+ 494 00d2 02B0     		add	sp, sp, #8
+ 495              		@ sp needed
+ 496 00d4 70BD     		pop	{r4, r5, r6, pc}
+ 497              	.L33:
+ 498 00d6 00BF     		.align	3
+ 499              	.L32:
+ 500 00d8 9BF681D2 		.word	-763234661
+ 501 00dc 0B73EFBF 		.word	-1074826485
+ 502 00e0 9BF681D2 		.word	-763234661
+ 503 00e4 0B73EF3F 		.word	1072657163
+ 504 00e8 00000000 		.word	angular_vel_cmd
+ 505 00ec 0000C842 		.word	1120403456
+ 506 00f0 00000000 		.word	duty1
+ 507 00f4 00000000 		.word	alpha1
+ 508 00f8 00000000 		.word	alpha2
+ 510              		.section	.text.runControlLogic,"ax",%progbits
+ 511              		.align	1
+ 512              		.global	runControlLogic
+ 513              		.syntax unified
+ 514              		.thumb
+ 515              		.thumb_func
+ 517              	runControlLogic:
+ 518              		@ args = 0, pretend = 0, frame = 0
+ 519              		@ frame_needed = 0, uses_anonymous_args = 0
+ 520              		@ link register save eliminated.
+ 521 0000 154B     		ldr	r3, .L38
+ 522 0002 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 523 0004 012B     		cmp	r3, #1
+ 524 0006 0BD0     		beq	.L35
+ 525 0008 022B     		cmp	r3, #2
+ 526 000a 17D0     		beq	.L36
+ARM GAS  /tmp/ccHhAzB3.s 			page 10
+
+
+ 527 000c 002B     		cmp	r3, #0
+ 528 000e 22D1     		bne	.L34
+ 529 0010 0023     		movs	r3, #0
+ 530 0012 124A     		ldr	r2, .L38+4
+ 531 0014 1360     		str	r3, [r2]	@ float
+ 532 0016 124A     		ldr	r2, .L38+8
+ 533 0018 1360     		str	r3, [r2]	@ float
+ 534 001a 124A     		ldr	r2, .L38+12
+ 535 001c 1360     		str	r3, [r2]	@ float
+ 536 001e 7047     		bx	lr
+ 537              	.L35:
+ 538 0020 114B     		ldr	r3, .L38+16
+ 539 0022 5978     		ldrb	r1, [r3, #1]	@ zero_extendqisi2
+ 540 0024 114A     		ldr	r2, .L38+20
+ 541 0026 1170     		strb	r1, [r2]
+ 542 0028 196A     		ldr	r1, [r3, #32]	@ float
+ 543 002a 0C4A     		ldr	r2, .L38+4
+ 544 002c 1160     		str	r1, [r2]	@ float
+ 545 002e 596A     		ldr	r1, [r3, #36]	@ float
+ 546 0030 0B4A     		ldr	r2, .L38+8
+ 547 0032 1160     		str	r1, [r2]	@ float
+ 548 0034 9A6A     		ldr	r2, [r3, #40]	@ float
+ 549 0036 0B4B     		ldr	r3, .L38+12
+ 550 0038 1A60     		str	r2, [r3]	@ float
+ 551 003a 7047     		bx	lr
+ 552              	.L36:
+ 553 003c 0C4B     		ldr	r3, .L38+24
+ 554 003e 5978     		ldrb	r1, [r3, #1]	@ zero_extendqisi2
+ 555 0040 0A4A     		ldr	r2, .L38+20
+ 556 0042 1170     		strb	r1, [r2]
+ 557 0044 5968     		ldr	r1, [r3, #4]	@ float
+ 558 0046 054A     		ldr	r2, .L38+4
+ 559 0048 1160     		str	r1, [r2]	@ float
+ 560 004a 9968     		ldr	r1, [r3, #8]	@ float
+ 561 004c 044A     		ldr	r2, .L38+8
+ 562 004e 1160     		str	r1, [r2]	@ float
+ 563 0050 DA68     		ldr	r2, [r3, #12]	@ float
+ 564 0052 044B     		ldr	r3, .L38+12
+ 565 0054 1A60     		str	r2, [r3]	@ float
+ 566              	.L34:
+ 567 0056 7047     		bx	lr
+ 568              	.L39:
+ 569              		.align	2
+ 570              	.L38:
+ 571 0058 00000000 		.word	control_mode
+ 572 005c 00000000 		.word	linear_vel_cmd
+ 573 0060 00000000 		.word	steering_angle_cmd
+ 574 0064 00000000 		.word	angular_vel_cmd
+ 575 0068 00000000 		.word	rc_cmd_received
+ 576 006c 00000000 		.word	motion_cmd
+ 577 0070 00000000 		.word	can_cmd_received
+ 579              		.section	.text.checkNewMotionMode,"ax",%progbits
+ 580              		.align	1
+ 581              		.global	checkNewMotionMode
+ 582              		.syntax unified
+ 583              		.thumb
+ 584              		.thumb_func
+ARM GAS  /tmp/ccHhAzB3.s 			page 11
+
+
+ 586              	checkNewMotionMode:
+ 587              		@ args = 0, pretend = 0, frame = 0
+ 588              		@ frame_needed = 0, uses_anonymous_args = 0
+ 589              		@ link register save eliminated.
+ 590 0000 014B     		ldr	r3, .L41
+ 591 0002 5878     		ldrb	r0, [r3, #1]	@ zero_extendqisi2
+ 592 0004 7047     		bx	lr
+ 593              	.L42:
+ 594 0006 00BF     		.align	2
+ 595              	.L41:
+ 596 0008 00000000 		.word	rc_cmd_received
+ 598              		.section	.text.runMotionLogic,"ax",%progbits
+ 599              		.align	1
+ 600              		.global	runMotionLogic
+ 601              		.syntax unified
+ 602              		.thumb
+ 603              		.thumb_func
+ 605              	runMotionLogic:
+ 606              		@ args = 0, pretend = 0, frame = 0
+ 607              		@ frame_needed = 0, uses_anonymous_args = 0
+ 608 0000 08B5     		push	{r3, lr}
+ 609 0002 0D4B     		ldr	r3, .L53
+ 610 0004 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 611 0006 022B     		cmp	r3, #2
+ 612 0008 10D0     		beq	.L44
+ 613 000a 06D9     		bls	.L52
+ 614 000c 032B     		cmp	r3, #3
+ 615 000e 10D0     		beq	.L49
+ 616 0010 042B     		cmp	r3, #4
+ 617 0012 0AD1     		bne	.L43
+ 618 0014 FFF7FEFF 		bl	inTransitionMode
+ 619 0018 07E0     		b	.L43
+ 620              	.L52:
+ 621 001a 23B1     		cbz	r3, .L46
+ 622 001c 012B     		cmp	r3, #1
+ 623 001e 04D1     		bne	.L43
+ 624 0020 FFF7FEFF 		bl	obliqueMotionControl
+ 625 0024 01E0     		b	.L43
+ 626              	.L46:
+ 627 0026 FFF7FEFF 		bl	ackermanMotionControl
+ 628              	.L43:
+ 629 002a 08BD     		pop	{r3, pc}
+ 630              	.L44:
+ 631 002c FFF7FEFF 		bl	spinMotionControl
+ 632 0030 FBE7     		b	.L43
+ 633              	.L49:
+ 634 0032 FFF7FEFF 		bl	preTransistionMode
+ 635 0036 F8E7     		b	.L43
+ 636              	.L54:
+ 637              		.align	2
+ 638              	.L53:
+ 639 0038 00000000 		.word	motion_mode
+ 641              		.section	.text.ControlTask,"ax",%progbits
+ 642              		.align	1
+ 643              		.global	ControlTask
+ 644              		.syntax unified
+ 645              		.thumb
+ARM GAS  /tmp/ccHhAzB3.s 			page 12
+
+
+ 646              		.thumb_func
+ 648              	ControlTask:
+ 649              		@ Volatile: function does not return.
+ 650              		@ args = 0, pretend = 0, frame = 0
+ 651              		@ frame_needed = 0, uses_anonymous_args = 0
+ 652 0000 08B5     		push	{r3, lr}
+ 653              	.L56:
+ 654 0002 FFF7FEFF 		bl	checkNewControlMode
+ 655 0006 074B     		ldr	r3, .L58
+ 656 0008 1870     		strb	r0, [r3]
+ 657 000a FFF7FEFF 		bl	runControlLogic
+ 658 000e FFF7FEFF 		bl	checkNewMotionMode
+ 659 0012 054B     		ldr	r3, .L58+4
+ 660 0014 1870     		strb	r0, [r3]
+ 661 0016 FFF7FEFF 		bl	runMotionLogic
+ 662 001a 1420     		movs	r0, #20
+ 663 001c FFF7FEFF 		bl	osDelay
+ 664 0020 EFE7     		b	.L56
+ 665              	.L59:
+ 666 0022 00BF     		.align	2
+ 667              	.L58:
+ 668 0024 00000000 		.word	control_mode
+ 669 0028 00000000 		.word	motion_mode
+ 671              		.section	.text.Control_Init,"ax",%progbits
+ 672              		.align	1
+ 673              		.global	Control_Init
+ 674              		.syntax unified
+ 675              		.thumb
+ 676              		.thumb_func
+ 678              	Control_Init:
+ 679              		@ args = 0, pretend = 0, frame = 0
+ 680              		@ frame_needed = 0, uses_anonymous_args = 0
+ 681 0000 08B5     		push	{r3, lr}
+ 682 0002 0748     		ldr	r0, .L62
+ 683 0004 FFF7FEFF 		bl	BLDC_Motor_Init
+ 684 0008 0648     		ldr	r0, .L62+4
+ 685 000a FFF7FEFF 		bl	stepMotorInit
+ 686 000e 064A     		ldr	r2, .L62+8
+ 687 0010 0021     		movs	r1, #0
+ 688 0012 0648     		ldr	r0, .L62+12
+ 689 0014 FFF7FEFF 		bl	osThreadNew
+ 690 0018 054B     		ldr	r3, .L62+16
+ 691 001a 1860     		str	r0, [r3]
+ 692 001c 08BD     		pop	{r3, pc}
+ 693              	.L63:
+ 694 001e 00BF     		.align	2
+ 695              	.L62:
+ 696 0020 00000000 		.word	htim2
+ 697 0024 00000000 		.word	htim1
+ 698 0028 00000000 		.word	controlTask_attributes
+ 699 002c 00000000 		.word	ControlTask
+ 700 0030 00000000 		.word	controlTaskHandle
+ 702              		.section	.text.ControlCallback,"ax",%progbits
+ 703              		.align	1
+ 704              		.global	ControlCallback
+ 705              		.syntax unified
+ 706              		.thumb
+ARM GAS  /tmp/ccHhAzB3.s 			page 13
+
+
+ 707              		.thumb_func
+ 709              	ControlCallback:
+ 710              		@ args = 0, pretend = 0, frame = 0
+ 711              		@ frame_needed = 0, uses_anonymous_args = 0
+ 712 0000 08B5     		push	{r3, lr}
+ 713 0002 FFF7FEFF 		bl	posCallback
+ 714 0006 08BD     		pop	{r3, pc}
+ 716              		.global	now_rc
+ 717              		.section	.bss.now_rc,"aw",%nobits
+ 718              		.align	2
+ 721              	now_rc:
+ 722 0000 00000000 		.space	4
+ 723              		.global	last_rc_time
+ 724              		.section	.bss.last_rc_time,"aw",%nobits
+ 725              		.align	2
+ 728              	last_rc_time:
+ 729 0000 00000000 		.space	4
+ 730              		.global	check_rc_on_off
+ 731              		.section	.bss.check_rc_on_off,"aw",%nobits
+ 734              	check_rc_on_off:
+ 735 0000 00       		.space	1
+ 736              		.global	alpha2
+ 737              		.section	.bss.alpha2,"aw",%nobits
+ 738              		.align	3
+ 741              	alpha2:
+ 742 0000 00000000 		.space	8
+ 742      00000000 
+ 743              		.global	alpha1
+ 744              		.section	.bss.alpha1,"aw",%nobits
+ 745              		.align	3
+ 748              	alpha1:
+ 749 0000 00000000 		.space	8
+ 749      00000000 
+ 750              		.global	duty2
+ 751              		.section	.bss.duty2,"aw",%nobits
+ 752              		.align	3
+ 755              	duty2:
+ 756 0000 00000000 		.space	8
+ 756      00000000 
+ 757              		.global	duty1
+ 758              		.section	.bss.duty1,"aw",%nobits
+ 759              		.align	3
+ 762              	duty1:
+ 763 0000 00000000 		.space	8
+ 763      00000000 
+ 764              		.global	angular_vel_cmd
+ 765              		.section	.bss.angular_vel_cmd,"aw",%nobits
+ 766              		.align	2
+ 769              	angular_vel_cmd:
+ 770 0000 00000000 		.space	4
+ 771              		.global	steering_angle_cmd
+ 772              		.section	.bss.steering_angle_cmd,"aw",%nobits
+ 773              		.align	2
+ 776              	steering_angle_cmd:
+ 777 0000 00000000 		.space	4
+ 778              		.global	linear_vel_cmd
+ 779              		.section	.bss.linear_vel_cmd,"aw",%nobits
+ARM GAS  /tmp/ccHhAzB3.s 			page 14
+
+
+ 780              		.align	2
+ 783              	linear_vel_cmd:
+ 784 0000 00000000 		.space	4
+ 785              		.global	vehicle_state
+ 786              		.section	.bss.vehicle_state,"aw",%nobits
+ 787              		.align	2
+ 790              	vehicle_state:
+ 791 0000 00000000 		.space	12
+ 791      00000000 
+ 791      00000000 
+ 792              		.global	motion_cmd
+ 793              		.section	.bss.motion_cmd,"aw",%nobits
+ 796              	motion_cmd:
+ 797 0000 00       		.space	1
+ 798              		.global	can_cmd_received
+ 799              		.section	.bss.can_cmd_received,"aw",%nobits
+ 800              		.align	2
+ 803              	can_cmd_received:
+ 804 0000 00000000 		.space	16
+ 804      00000000 
+ 804      00000000 
+ 804      00000000 
+ 805              		.global	rc_cmd_received
+ 806              		.section	.bss.rc_cmd_received,"aw",%nobits
+ 807              		.align	2
+ 810              	rc_cmd_received:
+ 811 0000 00000000 		.space	44
+ 811      00000000 
+ 811      00000000 
+ 811      00000000 
+ 811      00000000 
+ 812              		.global	control_mode
+ 813              		.section	.bss.control_mode,"aw",%nobits
+ 816              	control_mode:
+ 817 0000 00       		.space	1
+ 818              		.global	motion_mode
+ 819              		.section	.bss.motion_mode,"aw",%nobits
+ 822              	motion_mode:
+ 823 0000 00       		.space	1
+ 824              		.global	controlTask_attributes
+ 825              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 826              		.align	2
+ 827              	.LC0:
+ 828 0000 636F6E74 		.ascii	"controlTask\000"
+ 828      726F6C54 
+ 828      61736B00 
+ 829              		.section	.data.controlTask_attributes,"aw"
+ 830              		.align	2
+ 833              	controlTask_attributes:
+ 834 0000 00000000 		.word	.LC0
+ 835 0004 00000000 		.space	16
+ 835      00000000 
+ 835      00000000 
+ 835      00000000 
+ 836 0014 00020000 		.word	512
+ 837 0018 18000000 		.word	24
+ 838 001c 00000000 		.space	8
+ARM GAS  /tmp/ccHhAzB3.s 			page 15
+
+
+ 838      00000000 
+ 839              		.global	controlTaskHandle
+ 840              		.section	.bss.controlTaskHandle,"aw",%nobits
+ 841              		.align	2
+ 844              	controlTaskHandle:
+ 845 0000 00000000 		.space	4
+ 846              		.global	__aeabi_d2f
+ 847              		.global	__aeabi_d2iz
+ 848              		.global	__aeabi_ddiv
+ 849              		.global	__aeabi_dcmpgt
+ 850              		.global	__aeabi_dadd
+ 851              		.global	__aeabi_dsub
+ 852              		.global	__aeabi_dmul
+ 853              		.global	__aeabi_f2d
+ 854              		.global	__aeabi_i2d
+ 855              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccHhAzB3.s 			page 16
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 control.c
+     /tmp/ccHhAzB3.s:18     .text.checkNewControlMode:00000000 $t
+     /tmp/ccHhAzB3.s:24     .text.checkNewControlMode:00000000 checkNewControlMode
+     /tmp/ccHhAzB3.s:93     .text.checkNewControlMode:00000078 $d
+     /tmp/ccHhAzB3.s:721    .bss.now_rc:00000000 now_rc
+     /tmp/ccHhAzB3.s:816    .bss.control_mode:00000000 control_mode
+     /tmp/ccHhAzB3.s:810    .bss.rc_cmd_received:00000000 rc_cmd_received
+     /tmp/ccHhAzB3.s:728    .bss.last_rc_time:00000000 last_rc_time
+     /tmp/ccHhAzB3.s:734    .bss.check_rc_on_off:00000000 check_rc_on_off
+     /tmp/ccHhAzB3.s:101    .text.preTransistionMode:00000000 $t
+     /tmp/ccHhAzB3.s:107    .text.preTransistionMode:00000000 preTransistionMode
+     /tmp/ccHhAzB3.s:126    .text.inTransitionMode:00000000 $t
+     /tmp/ccHhAzB3.s:132    .text.inTransitionMode:00000000 inTransitionMode
+     /tmp/ccHhAzB3.s:151    .text.ackermanMotionControl:00000000 $t
+     /tmp/ccHhAzB3.s:157    .text.ackermanMotionControl:00000000 ackermanMotionControl
+     /tmp/ccHhAzB3.s:345    .text.ackermanMotionControl:0000024c $d
+     /tmp/ccHhAzB3.s:776    .bss.steering_angle_cmd:00000000 steering_angle_cmd
+     /tmp/ccHhAzB3.s:783    .bss.linear_vel_cmd:00000000 linear_vel_cmd
+     /tmp/ccHhAzB3.s:762    .bss.duty1:00000000 duty1
+     /tmp/ccHhAzB3.s:755    .bss.duty2:00000000 duty2
+     /tmp/ccHhAzB3.s:748    .bss.alpha1:00000000 alpha1
+     /tmp/ccHhAzB3.s:741    .bss.alpha2:00000000 alpha2
+     /tmp/ccHhAzB3.s:355    .text.obliqueMotionControl:00000000 $t
+     /tmp/ccHhAzB3.s:361    .text.obliqueMotionControl:00000000 obliqueMotionControl
+     /tmp/ccHhAzB3.s:414    .text.obliqueMotionControl:00000090 $d
+     /tmp/ccHhAzB3.s:420    .text.spinMotionControl:00000000 $t
+     /tmp/ccHhAzB3.s:426    .text.spinMotionControl:00000000 spinMotionControl
+     /tmp/ccHhAzB3.s:500    .text.spinMotionControl:000000d8 $d
+     /tmp/ccHhAzB3.s:769    .bss.angular_vel_cmd:00000000 angular_vel_cmd
+     /tmp/ccHhAzB3.s:511    .text.runControlLogic:00000000 $t
+     /tmp/ccHhAzB3.s:517    .text.runControlLogic:00000000 runControlLogic
+     /tmp/ccHhAzB3.s:571    .text.runControlLogic:00000058 $d
+     /tmp/ccHhAzB3.s:796    .bss.motion_cmd:00000000 motion_cmd
+     /tmp/ccHhAzB3.s:803    .bss.can_cmd_received:00000000 can_cmd_received
+     /tmp/ccHhAzB3.s:580    .text.checkNewMotionMode:00000000 $t
+     /tmp/ccHhAzB3.s:586    .text.checkNewMotionMode:00000000 checkNewMotionMode
+     /tmp/ccHhAzB3.s:596    .text.checkNewMotionMode:00000008 $d
+     /tmp/ccHhAzB3.s:599    .text.runMotionLogic:00000000 $t
+     /tmp/ccHhAzB3.s:605    .text.runMotionLogic:00000000 runMotionLogic
+     /tmp/ccHhAzB3.s:639    .text.runMotionLogic:00000038 $d
+     /tmp/ccHhAzB3.s:822    .bss.motion_mode:00000000 motion_mode
+     /tmp/ccHhAzB3.s:642    .text.ControlTask:00000000 $t
+     /tmp/ccHhAzB3.s:648    .text.ControlTask:00000000 ControlTask
+     /tmp/ccHhAzB3.s:668    .text.ControlTask:00000024 $d
+     /tmp/ccHhAzB3.s:672    .text.Control_Init:00000000 $t
+     /tmp/ccHhAzB3.s:678    .text.Control_Init:00000000 Control_Init
+     /tmp/ccHhAzB3.s:696    .text.Control_Init:00000020 $d
+     /tmp/ccHhAzB3.s:833    .data.controlTask_attributes:00000000 controlTask_attributes
+     /tmp/ccHhAzB3.s:844    .bss.controlTaskHandle:00000000 controlTaskHandle
+     /tmp/ccHhAzB3.s:703    .text.ControlCallback:00000000 $t
+     /tmp/ccHhAzB3.s:709    .text.ControlCallback:00000000 ControlCallback
+     /tmp/ccHhAzB3.s:718    .bss.now_rc:00000000 $d
+     /tmp/ccHhAzB3.s:725    .bss.last_rc_time:00000000 $d
+     /tmp/ccHhAzB3.s:735    .bss.check_rc_on_off:00000000 $d
+     /tmp/ccHhAzB3.s:738    .bss.alpha2:00000000 $d
+     /tmp/ccHhAzB3.s:745    .bss.alpha1:00000000 $d
+ARM GAS  /tmp/ccHhAzB3.s 			page 17
+
+
+     /tmp/ccHhAzB3.s:752    .bss.duty2:00000000 $d
+     /tmp/ccHhAzB3.s:759    .bss.duty1:00000000 $d
+     /tmp/ccHhAzB3.s:766    .bss.angular_vel_cmd:00000000 $d
+     /tmp/ccHhAzB3.s:773    .bss.steering_angle_cmd:00000000 $d
+     /tmp/ccHhAzB3.s:780    .bss.linear_vel_cmd:00000000 $d
+     /tmp/ccHhAzB3.s:790    .bss.vehicle_state:00000000 vehicle_state
+     /tmp/ccHhAzB3.s:787    .bss.vehicle_state:00000000 $d
+     /tmp/ccHhAzB3.s:797    .bss.motion_cmd:00000000 $d
+     /tmp/ccHhAzB3.s:800    .bss.can_cmd_received:00000000 $d
+     /tmp/ccHhAzB3.s:807    .bss.rc_cmd_received:00000000 $d
+     /tmp/ccHhAzB3.s:817    .bss.control_mode:00000000 $d
+     /tmp/ccHhAzB3.s:823    .bss.motion_mode:00000000 $d
+     /tmp/ccHhAzB3.s:826    .rodata.str1.4:00000000 $d
+     /tmp/ccHhAzB3.s:830    .data.controlTask_attributes:00000000 $d
+     /tmp/ccHhAzB3.s:841    .bss.controlTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+osKernelGetTickCount
+osMessageQueueGet
+remoteCmdQueueHandle
+setBLDCMotorDutyCycle
+__aeabi_i2d
+__aeabi_d2iz
+__aeabi_d2f
+setSteeringAngle
+__aeabi_f2d
+tan
+__aeabi_dmul
+__aeabi_dsub
+atan2
+__aeabi_dadd
+__aeabi_dcmpgt
+sin
+__aeabi_ddiv
+osDelay
+BLDC_Motor_Init
+stepMotorInit
+osThreadNew
+htim2
+htim1
+posCallback

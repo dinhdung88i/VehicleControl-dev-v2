@@ -1,0 +1,884 @@
+ARM GAS  /tmp/ccR6XzNm.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stm32f4xx_hal_msp.c"
+  16              		.text
+  17              		.section	.text.HAL_MspInit,"ax",%progbits
+  18              		.align	1
+  19              		.global	HAL_MspInit
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	HAL_MspInit:
+  25              		@ args = 0, pretend = 0, frame = 8
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27 0000 00B5     		push	{lr}
+  28 0002 83B0     		sub	sp, sp, #12
+  29 0004 0022     		movs	r2, #0
+  30 0006 0092     		str	r2, [sp]
+  31 0008 0D4B     		ldr	r3, .L3
+  32 000a 596C     		ldr	r1, [r3, #68]
+  33 000c 41F48041 		orr	r1, r1, #16384
+  34 0010 5964     		str	r1, [r3, #68]
+  35 0012 596C     		ldr	r1, [r3, #68]
+  36 0014 01F48041 		and	r1, r1, #16384
+  37 0018 0091     		str	r1, [sp]
+  38 001a 0099     		ldr	r1, [sp]
+  39 001c 0192     		str	r2, [sp, #4]
+  40 001e 196C     		ldr	r1, [r3, #64]
+  41 0020 41F08051 		orr	r1, r1, #268435456
+  42 0024 1964     		str	r1, [r3, #64]
+  43 0026 1B6C     		ldr	r3, [r3, #64]
+  44 0028 03F08053 		and	r3, r3, #268435456
+  45 002c 0193     		str	r3, [sp, #4]
+  46 002e 019B     		ldr	r3, [sp, #4]
+  47 0030 0F21     		movs	r1, #15
+  48 0032 6FF00100 		mvn	r0, #1
+  49 0036 FFF7FEFF 		bl	HAL_NVIC_SetPriority
+  50 003a 03B0     		add	sp, sp, #12
+  51              		@ sp needed
+  52 003c 00BD     		pop	{pc}
+  53              	.L4:
+  54 003e 00BF     		.align	2
+  55              	.L3:
+  56 0040 00380240 		.word	1073887232
+  58              		.section	.text.HAL_CAN_MspInit,"ax",%progbits
+  59              		.align	1
+ARM GAS  /tmp/ccR6XzNm.s 			page 2
+
+
+  60              		.global	HAL_CAN_MspInit
+  61              		.syntax unified
+  62              		.thumb
+  63              		.thumb_func
+  65              	HAL_CAN_MspInit:
+  66              		@ args = 0, pretend = 0, frame = 40
+  67              		@ frame_needed = 0, uses_anonymous_args = 0
+  68 0000 00B5     		push	{lr}
+  69 0002 8BB0     		sub	sp, sp, #44
+  70 0004 0023     		movs	r3, #0
+  71 0006 0593     		str	r3, [sp, #20]
+  72 0008 0693     		str	r3, [sp, #24]
+  73 000a 0793     		str	r3, [sp, #28]
+  74 000c 0893     		str	r3, [sp, #32]
+  75 000e 0993     		str	r3, [sp, #36]
+  76 0010 0368     		ldr	r3, [r0]
+  77 0012 374A     		ldr	r2, .L15
+  78 0014 9342     		cmp	r3, r2
+  79 0016 04D0     		beq	.L11
+  80 0018 364A     		ldr	r2, .L15+4
+  81 001a 9342     		cmp	r3, r2
+  82 001c 2ED0     		beq	.L12
+  83              	.L5:
+  84 001e 0BB0     		add	sp, sp, #44
+  85              		@ sp needed
+  86 0020 00BD     		pop	{pc}
+  87              	.L11:
+  88 0022 354A     		ldr	r2, .L15+8
+  89 0024 1368     		ldr	r3, [r2]
+  90 0026 0133     		adds	r3, r3, #1
+  91 0028 1360     		str	r3, [r2]
+  92 002a 012B     		cmp	r3, #1
+  93 002c 19D0     		beq	.L13
+  94              	.L7:
+  95 002e 0023     		movs	r3, #0
+  96 0030 0193     		str	r3, [sp, #4]
+  97 0032 324B     		ldr	r3, .L15+12
+  98 0034 1A6B     		ldr	r2, [r3, #48]
+  99 0036 42F00102 		orr	r2, r2, #1
+ 100 003a 1A63     		str	r2, [r3, #48]
+ 101 003c 1B6B     		ldr	r3, [r3, #48]
+ 102 003e 03F00103 		and	r3, r3, #1
+ 103 0042 0193     		str	r3, [sp, #4]
+ 104 0044 019B     		ldr	r3, [sp, #4]
+ 105 0046 4FF4C053 		mov	r3, #6144
+ 106 004a 0593     		str	r3, [sp, #20]
+ 107 004c 0223     		movs	r3, #2
+ 108 004e 0693     		str	r3, [sp, #24]
+ 109 0050 0323     		movs	r3, #3
+ 110 0052 0893     		str	r3, [sp, #32]
+ 111 0054 0923     		movs	r3, #9
+ 112 0056 0993     		str	r3, [sp, #36]
+ 113 0058 05A9     		add	r1, sp, #20
+ 114 005a 2948     		ldr	r0, .L15+16
+ 115 005c FFF7FEFF 		bl	HAL_GPIO_Init
+ 116 0060 DDE7     		b	.L5
+ 117              	.L13:
+ARM GAS  /tmp/ccR6XzNm.s 			page 3
+
+
+ 118 0062 0023     		movs	r3, #0
+ 119 0064 0093     		str	r3, [sp]
+ 120 0066 254B     		ldr	r3, .L15+12
+ 121 0068 1A6C     		ldr	r2, [r3, #64]
+ 122 006a 42F00072 		orr	r2, r2, #33554432
+ 123 006e 1A64     		str	r2, [r3, #64]
+ 124 0070 1B6C     		ldr	r3, [r3, #64]
+ 125 0072 03F00073 		and	r3, r3, #33554432
+ 126 0076 0093     		str	r3, [sp]
+ 127 0078 009B     		ldr	r3, [sp]
+ 128 007a D8E7     		b	.L7
+ 129              	.L12:
+ 130 007c 0023     		movs	r3, #0
+ 131 007e 0293     		str	r3, [sp, #8]
+ 132 0080 1E4B     		ldr	r3, .L15+12
+ 133 0082 1A6C     		ldr	r2, [r3, #64]
+ 134 0084 42F08062 		orr	r2, r2, #67108864
+ 135 0088 1A64     		str	r2, [r3, #64]
+ 136 008a 1B6C     		ldr	r3, [r3, #64]
+ 137 008c 03F08063 		and	r3, r3, #67108864
+ 138 0090 0293     		str	r3, [sp, #8]
+ 139 0092 029B     		ldr	r3, [sp, #8]
+ 140 0094 184A     		ldr	r2, .L15+8
+ 141 0096 1368     		ldr	r3, [r2]
+ 142 0098 0133     		adds	r3, r3, #1
+ 143 009a 1360     		str	r3, [r2]
+ 144 009c 012B     		cmp	r3, #1
+ 145 009e 19D0     		beq	.L14
+ 146              	.L9:
+ 147 00a0 0023     		movs	r3, #0
+ 148 00a2 0493     		str	r3, [sp, #16]
+ 149 00a4 154B     		ldr	r3, .L15+12
+ 150 00a6 1A6B     		ldr	r2, [r3, #48]
+ 151 00a8 42F00202 		orr	r2, r2, #2
+ 152 00ac 1A63     		str	r2, [r3, #48]
+ 153 00ae 1B6B     		ldr	r3, [r3, #48]
+ 154 00b0 03F00203 		and	r3, r3, #2
+ 155 00b4 0493     		str	r3, [sp, #16]
+ 156 00b6 049B     		ldr	r3, [sp, #16]
+ 157 00b8 4FF44053 		mov	r3, #12288
+ 158 00bc 0593     		str	r3, [sp, #20]
+ 159 00be 0223     		movs	r3, #2
+ 160 00c0 0693     		str	r3, [sp, #24]
+ 161 00c2 0323     		movs	r3, #3
+ 162 00c4 0893     		str	r3, [sp, #32]
+ 163 00c6 0923     		movs	r3, #9
+ 164 00c8 0993     		str	r3, [sp, #36]
+ 165 00ca 05A9     		add	r1, sp, #20
+ 166 00cc 0D48     		ldr	r0, .L15+20
+ 167 00ce FFF7FEFF 		bl	HAL_GPIO_Init
+ 168 00d2 A4E7     		b	.L5
+ 169              	.L14:
+ 170 00d4 0023     		movs	r3, #0
+ 171 00d6 0393     		str	r3, [sp, #12]
+ 172 00d8 084B     		ldr	r3, .L15+12
+ 173 00da 1A6C     		ldr	r2, [r3, #64]
+ 174 00dc 42F00072 		orr	r2, r2, #33554432
+ARM GAS  /tmp/ccR6XzNm.s 			page 4
+
+
+ 175 00e0 1A64     		str	r2, [r3, #64]
+ 176 00e2 1B6C     		ldr	r3, [r3, #64]
+ 177 00e4 03F00073 		and	r3, r3, #33554432
+ 178 00e8 0393     		str	r3, [sp, #12]
+ 179 00ea 039B     		ldr	r3, [sp, #12]
+ 180 00ec D8E7     		b	.L9
+ 181              	.L16:
+ 182 00ee 00BF     		.align	2
+ 183              	.L15:
+ 184 00f0 00640040 		.word	1073767424
+ 185 00f4 00680040 		.word	1073768448
+ 186 00f8 00000000 		.word	HAL_RCC_CAN1_CLK_ENABLED
+ 187 00fc 00380240 		.word	1073887232
+ 188 0100 00000240 		.word	1073872896
+ 189 0104 00040240 		.word	1073873920
+ 191              		.section	.text.HAL_CAN_MspDeInit,"ax",%progbits
+ 192              		.align	1
+ 193              		.global	HAL_CAN_MspDeInit
+ 194              		.syntax unified
+ 195              		.thumb
+ 196              		.thumb_func
+ 198              	HAL_CAN_MspDeInit:
+ 199              		@ args = 0, pretend = 0, frame = 0
+ 200              		@ frame_needed = 0, uses_anonymous_args = 0
+ 201 0000 08B5     		push	{r3, lr}
+ 202 0002 0368     		ldr	r3, [r0]
+ 203 0004 164A     		ldr	r2, .L25
+ 204 0006 9342     		cmp	r3, r2
+ 205 0008 03D0     		beq	.L23
+ 206 000a 164A     		ldr	r2, .L25+4
+ 207 000c 9342     		cmp	r3, r2
+ 208 000e 10D0     		beq	.L24
+ 209              	.L17:
+ 210 0010 08BD     		pop	{r3, pc}
+ 211              	.L23:
+ 212 0012 154A     		ldr	r2, .L25+8
+ 213 0014 1368     		ldr	r3, [r2]
+ 214 0016 013B     		subs	r3, r3, #1
+ 215 0018 1360     		str	r3, [r2]
+ 216 001a 23B9     		cbnz	r3, .L19
+ 217 001c 134A     		ldr	r2, .L25+12
+ 218 001e 136C     		ldr	r3, [r2, #64]
+ 219 0020 23F00073 		bic	r3, r3, #33554432
+ 220 0024 1364     		str	r3, [r2, #64]
+ 221              	.L19:
+ 222 0026 4FF4C051 		mov	r1, #6144
+ 223 002a 1148     		ldr	r0, .L25+16
+ 224 002c FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 225 0030 EEE7     		b	.L17
+ 226              	.L24:
+ 227 0032 02F5E832 		add	r2, r2, #118784
+ 228 0036 136C     		ldr	r3, [r2, #64]
+ 229 0038 23F08063 		bic	r3, r3, #67108864
+ 230 003c 1364     		str	r3, [r2, #64]
+ 231 003e 0A4A     		ldr	r2, .L25+8
+ 232 0040 1368     		ldr	r3, [r2]
+ 233 0042 013B     		subs	r3, r3, #1
+ARM GAS  /tmp/ccR6XzNm.s 			page 5
+
+
+ 234 0044 1360     		str	r3, [r2]
+ 235 0046 23B9     		cbnz	r3, .L21
+ 236 0048 084A     		ldr	r2, .L25+12
+ 237 004a 136C     		ldr	r3, [r2, #64]
+ 238 004c 23F00073 		bic	r3, r3, #33554432
+ 239 0050 1364     		str	r3, [r2, #64]
+ 240              	.L21:
+ 241 0052 4FF44051 		mov	r1, #12288
+ 242 0056 0748     		ldr	r0, .L25+20
+ 243 0058 FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 244 005c D8E7     		b	.L17
+ 245              	.L26:
+ 246 005e 00BF     		.align	2
+ 247              	.L25:
+ 248 0060 00640040 		.word	1073767424
+ 249 0064 00680040 		.word	1073768448
+ 250 0068 00000000 		.word	HAL_RCC_CAN1_CLK_ENABLED
+ 251 006c 00380240 		.word	1073887232
+ 252 0070 00000240 		.word	1073872896
+ 253 0074 00040240 		.word	1073873920
+ 255              		.section	.text.HAL_I2C_MspInit,"ax",%progbits
+ 256              		.align	1
+ 257              		.global	HAL_I2C_MspInit
+ 258              		.syntax unified
+ 259              		.thumb
+ 260              		.thumb_func
+ 262              	HAL_I2C_MspInit:
+ 263              		@ args = 0, pretend = 0, frame = 32
+ 264              		@ frame_needed = 0, uses_anonymous_args = 0
+ 265 0000 30B5     		push	{r4, r5, lr}
+ 266 0002 89B0     		sub	sp, sp, #36
+ 267 0004 0023     		movs	r3, #0
+ 268 0006 0393     		str	r3, [sp, #12]
+ 269 0008 0493     		str	r3, [sp, #16]
+ 270 000a 0593     		str	r3, [sp, #20]
+ 271 000c 0693     		str	r3, [sp, #24]
+ 272 000e 0793     		str	r3, [sp, #28]
+ 273 0010 0268     		ldr	r2, [r0]
+ 274 0012 144B     		ldr	r3, .L31
+ 275 0014 9A42     		cmp	r2, r3
+ 276 0016 01D0     		beq	.L30
+ 277              	.L27:
+ 278 0018 09B0     		add	sp, sp, #36
+ 279              		@ sp needed
+ 280 001a 30BD     		pop	{r4, r5, pc}
+ 281              	.L30:
+ 282 001c 0025     		movs	r5, #0
+ 283 001e 0195     		str	r5, [sp, #4]
+ 284 0020 114C     		ldr	r4, .L31+4
+ 285 0022 236B     		ldr	r3, [r4, #48]
+ 286 0024 43F00203 		orr	r3, r3, #2
+ 287 0028 2363     		str	r3, [r4, #48]
+ 288 002a 236B     		ldr	r3, [r4, #48]
+ 289 002c 03F00203 		and	r3, r3, #2
+ 290 0030 0193     		str	r3, [sp, #4]
+ 291 0032 019B     		ldr	r3, [sp, #4]
+ 292 0034 4FF4C073 		mov	r3, #384
+ARM GAS  /tmp/ccR6XzNm.s 			page 6
+
+
+ 293 0038 0393     		str	r3, [sp, #12]
+ 294 003a 1223     		movs	r3, #18
+ 295 003c 0493     		str	r3, [sp, #16]
+ 296 003e 0323     		movs	r3, #3
+ 297 0040 0693     		str	r3, [sp, #24]
+ 298 0042 0423     		movs	r3, #4
+ 299 0044 0793     		str	r3, [sp, #28]
+ 300 0046 03A9     		add	r1, sp, #12
+ 301 0048 0848     		ldr	r0, .L31+8
+ 302 004a FFF7FEFF 		bl	HAL_GPIO_Init
+ 303 004e 0295     		str	r5, [sp, #8]
+ 304 0050 236C     		ldr	r3, [r4, #64]
+ 305 0052 43F40013 		orr	r3, r3, #2097152
+ 306 0056 2364     		str	r3, [r4, #64]
+ 307 0058 236C     		ldr	r3, [r4, #64]
+ 308 005a 03F40013 		and	r3, r3, #2097152
+ 309 005e 0293     		str	r3, [sp, #8]
+ 310 0060 029B     		ldr	r3, [sp, #8]
+ 311 0062 D9E7     		b	.L27
+ 312              	.L32:
+ 313              		.align	2
+ 314              	.L31:
+ 315 0064 00540040 		.word	1073763328
+ 316 0068 00380240 		.word	1073887232
+ 317 006c 00040240 		.word	1073873920
+ 319              		.section	.text.HAL_I2C_MspDeInit,"ax",%progbits
+ 320              		.align	1
+ 321              		.global	HAL_I2C_MspDeInit
+ 322              		.syntax unified
+ 323              		.thumb
+ 324              		.thumb_func
+ 326              	HAL_I2C_MspDeInit:
+ 327              		@ args = 0, pretend = 0, frame = 0
+ 328              		@ frame_needed = 0, uses_anonymous_args = 0
+ 329 0000 08B5     		push	{r3, lr}
+ 330 0002 0268     		ldr	r2, [r0]
+ 331 0004 094B     		ldr	r3, .L37
+ 332 0006 9A42     		cmp	r2, r3
+ 333 0008 00D0     		beq	.L36
+ 334              	.L33:
+ 335 000a 08BD     		pop	{r3, pc}
+ 336              	.L36:
+ 337 000c 084A     		ldr	r2, .L37+4
+ 338 000e 136C     		ldr	r3, [r2, #64]
+ 339 0010 23F40013 		bic	r3, r3, #2097152
+ 340 0014 1364     		str	r3, [r2, #64]
+ 341 0016 8021     		movs	r1, #128
+ 342 0018 0648     		ldr	r0, .L37+8
+ 343 001a FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 344 001e 4FF48071 		mov	r1, #256
+ 345 0022 0448     		ldr	r0, .L37+8
+ 346 0024 FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 347 0028 EFE7     		b	.L33
+ 348              	.L38:
+ 349 002a 00BF     		.align	2
+ 350              	.L37:
+ 351 002c 00540040 		.word	1073763328
+ARM GAS  /tmp/ccR6XzNm.s 			page 7
+
+
+ 352 0030 00380240 		.word	1073887232
+ 353 0034 00040240 		.word	1073873920
+ 355              		.section	.text.HAL_TIM_Base_MspInit,"ax",%progbits
+ 356              		.align	1
+ 357              		.global	HAL_TIM_Base_MspInit
+ 358              		.syntax unified
+ 359              		.thumb
+ 360              		.thumb_func
+ 362              	HAL_TIM_Base_MspInit:
+ 363              		@ args = 0, pretend = 0, frame = 8
+ 364              		@ frame_needed = 0, uses_anonymous_args = 0
+ 365 0000 00B5     		push	{lr}
+ 366 0002 83B0     		sub	sp, sp, #12
+ 367 0004 0368     		ldr	r3, [r0]
+ 368 0006 144A     		ldr	r2, .L45
+ 369 0008 9342     		cmp	r3, r2
+ 370 000a 04D0     		beq	.L43
+ 371 000c 134A     		ldr	r2, .L45+4
+ 372 000e 9342     		cmp	r3, r2
+ 373 0010 15D0     		beq	.L44
+ 374              	.L39:
+ 375 0012 03B0     		add	sp, sp, #12
+ 376              		@ sp needed
+ 377 0014 00BD     		pop	{pc}
+ 378              	.L43:
+ 379 0016 0022     		movs	r2, #0
+ 380 0018 0092     		str	r2, [sp]
+ 381 001a 114B     		ldr	r3, .L45+8
+ 382 001c 596C     		ldr	r1, [r3, #68]
+ 383 001e 41F00101 		orr	r1, r1, #1
+ 384 0022 5964     		str	r1, [r3, #68]
+ 385 0024 5B6C     		ldr	r3, [r3, #68]
+ 386 0026 03F00103 		and	r3, r3, #1
+ 387 002a 0093     		str	r3, [sp]
+ 388 002c 009B     		ldr	r3, [sp]
+ 389 002e 0521     		movs	r1, #5
+ 390 0030 1920     		movs	r0, #25
+ 391 0032 FFF7FEFF 		bl	HAL_NVIC_SetPriority
+ 392 0036 1920     		movs	r0, #25
+ 393 0038 FFF7FEFF 		bl	HAL_NVIC_EnableIRQ
+ 394 003c E9E7     		b	.L39
+ 395              	.L44:
+ 396 003e 0023     		movs	r3, #0
+ 397 0040 0193     		str	r3, [sp, #4]
+ 398 0042 074B     		ldr	r3, .L45+8
+ 399 0044 1A6C     		ldr	r2, [r3, #64]
+ 400 0046 42F01002 		orr	r2, r2, #16
+ 401 004a 1A64     		str	r2, [r3, #64]
+ 402 004c 1B6C     		ldr	r3, [r3, #64]
+ 403 004e 03F01003 		and	r3, r3, #16
+ 404 0052 0193     		str	r3, [sp, #4]
+ 405 0054 019B     		ldr	r3, [sp, #4]
+ 406 0056 DCE7     		b	.L39
+ 407              	.L46:
+ 408              		.align	2
+ 409              	.L45:
+ 410 0058 00000140 		.word	1073807360
+ARM GAS  /tmp/ccR6XzNm.s 			page 8
+
+
+ 411 005c 00100040 		.word	1073745920
+ 412 0060 00380240 		.word	1073887232
+ 414              		.section	.text.HAL_TIM_PWM_MspInit,"ax",%progbits
+ 415              		.align	1
+ 416              		.global	HAL_TIM_PWM_MspInit
+ 417              		.syntax unified
+ 418              		.thumb
+ 419              		.thumb_func
+ 421              	HAL_TIM_PWM_MspInit:
+ 422              		@ args = 0, pretend = 0, frame = 8
+ 423              		@ frame_needed = 0, uses_anonymous_args = 0
+ 424              		@ link register save eliminated.
+ 425 0000 0368     		ldr	r3, [r0]
+ 426 0002 B3F1804F 		cmp	r3, #1073741824
+ 427 0006 00D0     		beq	.L53
+ 428 0008 7047     		bx	lr
+ 429              	.L53:
+ 430 000a 82B0     		sub	sp, sp, #8
+ 431 000c 0023     		movs	r3, #0
+ 432 000e 0193     		str	r3, [sp, #4]
+ 433 0010 054B     		ldr	r3, .L54
+ 434 0012 1A6C     		ldr	r2, [r3, #64]
+ 435 0014 42F00102 		orr	r2, r2, #1
+ 436 0018 1A64     		str	r2, [r3, #64]
+ 437 001a 1B6C     		ldr	r3, [r3, #64]
+ 438 001c 03F00103 		and	r3, r3, #1
+ 439 0020 0193     		str	r3, [sp, #4]
+ 440 0022 019B     		ldr	r3, [sp, #4]
+ 441 0024 02B0     		add	sp, sp, #8
+ 442              		@ sp needed
+ 443 0026 7047     		bx	lr
+ 444              	.L55:
+ 445              		.align	2
+ 446              	.L54:
+ 447 0028 00380240 		.word	1073887232
+ 449              		.section	.text.HAL_TIM_MspPostInit,"ax",%progbits
+ 450              		.align	1
+ 451              		.global	HAL_TIM_MspPostInit
+ 452              		.syntax unified
+ 453              		.thumb
+ 454              		.thumb_func
+ 456              	HAL_TIM_MspPostInit:
+ 457              		@ args = 0, pretend = 0, frame = 32
+ 458              		@ frame_needed = 0, uses_anonymous_args = 0
+ 459 0000 70B5     		push	{r4, r5, r6, lr}
+ 460 0002 88B0     		sub	sp, sp, #32
+ 461 0004 0023     		movs	r3, #0
+ 462 0006 0393     		str	r3, [sp, #12]
+ 463 0008 0493     		str	r3, [sp, #16]
+ 464 000a 0593     		str	r3, [sp, #20]
+ 465 000c 0693     		str	r3, [sp, #24]
+ 466 000e 0793     		str	r3, [sp, #28]
+ 467 0010 0368     		ldr	r3, [r0]
+ 468 0012 B3F1804F 		cmp	r3, #1073741824
+ 469 0016 01D0     		beq	.L59
+ 470              	.L56:
+ 471 0018 08B0     		add	sp, sp, #32
+ARM GAS  /tmp/ccR6XzNm.s 			page 9
+
+
+ 472              		@ sp needed
+ 473 001a 70BD     		pop	{r4, r5, r6, pc}
+ 474              	.L59:
+ 475 001c 0024     		movs	r4, #0
+ 476 001e 0194     		str	r4, [sp, #4]
+ 477 0020 03F50E33 		add	r3, r3, #145408
+ 478 0024 1A6B     		ldr	r2, [r3, #48]
+ 479 0026 42F00102 		orr	r2, r2, #1
+ 480 002a 1A63     		str	r2, [r3, #48]
+ 481 002c 1A6B     		ldr	r2, [r3, #48]
+ 482 002e 02F00102 		and	r2, r2, #1
+ 483 0032 0192     		str	r2, [sp, #4]
+ 484 0034 019A     		ldr	r2, [sp, #4]
+ 485 0036 0294     		str	r4, [sp, #8]
+ 486 0038 1A6B     		ldr	r2, [r3, #48]
+ 487 003a 42F00202 		orr	r2, r2, #2
+ 488 003e 1A63     		str	r2, [r3, #48]
+ 489 0040 1B6B     		ldr	r3, [r3, #48]
+ 490 0042 03F00203 		and	r3, r3, #2
+ 491 0046 0293     		str	r3, [sp, #8]
+ 492 0048 029B     		ldr	r3, [sp, #8]
+ 493 004a 2223     		movs	r3, #34
+ 494 004c 0393     		str	r3, [sp, #12]
+ 495 004e 0225     		movs	r5, #2
+ 496 0050 0495     		str	r5, [sp, #16]
+ 497 0052 0126     		movs	r6, #1
+ 498 0054 0796     		str	r6, [sp, #28]
+ 499 0056 03A9     		add	r1, sp, #12
+ 500 0058 0748     		ldr	r0, .L60
+ 501 005a FFF7FEFF 		bl	HAL_GPIO_Init
+ 502 005e 4FF44063 		mov	r3, #3072
+ 503 0062 0393     		str	r3, [sp, #12]
+ 504 0064 0495     		str	r5, [sp, #16]
+ 505 0066 0594     		str	r4, [sp, #20]
+ 506 0068 0694     		str	r4, [sp, #24]
+ 507 006a 0796     		str	r6, [sp, #28]
+ 508 006c 03A9     		add	r1, sp, #12
+ 509 006e 0348     		ldr	r0, .L60+4
+ 510 0070 FFF7FEFF 		bl	HAL_GPIO_Init
+ 511 0074 D0E7     		b	.L56
+ 512              	.L61:
+ 513 0076 00BF     		.align	2
+ 514              	.L60:
+ 515 0078 00000240 		.word	1073872896
+ 516 007c 00040240 		.word	1073873920
+ 518              		.section	.text.HAL_TIM_Base_MspDeInit,"ax",%progbits
+ 519              		.align	1
+ 520              		.global	HAL_TIM_Base_MspDeInit
+ 521              		.syntax unified
+ 522              		.thumb
+ 523              		.thumb_func
+ 525              	HAL_TIM_Base_MspDeInit:
+ 526              		@ args = 0, pretend = 0, frame = 0
+ 527              		@ frame_needed = 0, uses_anonymous_args = 0
+ 528 0000 08B5     		push	{r3, lr}
+ 529 0002 0368     		ldr	r3, [r0]
+ 530 0004 0B4A     		ldr	r2, .L68
+ARM GAS  /tmp/ccR6XzNm.s 			page 10
+
+
+ 531 0006 9342     		cmp	r3, r2
+ 532 0008 03D0     		beq	.L66
+ 533 000a 0B4A     		ldr	r2, .L68+4
+ 534 000c 9342     		cmp	r3, r2
+ 535 000e 0AD0     		beq	.L67
+ 536              	.L62:
+ 537 0010 08BD     		pop	{r3, pc}
+ 538              	.L66:
+ 539 0012 02F59C32 		add	r2, r2, #79872
+ 540 0016 536C     		ldr	r3, [r2, #68]
+ 541 0018 23F00103 		bic	r3, r3, #1
+ 542 001c 5364     		str	r3, [r2, #68]
+ 543 001e 1920     		movs	r0, #25
+ 544 0020 FFF7FEFF 		bl	HAL_NVIC_DisableIRQ
+ 545 0024 F4E7     		b	.L62
+ 546              	.L67:
+ 547 0026 02F50A32 		add	r2, r2, #141312
+ 548 002a 136C     		ldr	r3, [r2, #64]
+ 549 002c 23F01003 		bic	r3, r3, #16
+ 550 0030 1364     		str	r3, [r2, #64]
+ 551 0032 EDE7     		b	.L62
+ 552              	.L69:
+ 553              		.align	2
+ 554              	.L68:
+ 555 0034 00000140 		.word	1073807360
+ 556 0038 00100040 		.word	1073745920
+ 558              		.section	.text.HAL_TIM_PWM_MspDeInit,"ax",%progbits
+ 559              		.align	1
+ 560              		.global	HAL_TIM_PWM_MspDeInit
+ 561              		.syntax unified
+ 562              		.thumb
+ 563              		.thumb_func
+ 565              	HAL_TIM_PWM_MspDeInit:
+ 566              		@ args = 0, pretend = 0, frame = 0
+ 567              		@ frame_needed = 0, uses_anonymous_args = 0
+ 568              		@ link register save eliminated.
+ 569 0000 0368     		ldr	r3, [r0]
+ 570 0002 B3F1804F 		cmp	r3, #1073741824
+ 571 0006 00D0     		beq	.L72
+ 572              	.L70:
+ 573 0008 7047     		bx	lr
+ 574              	.L72:
+ 575 000a 034A     		ldr	r2, .L73
+ 576 000c 136C     		ldr	r3, [r2, #64]
+ 577 000e 23F00103 		bic	r3, r3, #1
+ 578 0012 1364     		str	r3, [r2, #64]
+ 579 0014 F8E7     		b	.L70
+ 580              	.L74:
+ 581 0016 00BF     		.align	2
+ 582              	.L73:
+ 583 0018 00380240 		.word	1073887232
+ 585              		.section	.text.HAL_UART_MspInit,"ax",%progbits
+ 586              		.align	1
+ 587              		.global	HAL_UART_MspInit
+ 588              		.syntax unified
+ 589              		.thumb
+ 590              		.thumb_func
+ARM GAS  /tmp/ccR6XzNm.s 			page 11
+
+
+ 592              	HAL_UART_MspInit:
+ 593              		@ args = 0, pretend = 0, frame = 48
+ 594              		@ frame_needed = 0, uses_anonymous_args = 0
+ 595 0000 30B5     		push	{r4, r5, lr}
+ 596 0002 8DB0     		sub	sp, sp, #52
+ 597 0004 0023     		movs	r3, #0
+ 598 0006 0793     		str	r3, [sp, #28]
+ 599 0008 0893     		str	r3, [sp, #32]
+ 600 000a 0993     		str	r3, [sp, #36]
+ 601 000c 0A93     		str	r3, [sp, #40]
+ 602 000e 0B93     		str	r3, [sp, #44]
+ 603 0010 0368     		ldr	r3, [r0]
+ 604 0012 474A     		ldr	r2, .L85
+ 605 0014 9342     		cmp	r3, r2
+ 606 0016 08D0     		beq	.L81
+ 607 0018 0546     		mov	r5, r0
+ 608 001a 464A     		ldr	r2, .L85+4
+ 609 001c 9342     		cmp	r3, r2
+ 610 001e 28D0     		beq	.L82
+ 611 0020 454A     		ldr	r2, .L85+8
+ 612 0022 9342     		cmp	r3, r2
+ 613 0024 61D0     		beq	.L83
+ 614              	.L75:
+ 615 0026 0DB0     		add	sp, sp, #52
+ 616              		@ sp needed
+ 617 0028 30BD     		pop	{r4, r5, pc}
+ 618              	.L81:
+ 619 002a 0021     		movs	r1, #0
+ 620 002c 0191     		str	r1, [sp, #4]
+ 621 002e 434B     		ldr	r3, .L85+12
+ 622 0030 5A6C     		ldr	r2, [r3, #68]
+ 623 0032 42F01002 		orr	r2, r2, #16
+ 624 0036 5A64     		str	r2, [r3, #68]
+ 625 0038 5A6C     		ldr	r2, [r3, #68]
+ 626 003a 02F01002 		and	r2, r2, #16
+ 627 003e 0192     		str	r2, [sp, #4]
+ 628 0040 019A     		ldr	r2, [sp, #4]
+ 629 0042 0291     		str	r1, [sp, #8]
+ 630 0044 1A6B     		ldr	r2, [r3, #48]
+ 631 0046 42F00102 		orr	r2, r2, #1
+ 632 004a 1A63     		str	r2, [r3, #48]
+ 633 004c 1B6B     		ldr	r3, [r3, #48]
+ 634 004e 03F00103 		and	r3, r3, #1
+ 635 0052 0293     		str	r3, [sp, #8]
+ 636 0054 029B     		ldr	r3, [sp, #8]
+ 637 0056 4FF4C063 		mov	r3, #1536
+ 638 005a 0793     		str	r3, [sp, #28]
+ 639 005c 0223     		movs	r3, #2
+ 640 005e 0893     		str	r3, [sp, #32]
+ 641 0060 0323     		movs	r3, #3
+ 642 0062 0A93     		str	r3, [sp, #40]
+ 643 0064 0723     		movs	r3, #7
+ 644 0066 0B93     		str	r3, [sp, #44]
+ 645 0068 07A9     		add	r1, sp, #28
+ 646 006a 3548     		ldr	r0, .L85+16
+ 647 006c FFF7FEFF 		bl	HAL_GPIO_Init
+ 648 0070 D9E7     		b	.L75
+ARM GAS  /tmp/ccR6XzNm.s 			page 12
+
+
+ 649              	.L82:
+ 650 0072 0024     		movs	r4, #0
+ 651 0074 0394     		str	r4, [sp, #12]
+ 652 0076 314B     		ldr	r3, .L85+12
+ 653 0078 1A6C     		ldr	r2, [r3, #64]
+ 654 007a 42F40032 		orr	r2, r2, #131072
+ 655 007e 1A64     		str	r2, [r3, #64]
+ 656 0080 1A6C     		ldr	r2, [r3, #64]
+ 657 0082 02F40032 		and	r2, r2, #131072
+ 658 0086 0392     		str	r2, [sp, #12]
+ 659 0088 039A     		ldr	r2, [sp, #12]
+ 660 008a 0494     		str	r4, [sp, #16]
+ 661 008c 1A6B     		ldr	r2, [r3, #48]
+ 662 008e 42F00102 		orr	r2, r2, #1
+ 663 0092 1A63     		str	r2, [r3, #48]
+ 664 0094 1B6B     		ldr	r3, [r3, #48]
+ 665 0096 03F00103 		and	r3, r3, #1
+ 666 009a 0493     		str	r3, [sp, #16]
+ 667 009c 049B     		ldr	r3, [sp, #16]
+ 668 009e 0C23     		movs	r3, #12
+ 669 00a0 0793     		str	r3, [sp, #28]
+ 670 00a2 0223     		movs	r3, #2
+ 671 00a4 0893     		str	r3, [sp, #32]
+ 672 00a6 0323     		movs	r3, #3
+ 673 00a8 0A93     		str	r3, [sp, #40]
+ 674 00aa 0723     		movs	r3, #7
+ 675 00ac 0B93     		str	r3, [sp, #44]
+ 676 00ae 07A9     		add	r1, sp, #28
+ 677 00b0 2348     		ldr	r0, .L85+16
+ 678 00b2 FFF7FEFF 		bl	HAL_GPIO_Init
+ 679 00b6 2348     		ldr	r0, .L85+20
+ 680 00b8 234B     		ldr	r3, .L85+24
+ 681 00ba 0360     		str	r3, [r0]
+ 682 00bc 4FF00063 		mov	r3, #134217728
+ 683 00c0 4360     		str	r3, [r0, #4]
+ 684 00c2 8460     		str	r4, [r0, #8]
+ 685 00c4 C460     		str	r4, [r0, #12]
+ 686 00c6 4FF48063 		mov	r3, #1024
+ 687 00ca 0361     		str	r3, [r0, #16]
+ 688 00cc 4461     		str	r4, [r0, #20]
+ 689 00ce 8461     		str	r4, [r0, #24]
+ 690 00d0 C461     		str	r4, [r0, #28]
+ 691 00d2 0462     		str	r4, [r0, #32]
+ 692 00d4 4462     		str	r4, [r0, #36]
+ 693 00d6 FFF7FEFF 		bl	HAL_DMA_Init
+ 694 00da 18B9     		cbnz	r0, .L84
+ 695              	.L79:
+ 696 00dc 194B     		ldr	r3, .L85+20
+ 697 00de EB63     		str	r3, [r5, #60]
+ 698 00e0 9D63     		str	r5, [r3, #56]
+ 699 00e2 A0E7     		b	.L75
+ 700              	.L84:
+ 701 00e4 FFF7FEFF 		bl	Error_Handler
+ 702 00e8 F8E7     		b	.L79
+ 703              	.L83:
+ 704 00ea 0021     		movs	r1, #0
+ 705 00ec 0591     		str	r1, [sp, #20]
+ARM GAS  /tmp/ccR6XzNm.s 			page 13
+
+
+ 706 00ee 134B     		ldr	r3, .L85+12
+ 707 00f0 5A6C     		ldr	r2, [r3, #68]
+ 708 00f2 42F02002 		orr	r2, r2, #32
+ 709 00f6 5A64     		str	r2, [r3, #68]
+ 710 00f8 5A6C     		ldr	r2, [r3, #68]
+ 711 00fa 02F02002 		and	r2, r2, #32
+ 712 00fe 0592     		str	r2, [sp, #20]
+ 713 0100 059A     		ldr	r2, [sp, #20]
+ 714 0102 0691     		str	r1, [sp, #24]
+ 715 0104 1A6B     		ldr	r2, [r3, #48]
+ 716 0106 42F00402 		orr	r2, r2, #4
+ 717 010a 1A63     		str	r2, [r3, #48]
+ 718 010c 1B6B     		ldr	r3, [r3, #48]
+ 719 010e 03F00403 		and	r3, r3, #4
+ 720 0112 0693     		str	r3, [sp, #24]
+ 721 0114 069B     		ldr	r3, [sp, #24]
+ 722 0116 C023     		movs	r3, #192
+ 723 0118 0793     		str	r3, [sp, #28]
+ 724 011a 0223     		movs	r3, #2
+ 725 011c 0893     		str	r3, [sp, #32]
+ 726 011e 0323     		movs	r3, #3
+ 727 0120 0A93     		str	r3, [sp, #40]
+ 728 0122 0823     		movs	r3, #8
+ 729 0124 0B93     		str	r3, [sp, #44]
+ 730 0126 07A9     		add	r1, sp, #28
+ 731 0128 0848     		ldr	r0, .L85+28
+ 732 012a FFF7FEFF 		bl	HAL_GPIO_Init
+ 733 012e 7AE7     		b	.L75
+ 734              	.L86:
+ 735              		.align	2
+ 736              	.L85:
+ 737 0130 00100140 		.word	1073811456
+ 738 0134 00440040 		.word	1073759232
+ 739 0138 00140140 		.word	1073812480
+ 740 013c 00380240 		.word	1073887232
+ 741 0140 00000240 		.word	1073872896
+ 742 0144 00000000 		.word	hdma_usart2_rx
+ 743 0148 88600240 		.word	1073897608
+ 744 014c 00080240 		.word	1073874944
+ 746              		.section	.text.HAL_UART_MspDeInit,"ax",%progbits
+ 747              		.align	1
+ 748              		.global	HAL_UART_MspDeInit
+ 749              		.syntax unified
+ 750              		.thumb
+ 751              		.thumb_func
+ 753              	HAL_UART_MspDeInit:
+ 754              		@ args = 0, pretend = 0, frame = 0
+ 755              		@ frame_needed = 0, uses_anonymous_args = 0
+ 756 0000 10B5     		push	{r4, lr}
+ 757 0002 0368     		ldr	r3, [r0]
+ 758 0004 174A     		ldr	r2, .L95
+ 759 0006 9342     		cmp	r3, r2
+ 760 0008 07D0     		beq	.L92
+ 761 000a 0446     		mov	r4, r0
+ 762 000c 164A     		ldr	r2, .L95+4
+ 763 000e 9342     		cmp	r3, r2
+ 764 0010 0FD0     		beq	.L93
+ARM GAS  /tmp/ccR6XzNm.s 			page 14
+
+
+ 765 0012 164A     		ldr	r2, .L95+8
+ 766 0014 9342     		cmp	r3, r2
+ 767 0016 1AD0     		beq	.L94
+ 768              	.L87:
+ 769 0018 10BD     		pop	{r4, pc}
+ 770              	.L92:
+ 771 001a 02F59432 		add	r2, r2, #75776
+ 772 001e 536C     		ldr	r3, [r2, #68]
+ 773 0020 23F01003 		bic	r3, r3, #16
+ 774 0024 5364     		str	r3, [r2, #68]
+ 775 0026 4FF4C061 		mov	r1, #1536
+ 776 002a 1148     		ldr	r0, .L95+12
+ 777 002c FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 778 0030 F2E7     		b	.L87
+ 779              	.L93:
+ 780 0032 02F5FA32 		add	r2, r2, #128000
+ 781 0036 136C     		ldr	r3, [r2, #64]
+ 782 0038 23F40033 		bic	r3, r3, #131072
+ 783 003c 1364     		str	r3, [r2, #64]
+ 784 003e 0C21     		movs	r1, #12
+ 785 0040 0B48     		ldr	r0, .L95+12
+ 786 0042 FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 787 0046 E06B     		ldr	r0, [r4, #60]
+ 788 0048 FFF7FEFF 		bl	HAL_DMA_DeInit
+ 789 004c E4E7     		b	.L87
+ 790              	.L94:
+ 791 004e 02F59232 		add	r2, r2, #74752
+ 792 0052 536C     		ldr	r3, [r2, #68]
+ 793 0054 23F02003 		bic	r3, r3, #32
+ 794 0058 5364     		str	r3, [r2, #68]
+ 795 005a C021     		movs	r1, #192
+ 796 005c 0548     		ldr	r0, .L95+16
+ 797 005e FFF7FEFF 		bl	HAL_GPIO_DeInit
+ 798 0062 D9E7     		b	.L87
+ 799              	.L96:
+ 800              		.align	2
+ 801              	.L95:
+ 802 0064 00100140 		.word	1073811456
+ 803 0068 00440040 		.word	1073759232
+ 804 006c 00140140 		.word	1073812480
+ 805 0070 00000240 		.word	1073872896
+ 806 0074 00080240 		.word	1073874944
+ 808              		.section	.bss.HAL_RCC_CAN1_CLK_ENABLED,"aw",%nobits
+ 809              		.align	2
+ 812              	HAL_RCC_CAN1_CLK_ENABLED:
+ 813 0000 00000000 		.space	4
+ 814              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccR6XzNm.s 			page 15
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stm32f4xx_hal_msp.c
+     /tmp/ccR6XzNm.s:18     .text.HAL_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:24     .text.HAL_MspInit:00000000 HAL_MspInit
+     /tmp/ccR6XzNm.s:56     .text.HAL_MspInit:00000040 $d
+     /tmp/ccR6XzNm.s:59     .text.HAL_CAN_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:65     .text.HAL_CAN_MspInit:00000000 HAL_CAN_MspInit
+     /tmp/ccR6XzNm.s:184    .text.HAL_CAN_MspInit:000000f0 $d
+     /tmp/ccR6XzNm.s:812    .bss.HAL_RCC_CAN1_CLK_ENABLED:00000000 HAL_RCC_CAN1_CLK_ENABLED
+     /tmp/ccR6XzNm.s:192    .text.HAL_CAN_MspDeInit:00000000 $t
+     /tmp/ccR6XzNm.s:198    .text.HAL_CAN_MspDeInit:00000000 HAL_CAN_MspDeInit
+     /tmp/ccR6XzNm.s:248    .text.HAL_CAN_MspDeInit:00000060 $d
+     /tmp/ccR6XzNm.s:256    .text.HAL_I2C_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:262    .text.HAL_I2C_MspInit:00000000 HAL_I2C_MspInit
+     /tmp/ccR6XzNm.s:315    .text.HAL_I2C_MspInit:00000064 $d
+     /tmp/ccR6XzNm.s:320    .text.HAL_I2C_MspDeInit:00000000 $t
+     /tmp/ccR6XzNm.s:326    .text.HAL_I2C_MspDeInit:00000000 HAL_I2C_MspDeInit
+     /tmp/ccR6XzNm.s:351    .text.HAL_I2C_MspDeInit:0000002c $d
+     /tmp/ccR6XzNm.s:356    .text.HAL_TIM_Base_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:362    .text.HAL_TIM_Base_MspInit:00000000 HAL_TIM_Base_MspInit
+     /tmp/ccR6XzNm.s:410    .text.HAL_TIM_Base_MspInit:00000058 $d
+     /tmp/ccR6XzNm.s:415    .text.HAL_TIM_PWM_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:421    .text.HAL_TIM_PWM_MspInit:00000000 HAL_TIM_PWM_MspInit
+     /tmp/ccR6XzNm.s:447    .text.HAL_TIM_PWM_MspInit:00000028 $d
+     /tmp/ccR6XzNm.s:450    .text.HAL_TIM_MspPostInit:00000000 $t
+     /tmp/ccR6XzNm.s:456    .text.HAL_TIM_MspPostInit:00000000 HAL_TIM_MspPostInit
+     /tmp/ccR6XzNm.s:515    .text.HAL_TIM_MspPostInit:00000078 $d
+     /tmp/ccR6XzNm.s:519    .text.HAL_TIM_Base_MspDeInit:00000000 $t
+     /tmp/ccR6XzNm.s:525    .text.HAL_TIM_Base_MspDeInit:00000000 HAL_TIM_Base_MspDeInit
+     /tmp/ccR6XzNm.s:555    .text.HAL_TIM_Base_MspDeInit:00000034 $d
+     /tmp/ccR6XzNm.s:559    .text.HAL_TIM_PWM_MspDeInit:00000000 $t
+     /tmp/ccR6XzNm.s:565    .text.HAL_TIM_PWM_MspDeInit:00000000 HAL_TIM_PWM_MspDeInit
+     /tmp/ccR6XzNm.s:583    .text.HAL_TIM_PWM_MspDeInit:00000018 $d
+     /tmp/ccR6XzNm.s:586    .text.HAL_UART_MspInit:00000000 $t
+     /tmp/ccR6XzNm.s:592    .text.HAL_UART_MspInit:00000000 HAL_UART_MspInit
+     /tmp/ccR6XzNm.s:737    .text.HAL_UART_MspInit:00000130 $d
+     /tmp/ccR6XzNm.s:747    .text.HAL_UART_MspDeInit:00000000 $t
+     /tmp/ccR6XzNm.s:753    .text.HAL_UART_MspDeInit:00000000 HAL_UART_MspDeInit
+     /tmp/ccR6XzNm.s:802    .text.HAL_UART_MspDeInit:00000064 $d
+     /tmp/ccR6XzNm.s:809    .bss.HAL_RCC_CAN1_CLK_ENABLED:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_NVIC_SetPriority
+HAL_GPIO_Init
+HAL_GPIO_DeInit
+HAL_NVIC_EnableIRQ
+HAL_NVIC_DisableIRQ
+HAL_DMA_Init
+Error_Handler
+hdma_usart2_rx
+HAL_DMA_DeInit

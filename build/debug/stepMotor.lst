@@ -1,0 +1,1855 @@
+ARM GAS  /tmp/ccbPUbiX.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stepMotor.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/Src/stepMotor.c"
+  20              		.section	.text.pwm_set_frequency,"ax",%progbits
+  21              		.align	1
+  22              		.global	pwm_set_frequency
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	pwm_set_frequency:
+  28              	.LVL0:
+  29              	.LFB135:
+   1:App/Src/stepMotor.c **** #include "stepMotor.h"
+   2:App/Src/stepMotor.c **** #include "main.h"
+   3:App/Src/stepMotor.c **** 
+   4:App/Src/stepMotor.c **** 
+   5:App/Src/stepMotor.c **** #define  STEP_MOTOR_TIMER TIM1
+   6:App/Src/stepMotor.c **** 
+   7:App/Src/stepMotor.c **** #define PULSE_PER_REV 400
+   8:App/Src/stepMotor.c **** #define SCALE_FACTOR (44.0*36/17)  // gear ratio 44:17
+   9:App/Src/stepMotor.c **** #define MAX_STEERING_ANGLE 90   // degrees
+  10:App/Src/stepMotor.c **** #define STEP_FREQ 150 
+  11:App/Src/stepMotor.c **** #define POS_PER_REV 1000
+  12:App/Src/stepMotor.c **** #define MAX_STEERING_POS (PULSE_PER_REV*SCALE_FACTOR*MAX_STEERING_ANGLE/360)
+  13:App/Src/stepMotor.c **** #define PI 3.1416f
+  14:App/Src/stepMotor.c **** 
+  15:App/Src/stepMotor.c **** TIM_HandleTypeDef *step_motor_timer;
+  16:App/Src/stepMotor.c **** 
+  17:App/Src/stepMotor.c **** int32_t steering_pos = 0;
+  18:App/Src/stepMotor.c **** 
+  19:App/Src/stepMotor.c **** 
+  20:App/Src/stepMotor.c **** typedef struct stepMotorPos
+  21:App/Src/stepMotor.c **** {
+  22:App/Src/stepMotor.c ****     /* data */
+  23:App/Src/stepMotor.c ****     int32_t current_half_pos;
+  24:App/Src/stepMotor.c ****     int32_t target_pos;
+  25:App/Src/stepMotor.c ****     int32_t current_pos;
+  26:App/Src/stepMotor.c ****     int8_t dir;
+  27:App/Src/stepMotor.c ****     int8_t active;
+  28:App/Src/stepMotor.c ****     uint8_t return_origin;
+  29:App/Src/stepMotor.c ****     
+ARM GAS  /tmp/ccbPUbiX.s 			page 2
+
+
+  30:App/Src/stepMotor.c **** } stepMotorPos;
+  31:App/Src/stepMotor.c **** 
+  32:App/Src/stepMotor.c **** 
+  33:App/Src/stepMotor.c **** stepMotorPos step_motor1_pos = {0,0,0,1,0,0};
+  34:App/Src/stepMotor.c **** stepMotorPos step_motor2_pos = {0,0,0,1,0,0};
+  35:App/Src/stepMotor.c **** stepMotorPos step_motor3_pos = {0,0,0,1,0,0};
+  36:App/Src/stepMotor.c **** stepMotorPos step_motor4_pos = {0,0,0,1,0,0};
+  37:App/Src/stepMotor.c **** 
+  38:App/Src/stepMotor.c **** 
+  39:App/Src/stepMotor.c **** 
+  40:App/Src/stepMotor.c **** void stepMotorInit(TIM_HandleTypeDef *htim)
+  41:App/Src/stepMotor.c **** {
+  42:App/Src/stepMotor.c ****     HAL_TIM_Base_Start_IT(htim);
+  43:App/Src/stepMotor.c ****     step_motor_timer = htim;
+  44:App/Src/stepMotor.c ****     setRPM(step_motor_timer, 300);
+  45:App/Src/stepMotor.c **** }
+  46:App/Src/stepMotor.c **** 
+  47:App/Src/stepMotor.c **** 
+  48:App/Src/stepMotor.c **** void pwm_set_frequency(TIM_HandleTypeDef *htim,uint32_t freq_hz)
+  49:App/Src/stepMotor.c **** {
+  30              		.loc 1 49 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+  50:App/Src/stepMotor.c ****     uint32_t timer_clk = 168000000;
+  35              		.loc 1 50 5 view .LVU1
+  51:App/Src/stepMotor.c ****     uint32_t psc = htim->Instance->PSC;
+  36              		.loc 1 51 5 view .LVU2
+  37              		.loc 1 51 24 is_stmt 0 view .LVU3
+  38 0000 0268     		ldr	r2, [r0]
+  39              		.loc 1 51 14 view .LVU4
+  40 0002 936A     		ldr	r3, [r2, #40]
+  41              	.LVL1:
+  52:App/Src/stepMotor.c **** 
+  53:App/Src/stepMotor.c ****     uint32_t arr = (timer_clk / (psc + 1)) / freq_hz - 1;
+  42              		.loc 1 53 5 is_stmt 1 view .LVU5
+  43              		.loc 1 53 38 is_stmt 0 view .LVU6
+  44 0004 03F1010C 		add	ip, r3, #1
+  45              		.loc 1 53 31 view .LVU7
+  46 0008 114B     		ldr	r3, .L3
+  47              	.LVL2:
+  48              		.loc 1 53 31 view .LVU8
+  49 000a B3FBFCF3 		udiv	r3, r3, ip
+  50              		.loc 1 53 44 view .LVU9
+  51 000e B3FBF1F3 		udiv	r3, r3, r1
+  52              		.loc 1 53 14 view .LVU10
+  53 0012 013B     		subs	r3, r3, #1
+  54              	.LVL3:
+  54:App/Src/stepMotor.c **** 
+  55:App/Src/stepMotor.c ****     __HAL_TIM_DISABLE(htim); // tắt timer trước khi cập nhật
+  55              		.loc 1 55 5 is_stmt 1 view .LVU11
+  56              		.loc 1 55 5 view .LVU12
+  57 0014 D2F820C0 		ldr	ip, [r2, #32]
+  58              	.LVL4:
+  59              		.loc 1 55 5 is_stmt 0 view .LVU13
+  60 0018 41F21111 		movw	r1, #4369
+ARM GAS  /tmp/ccbPUbiX.s 			page 3
+
+
+  61              	.LVL5:
+  62              		.loc 1 55 5 view .LVU14
+  63 001c 1CEA010F 		tst	ip, r1
+  64 0020 0AD1     		bne	.L2
+  65              		.loc 1 55 5 is_stmt 1 discriminator 1 view .LVU15
+  66 0022 D2F820C0 		ldr	ip, [r2, #32]
+  67 0026 40F24441 		movw	r1, #1092
+  68 002a 1CEA010F 		tst	ip, r1
+  69 002e 03D1     		bne	.L2
+  70              		.loc 1 55 5 discriminator 2 view .LVU16
+  71 0030 1168     		ldr	r1, [r2]
+  72 0032 21F00101 		bic	r1, r1, #1
+  73 0036 1160     		str	r1, [r2]
+  74              	.L2:
+  75              		.loc 1 55 5 view .LVU17
+  56:App/Src/stepMotor.c ****     htim->Instance->ARR = arr;
+  76              		.loc 1 56 5 view .LVU18
+  77              		.loc 1 56 9 is_stmt 0 view .LVU19
+  78 0038 0268     		ldr	r2, [r0]
+  79              		.loc 1 56 25 view .LVU20
+  80 003a D362     		str	r3, [r2, #44]
+  57:App/Src/stepMotor.c ****     htim->Instance->EGR = TIM_EGR_UG; // cập nhật ngay & reset CNT
+  81              		.loc 1 57 5 is_stmt 1 view .LVU21
+  82              		.loc 1 57 9 is_stmt 0 view .LVU22
+  83 003c 0368     		ldr	r3, [r0]
+  84              	.LVL6:
+  85              		.loc 1 57 25 view .LVU23
+  86 003e 0122     		movs	r2, #1
+  87              	.LVL7:
+  88              		.loc 1 57 25 view .LVU24
+  89 0040 5A61     		str	r2, [r3, #20]
+  58:App/Src/stepMotor.c ****     __HAL_TIM_ENABLE(htim); // bật lại timer
+  90              		.loc 1 58 5 is_stmt 1 view .LVU25
+  91 0042 0268     		ldr	r2, [r0]
+  92 0044 1368     		ldr	r3, [r2]
+  93 0046 43F00103 		orr	r3, r3, #1
+  94 004a 1360     		str	r3, [r2]
+  59:App/Src/stepMotor.c **** }
+  95              		.loc 1 59 1 is_stmt 0 view .LVU26
+  96 004c 7047     		bx	lr
+  97              	.L4:
+  98 004e 00BF     		.align	2
+  99              	.L3:
+ 100 0050 007A030A 		.word	168000000
+ 101              		.cfi_endproc
+ 102              	.LFE135:
+ 104              		.section	.text.setRPM,"ax",%progbits
+ 105              		.align	1
+ 106              		.global	setRPM
+ 107              		.syntax unified
+ 108              		.thumb
+ 109              		.thumb_func
+ 111              	setRPM:
+ 112              	.LVL8:
+ 113              	.LFB136:
+  60:App/Src/stepMotor.c **** 
+  61:App/Src/stepMotor.c **** void setRPM(TIM_HandleTypeDef *htim, uint32_t rpm)
+ARM GAS  /tmp/ccbPUbiX.s 			page 4
+
+
+  62:App/Src/stepMotor.c **** {
+ 114              		.loc 1 62 1 is_stmt 1 view -0
+ 115              		.cfi_startproc
+ 116              		@ args = 0, pretend = 0, frame = 0
+ 117              		@ frame_needed = 0, uses_anonymous_args = 0
+ 118              		.loc 1 62 1 is_stmt 0 view .LVU28
+ 119 0000 08B5     		push	{r3, lr}
+ 120              		.cfi_def_cfa_offset 8
+ 121              		.cfi_offset 3, -8
+ 122              		.cfi_offset 14, -4
+  63:App/Src/stepMotor.c ****     uint32_t freq_hz = (rpm * PULSE_PER_REV) / 60 * 2;
+ 123              		.loc 1 63 5 is_stmt 1 view .LVU29
+ 124              		.loc 1 63 29 is_stmt 0 view .LVU30
+ 125 0002 4FF4C873 		mov	r3, #400
+ 126 0006 03FB01F1 		mul	r1, r3, r1
+ 127              	.LVL9:
+ 128              		.loc 1 63 46 view .LVU31
+ 129 000a 044B     		ldr	r3, .L7
+ 130 000c A3FB0131 		umull	r3, r1, r3, r1
+ 131 0010 4909     		lsrs	r1, r1, #5
+ 132              	.LVL10:
+  64:App/Src/stepMotor.c ****     pwm_set_frequency(htim, freq_hz);
+ 133              		.loc 1 64 5 is_stmt 1 view .LVU32
+ 134 0012 4900     		lsls	r1, r1, #1
+ 135              	.LVL11:
+ 136              		.loc 1 64 5 is_stmt 0 view .LVU33
+ 137 0014 FFF7FEFF 		bl	pwm_set_frequency
+ 138              	.LVL12:
+  65:App/Src/stepMotor.c **** }
+ 139              		.loc 1 65 1 view .LVU34
+ 140 0018 08BD     		pop	{r3, pc}
+ 141              	.L8:
+ 142 001a 00BF     		.align	2
+ 143              	.L7:
+ 144 001c 89888888 		.word	-2004318071
+ 145              		.cfi_endproc
+ 146              	.LFE136:
+ 148              		.section	.text.stepMotorInit,"ax",%progbits
+ 149              		.align	1
+ 150              		.global	stepMotorInit
+ 151              		.syntax unified
+ 152              		.thumb
+ 153              		.thumb_func
+ 155              	stepMotorInit:
+ 156              	.LVL13:
+ 157              	.LFB134:
+  41:App/Src/stepMotor.c ****     HAL_TIM_Base_Start_IT(htim);
+ 158              		.loc 1 41 1 is_stmt 1 view -0
+ 159              		.cfi_startproc
+ 160              		@ args = 0, pretend = 0, frame = 0
+ 161              		@ frame_needed = 0, uses_anonymous_args = 0
+  41:App/Src/stepMotor.c ****     HAL_TIM_Base_Start_IT(htim);
+ 162              		.loc 1 41 1 is_stmt 0 view .LVU36
+ 163 0000 10B5     		push	{r4, lr}
+ 164              		.cfi_def_cfa_offset 8
+ 165              		.cfi_offset 4, -8
+ 166              		.cfi_offset 14, -4
+ARM GAS  /tmp/ccbPUbiX.s 			page 5
+
+
+ 167 0002 0446     		mov	r4, r0
+  42:App/Src/stepMotor.c ****     step_motor_timer = htim;
+ 168              		.loc 1 42 5 is_stmt 1 view .LVU37
+ 169 0004 FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ 170              	.LVL14:
+  43:App/Src/stepMotor.c ****     setRPM(step_motor_timer, 300);
+ 171              		.loc 1 43 5 view .LVU38
+  43:App/Src/stepMotor.c ****     setRPM(step_motor_timer, 300);
+ 172              		.loc 1 43 22 is_stmt 0 view .LVU39
+ 173 0008 034B     		ldr	r3, .L11
+ 174 000a 1C60     		str	r4, [r3]
+  44:App/Src/stepMotor.c **** }
+ 175              		.loc 1 44 5 is_stmt 1 view .LVU40
+ 176 000c 4FF49671 		mov	r1, #300
+ 177 0010 2046     		mov	r0, r4
+ 178 0012 FFF7FEFF 		bl	setRPM
+ 179              	.LVL15:
+  45:App/Src/stepMotor.c **** 
+ 180              		.loc 1 45 1 is_stmt 0 view .LVU41
+ 181 0016 10BD     		pop	{r4, pc}
+ 182              	.LVL16:
+ 183              	.L12:
+  45:App/Src/stepMotor.c **** 
+ 184              		.loc 1 45 1 view .LVU42
+ 185              		.align	2
+ 186              	.L11:
+ 187 0018 00000000 		.word	step_motor_timer
+ 188              		.cfi_endproc
+ 189              	.LFE134:
+ 191              		.section	.text.posCallback,"ax",%progbits
+ 192              		.align	1
+ 193              		.global	posCallback
+ 194              		.syntax unified
+ 195              		.thumb
+ 196              		.thumb_func
+ 198              	posCallback:
+ 199              	.LVL17:
+ 200              	.LFB137:
+  66:App/Src/stepMotor.c **** 
+  67:App/Src/stepMotor.c **** 
+  68:App/Src/stepMotor.c **** void posCallback(TIM_HandleTypeDef *htim)
+  69:App/Src/stepMotor.c **** {
+ 201              		.loc 1 69 1 is_stmt 1 view -0
+ 202              		.cfi_startproc
+ 203              		@ args = 0, pretend = 0, frame = 0
+ 204              		@ frame_needed = 0, uses_anonymous_args = 0
+ 205              		.loc 1 69 1 is_stmt 0 view .LVU44
+ 206 0000 08B5     		push	{r3, lr}
+ 207              		.cfi_def_cfa_offset 8
+ 208              		.cfi_offset 3, -8
+ 209              		.cfi_offset 14, -4
+  70:App/Src/stepMotor.c ****     if(htim->Instance == STEP_MOTOR_TIMER)
+ 210              		.loc 1 70 5 is_stmt 1 view .LVU45
+ 211              		.loc 1 70 12 is_stmt 0 view .LVU46
+ 212 0002 0268     		ldr	r2, [r0]
+ 213              		.loc 1 70 7 view .LVU47
+ 214 0004 794B     		ldr	r3, .L31
+ARM GAS  /tmp/ccbPUbiX.s 			page 6
+
+
+ 215 0006 9A42     		cmp	r2, r3
+ 216 0008 00D0     		beq	.L23
+ 217              	.LVL18:
+ 218              	.L13:
+  71:App/Src/stepMotor.c ****     {
+  72:App/Src/stepMotor.c ****         if (step_motor1_pos.active)
+  73:App/Src/stepMotor.c ****         {
+  74:App/Src/stepMotor.c ****             HAL_GPIO_TogglePin(PUL1_GPIO_Port, PUL1_Pin);
+  75:App/Src/stepMotor.c ****             step_motor1_pos.current_half_pos += step_motor1_pos.dir;
+  76:App/Src/stepMotor.c ****             step_motor1_pos.current_pos = step_motor1_pos.current_half_pos / 2;
+  77:App/Src/stepMotor.c **** 
+  78:App/Src/stepMotor.c ****             if (step_motor1_pos.current_pos == step_motor1_pos.target_pos)
+  79:App/Src/stepMotor.c ****             {
+  80:App/Src/stepMotor.c ****                 step_motor1_pos.active = 0;
+  81:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+  82:App/Src/stepMotor.c ****             }
+  83:App/Src/stepMotor.c ****             if(step_motor1_pos.return_origin)
+  84:App/Src/stepMotor.c ****             {
+  85:App/Src/stepMotor.c ****                 if(HAL_GPIO_ReadPin(LIMIT_SW1_GPIO_Port, LIMIT_SW1_Pin) == GPIO_PIN_RESET)
+  86:App/Src/stepMotor.c ****                 {
+  87:App/Src/stepMotor.c ****                     step_motor1_pos.active = 0;
+  88:App/Src/stepMotor.c ****                     step_motor1_pos.return_origin = 0;
+  89:App/Src/stepMotor.c ****                     step_motor1_pos.current_half_pos = 0;
+  90:App/Src/stepMotor.c ****                     step_motor1_pos.current_pos = 0;
+  91:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+  92:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+  93:App/Src/stepMotor.c ****                 }
+  94:App/Src/stepMotor.c ****             }
+  95:App/Src/stepMotor.c ****         }
+  96:App/Src/stepMotor.c **** 
+  97:App/Src/stepMotor.c ****         // ===== MOTOR 2 =====
+  98:App/Src/stepMotor.c ****         if (step_motor2_pos.active)
+  99:App/Src/stepMotor.c ****         {
+ 100:App/Src/stepMotor.c ****             HAL_GPIO_TogglePin(PUL2_GPIO_Port, PUL2_Pin);
+ 101:App/Src/stepMotor.c ****             step_motor2_pos.current_half_pos += step_motor2_pos.dir;
+ 102:App/Src/stepMotor.c ****             step_motor2_pos.current_pos = step_motor2_pos.current_half_pos / 2;
+ 103:App/Src/stepMotor.c **** 
+ 104:App/Src/stepMotor.c ****             if (step_motor2_pos.current_pos == step_motor2_pos.target_pos)
+ 105:App/Src/stepMotor.c ****             {
+ 106:App/Src/stepMotor.c ****                 step_motor2_pos.active = 0;
+ 107:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 108:App/Src/stepMotor.c ****             }
+ 109:App/Src/stepMotor.c ****             if(step_motor2_pos.return_origin)
+ 110:App/Src/stepMotor.c ****             {
+ 111:App/Src/stepMotor.c ****                 if(HAL_GPIO_ReadPin(LIMIT_SW2_GPIO_Port, LIMIT_SW2_Pin) == GPIO_PIN_RESET)
+ 112:App/Src/stepMotor.c ****                 {
+ 113:App/Src/stepMotor.c ****                     step_motor2_pos.active = 0;
+ 114:App/Src/stepMotor.c ****                     step_motor2_pos.return_origin = 0;
+ 115:App/Src/stepMotor.c ****                     step_motor2_pos.current_half_pos = 0;
+ 116:App/Src/stepMotor.c ****                     step_motor2_pos.current_pos = 0;
+ 117:App/Src/stepMotor.c ****                     step_motor2_pos.target_pos = 0;
+ 118:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 119:App/Src/stepMotor.c ****                 }
+ 120:App/Src/stepMotor.c ****             }
+ 121:App/Src/stepMotor.c ****         }
+ 122:App/Src/stepMotor.c **** 
+ 123:App/Src/stepMotor.c ****         // ===== MOTOR 3 =====
+ARM GAS  /tmp/ccbPUbiX.s 			page 7
+
+
+ 124:App/Src/stepMotor.c ****         if (step_motor3_pos.active)
+ 125:App/Src/stepMotor.c ****         {
+ 126:App/Src/stepMotor.c ****             HAL_GPIO_TogglePin(PUL3_GPIO_Port, PUL3_Pin);
+ 127:App/Src/stepMotor.c ****             step_motor3_pos.current_half_pos += step_motor3_pos.dir;
+ 128:App/Src/stepMotor.c ****             step_motor3_pos.current_pos = step_motor3_pos.current_half_pos / 2;
+ 129:App/Src/stepMotor.c **** 
+ 130:App/Src/stepMotor.c ****             if (step_motor3_pos.current_pos == step_motor3_pos.target_pos)
+ 131:App/Src/stepMotor.c ****             {
+ 132:App/Src/stepMotor.c ****                 step_motor3_pos.active = 0;
+ 133:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 134:App/Src/stepMotor.c ****             }
+ 135:App/Src/stepMotor.c ****             if(step_motor3_pos.return_origin)
+ 136:App/Src/stepMotor.c ****             {
+ 137:App/Src/stepMotor.c ****                 if(HAL_GPIO_ReadPin(LIMIT_SW3_GPIO_Port, LIMIT_SW3_Pin) == GPIO_PIN_RESET)
+ 138:App/Src/stepMotor.c ****                 {
+ 139:App/Src/stepMotor.c ****                     step_motor3_pos.active = 0;
+ 140:App/Src/stepMotor.c ****                     step_motor3_pos.return_origin = 0;
+ 141:App/Src/stepMotor.c ****                     step_motor3_pos.current_half_pos = 0;
+ 142:App/Src/stepMotor.c ****                     step_motor3_pos.current_pos = 0;
+ 143:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+ 144:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 145:App/Src/stepMotor.c ****                 }
+ 146:App/Src/stepMotor.c ****             }
+ 147:App/Src/stepMotor.c ****         }
+ 148:App/Src/stepMotor.c **** 
+ 149:App/Src/stepMotor.c ****         // ===== MOTOR 4 =====
+ 150:App/Src/stepMotor.c ****         if (step_motor4_pos.active)
+ 151:App/Src/stepMotor.c ****         {
+ 152:App/Src/stepMotor.c ****             HAL_GPIO_TogglePin(PUL4_GPIO_Port, PUL4_Pin);
+ 153:App/Src/stepMotor.c ****             step_motor4_pos.current_half_pos += step_motor4_pos.dir;
+ 154:App/Src/stepMotor.c ****             step_motor4_pos.current_pos = step_motor4_pos.current_half_pos / 2;
+ 155:App/Src/stepMotor.c **** 
+ 156:App/Src/stepMotor.c ****             if (step_motor4_pos.current_pos == step_motor4_pos.target_pos)
+ 157:App/Src/stepMotor.c ****             {
+ 158:App/Src/stepMotor.c ****                 step_motor4_pos.active = 0;
+ 159:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 160:App/Src/stepMotor.c ****             }
+ 161:App/Src/stepMotor.c ****             if(step_motor4_pos.return_origin)
+ 162:App/Src/stepMotor.c ****             {
+ 163:App/Src/stepMotor.c ****                 if(HAL_GPIO_ReadPin(LIMIT_SW4_GPIO_Port, LIMIT_SW4_Pin) == GPIO_PIN_RESET)
+ 164:App/Src/stepMotor.c ****                 {
+ 165:App/Src/stepMotor.c ****                     step_motor4_pos.active = 0;
+ 166:App/Src/stepMotor.c ****                     step_motor4_pos.return_origin = 0;
+ 167:App/Src/stepMotor.c ****                     step_motor4_pos.current_half_pos = 0;
+ 168:App/Src/stepMotor.c ****                     step_motor4_pos.current_pos = 0;
+ 169:App/Src/stepMotor.c ****                     step_motor4_pos.target_pos = 0;
+ 170:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 171:App/Src/stepMotor.c ****                 }
+ 172:App/Src/stepMotor.c ****             }
+ 173:App/Src/stepMotor.c ****         }
+ 174:App/Src/stepMotor.c ****     }
+ 175:App/Src/stepMotor.c **** }
+ 219              		.loc 1 175 1 view .LVU48
+ 220 000a 08BD     		pop	{r3, pc}
+ 221              	.LVL19:
+ 222              	.L23:
+  72:App/Src/stepMotor.c ****         {
+ARM GAS  /tmp/ccbPUbiX.s 			page 8
+
+
+ 223              		.loc 1 72 9 is_stmt 1 view .LVU49
+  72:App/Src/stepMotor.c ****         {
+ 224              		.loc 1 72 28 is_stmt 0 view .LVU50
+ 225 000c 784B     		ldr	r3, .L31+4
+ 226 000e 93F90D30 		ldrsb	r3, [r3, #13]
+  72:App/Src/stepMotor.c ****         {
+ 227              		.loc 1 72 12 view .LVU51
+ 228 0012 002B     		cmp	r3, #0
+ 229 0014 3DD1     		bne	.L24
+ 230              	.LVL20:
+ 231              	.L15:
+  98:App/Src/stepMotor.c ****         {
+ 232              		.loc 1 98 9 is_stmt 1 view .LVU52
+  98:App/Src/stepMotor.c ****         {
+ 233              		.loc 1 98 28 is_stmt 0 view .LVU53
+ 234 0016 774B     		ldr	r3, .L31+8
+ 235 0018 93F90D30 		ldrsb	r3, [r3, #13]
+  98:App/Src/stepMotor.c ****         {
+ 236              		.loc 1 98 12 view .LVU54
+ 237 001c 002B     		cmp	r3, #0
+ 238 001e 6DD1     		bne	.L25
+ 239              	.L17:
+ 124:App/Src/stepMotor.c ****         {
+ 240              		.loc 1 124 9 is_stmt 1 view .LVU55
+ 124:App/Src/stepMotor.c ****         {
+ 241              		.loc 1 124 28 is_stmt 0 view .LVU56
+ 242 0020 754B     		ldr	r3, .L31+12
+ 243 0022 93F90D30 		ldrsb	r3, [r3, #13]
+ 124:App/Src/stepMotor.c ****         {
+ 244              		.loc 1 124 12 view .LVU57
+ 245 0026 002B     		cmp	r3, #0
+ 246 0028 40F09F80 		bne	.L26
+ 247              	.L19:
+ 150:App/Src/stepMotor.c ****         {
+ 248              		.loc 1 150 9 is_stmt 1 view .LVU58
+ 150:App/Src/stepMotor.c ****         {
+ 249              		.loc 1 150 28 is_stmt 0 view .LVU59
+ 250 002c 734B     		ldr	r3, .L31+16
+ 251 002e 93F90D30 		ldrsb	r3, [r3, #13]
+ 150:App/Src/stepMotor.c ****         {
+ 252              		.loc 1 150 12 view .LVU60
+ 253 0032 002B     		cmp	r3, #0
+ 254 0034 E9D0     		beq	.L13
+ 152:App/Src/stepMotor.c ****             step_motor4_pos.current_half_pos += step_motor4_pos.dir;
+ 255              		.loc 1 152 13 is_stmt 1 view .LVU61
+ 256 0036 4FF40051 		mov	r1, #8192
+ 257 003a 7148     		ldr	r0, .L31+20
+ 258 003c FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 259              	.LVL21:
+ 153:App/Src/stepMotor.c ****             step_motor4_pos.current_pos = step_motor4_pos.current_half_pos / 2;
+ 260              		.loc 1 153 13 view .LVU62
+ 153:App/Src/stepMotor.c ****             step_motor4_pos.current_pos = step_motor4_pos.current_half_pos / 2;
+ 261              		.loc 1 153 28 is_stmt 0 view .LVU63
+ 262 0040 6E4A     		ldr	r2, .L31+16
+ 263 0042 1368     		ldr	r3, [r2]
+ 153:App/Src/stepMotor.c ****             step_motor4_pos.current_pos = step_motor4_pos.current_half_pos / 2;
+ 264              		.loc 1 153 64 view .LVU64
+ARM GAS  /tmp/ccbPUbiX.s 			page 9
+
+
+ 265 0044 92F90C10 		ldrsb	r1, [r2, #12]
+ 153:App/Src/stepMotor.c ****             step_motor4_pos.current_pos = step_motor4_pos.current_half_pos / 2;
+ 266              		.loc 1 153 46 view .LVU65
+ 267 0048 0B44     		add	r3, r3, r1
+ 268 004a 1360     		str	r3, [r2]
+ 154:App/Src/stepMotor.c **** 
+ 269              		.loc 1 154 13 is_stmt 1 view .LVU66
+ 154:App/Src/stepMotor.c **** 
+ 270              		.loc 1 154 76 is_stmt 0 view .LVU67
+ 271 004c 03EBD373 		add	r3, r3, r3, lsr #31
+ 272 0050 5B10     		asrs	r3, r3, #1
+ 154:App/Src/stepMotor.c **** 
+ 273              		.loc 1 154 41 view .LVU68
+ 274 0052 9360     		str	r3, [r2, #8]
+ 156:App/Src/stepMotor.c ****             {
+ 275              		.loc 1 156 13 is_stmt 1 view .LVU69
+ 156:App/Src/stepMotor.c ****             {
+ 276              		.loc 1 156 63 is_stmt 0 view .LVU70
+ 277 0054 5268     		ldr	r2, [r2, #4]
+ 156:App/Src/stepMotor.c ****             {
+ 278              		.loc 1 156 16 view .LVU71
+ 279 0056 9342     		cmp	r3, r2
+ 280 0058 00F0BF80 		beq	.L27
+ 281              	.L21:
+ 161:App/Src/stepMotor.c ****             {
+ 282              		.loc 1 161 13 is_stmt 1 view .LVU72
+ 161:App/Src/stepMotor.c ****             {
+ 283              		.loc 1 161 31 is_stmt 0 view .LVU73
+ 284 005c 674B     		ldr	r3, .L31+16
+ 285 005e 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 161:App/Src/stepMotor.c ****             {
+ 286              		.loc 1 161 15 view .LVU74
+ 287 0060 002B     		cmp	r3, #0
+ 288 0062 D2D0     		beq	.L13
+ 163:App/Src/stepMotor.c ****                 {
+ 289              		.loc 1 163 17 is_stmt 1 view .LVU75
+ 163:App/Src/stepMotor.c ****                 {
+ 290              		.loc 1 163 20 is_stmt 0 view .LVU76
+ 291 0064 4FF48071 		mov	r1, #256
+ 292 0068 6648     		ldr	r0, .L31+24
+ 293 006a FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 294              	.LVL22:
+ 163:App/Src/stepMotor.c ****                 {
+ 295              		.loc 1 163 19 discriminator 1 view .LVU77
+ 296 006e 0028     		cmp	r0, #0
+ 297 0070 CBD1     		bne	.L13
+ 165:App/Src/stepMotor.c ****                     step_motor4_pos.return_origin = 0;
+ 298              		.loc 1 165 21 is_stmt 1 view .LVU78
+ 165:App/Src/stepMotor.c ****                     step_motor4_pos.return_origin = 0;
+ 299              		.loc 1 165 44 is_stmt 0 view .LVU79
+ 300 0072 624B     		ldr	r3, .L31+16
+ 301 0074 0246     		mov	r2, r0
+ 302 0076 5873     		strb	r0, [r3, #13]
+ 166:App/Src/stepMotor.c ****                     step_motor4_pos.current_half_pos = 0;
+ 303              		.loc 1 166 21 is_stmt 1 view .LVU80
+ 166:App/Src/stepMotor.c ****                     step_motor4_pos.current_half_pos = 0;
+ 304              		.loc 1 166 51 is_stmt 0 view .LVU81
+ARM GAS  /tmp/ccbPUbiX.s 			page 10
+
+
+ 305 0078 9873     		strb	r0, [r3, #14]
+ 167:App/Src/stepMotor.c ****                     step_motor4_pos.current_pos = 0;
+ 306              		.loc 1 167 21 is_stmt 1 view .LVU82
+ 167:App/Src/stepMotor.c ****                     step_motor4_pos.current_pos = 0;
+ 307              		.loc 1 167 54 is_stmt 0 view .LVU83
+ 308 007a 1860     		str	r0, [r3]
+ 168:App/Src/stepMotor.c ****                     step_motor4_pos.target_pos = 0;
+ 309              		.loc 1 168 21 is_stmt 1 view .LVU84
+ 168:App/Src/stepMotor.c ****                     step_motor4_pos.target_pos = 0;
+ 310              		.loc 1 168 49 is_stmt 0 view .LVU85
+ 311 007c 9860     		str	r0, [r3, #8]
+ 169:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 312              		.loc 1 169 21 is_stmt 1 view .LVU86
+ 169:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 313              		.loc 1 169 48 is_stmt 0 view .LVU87
+ 314 007e 5860     		str	r0, [r3, #4]
+ 170:App/Src/stepMotor.c ****                 }
+ 315              		.loc 1 170 21 is_stmt 1 view .LVU88
+ 316 0080 4FF40051 		mov	r1, #8192
+ 317 0084 00F18040 		add	r0, r0, #1073741824
+ 318 0088 00F50430 		add	r0, r0, #135168
+ 319 008c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 320              	.LVL23:
+ 321              		.loc 1 175 1 is_stmt 0 view .LVU89
+ 322 0090 BBE7     		b	.L13
+ 323              	.LVL24:
+ 324              	.L24:
+  74:App/Src/stepMotor.c ****             step_motor1_pos.current_half_pos += step_motor1_pos.dir;
+ 325              		.loc 1 74 13 is_stmt 1 view .LVU90
+ 326 0092 4FF40071 		mov	r1, #512
+ 327 0096 5A48     		ldr	r0, .L31+20
+ 328              	.LVL25:
+  74:App/Src/stepMotor.c ****             step_motor1_pos.current_half_pos += step_motor1_pos.dir;
+ 329              		.loc 1 74 13 is_stmt 0 view .LVU91
+ 330 0098 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 331              	.LVL26:
+  75:App/Src/stepMotor.c ****             step_motor1_pos.current_pos = step_motor1_pos.current_half_pos / 2;
+ 332              		.loc 1 75 13 is_stmt 1 view .LVU92
+  75:App/Src/stepMotor.c ****             step_motor1_pos.current_pos = step_motor1_pos.current_half_pos / 2;
+ 333              		.loc 1 75 28 is_stmt 0 view .LVU93
+ 334 009c 544A     		ldr	r2, .L31+4
+ 335 009e 1368     		ldr	r3, [r2]
+  75:App/Src/stepMotor.c ****             step_motor1_pos.current_pos = step_motor1_pos.current_half_pos / 2;
+ 336              		.loc 1 75 64 view .LVU94
+ 337 00a0 92F90C10 		ldrsb	r1, [r2, #12]
+  75:App/Src/stepMotor.c ****             step_motor1_pos.current_pos = step_motor1_pos.current_half_pos / 2;
+ 338              		.loc 1 75 46 view .LVU95
+ 339 00a4 0B44     		add	r3, r3, r1
+ 340 00a6 1360     		str	r3, [r2]
+  76:App/Src/stepMotor.c **** 
+ 341              		.loc 1 76 13 is_stmt 1 view .LVU96
+  76:App/Src/stepMotor.c **** 
+ 342              		.loc 1 76 76 is_stmt 0 view .LVU97
+ 343 00a8 03EBD373 		add	r3, r3, r3, lsr #31
+ 344 00ac 5B10     		asrs	r3, r3, #1
+  76:App/Src/stepMotor.c **** 
+ 345              		.loc 1 76 41 view .LVU98
+ARM GAS  /tmp/ccbPUbiX.s 			page 11
+
+
+ 346 00ae 9360     		str	r3, [r2, #8]
+  78:App/Src/stepMotor.c ****             {
+ 347              		.loc 1 78 13 is_stmt 1 view .LVU99
+  78:App/Src/stepMotor.c ****             {
+ 348              		.loc 1 78 63 is_stmt 0 view .LVU100
+ 349 00b0 5268     		ldr	r2, [r2, #4]
+  78:App/Src/stepMotor.c ****             {
+ 350              		.loc 1 78 16 view .LVU101
+ 351 00b2 9342     		cmp	r3, r2
+ 352 00b4 19D0     		beq	.L28
+ 353              	.L16:
+  83:App/Src/stepMotor.c ****             {
+ 354              		.loc 1 83 13 is_stmt 1 view .LVU102
+  83:App/Src/stepMotor.c ****             {
+ 355              		.loc 1 83 31 is_stmt 0 view .LVU103
+ 356 00b6 4E4B     		ldr	r3, .L31+4
+ 357 00b8 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+  83:App/Src/stepMotor.c ****             {
+ 358              		.loc 1 83 15 view .LVU104
+ 359 00ba 002B     		cmp	r3, #0
+ 360 00bc ABD0     		beq	.L15
+  85:App/Src/stepMotor.c ****                 {
+ 361              		.loc 1 85 17 is_stmt 1 view .LVU105
+  85:App/Src/stepMotor.c ****                 {
+ 362              		.loc 1 85 20 is_stmt 0 view .LVU106
+ 363 00be 2021     		movs	r1, #32
+ 364 00c0 5048     		ldr	r0, .L31+24
+ 365 00c2 FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 366              	.LVL27:
+  85:App/Src/stepMotor.c ****                 {
+ 367              		.loc 1 85 19 discriminator 1 view .LVU107
+ 368 00c6 0028     		cmp	r0, #0
+ 369 00c8 A5D1     		bne	.L15
+  87:App/Src/stepMotor.c ****                     step_motor1_pos.return_origin = 0;
+ 370              		.loc 1 87 21 is_stmt 1 view .LVU108
+  87:App/Src/stepMotor.c ****                     step_motor1_pos.return_origin = 0;
+ 371              		.loc 1 87 44 is_stmt 0 view .LVU109
+ 372 00ca 494B     		ldr	r3, .L31+4
+ 373 00cc 0246     		mov	r2, r0
+ 374 00ce 5873     		strb	r0, [r3, #13]
+  88:App/Src/stepMotor.c ****                     step_motor1_pos.current_half_pos = 0;
+ 375              		.loc 1 88 21 is_stmt 1 view .LVU110
+  88:App/Src/stepMotor.c ****                     step_motor1_pos.current_half_pos = 0;
+ 376              		.loc 1 88 51 is_stmt 0 view .LVU111
+ 377 00d0 9873     		strb	r0, [r3, #14]
+  89:App/Src/stepMotor.c ****                     step_motor1_pos.current_pos = 0;
+ 378              		.loc 1 89 21 is_stmt 1 view .LVU112
+  89:App/Src/stepMotor.c ****                     step_motor1_pos.current_pos = 0;
+ 379              		.loc 1 89 54 is_stmt 0 view .LVU113
+ 380 00d2 1860     		str	r0, [r3]
+  90:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+ 381              		.loc 1 90 21 is_stmt 1 view .LVU114
+  90:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+ 382              		.loc 1 90 49 is_stmt 0 view .LVU115
+ 383 00d4 9860     		str	r0, [r3, #8]
+  91:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+ 384              		.loc 1 91 21 is_stmt 1 view .LVU116
+ARM GAS  /tmp/ccbPUbiX.s 			page 12
+
+
+  91:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+ 385              		.loc 1 91 48 is_stmt 0 view .LVU117
+ 386 00d6 5860     		str	r0, [r3, #4]
+  92:App/Src/stepMotor.c ****                 }
+ 387              		.loc 1 92 21 is_stmt 1 view .LVU118
+ 388 00d8 4FF40071 		mov	r1, #512
+ 389 00dc 00F18040 		add	r0, r0, #1073741824
+ 390 00e0 00F50430 		add	r0, r0, #135168
+ 391 00e4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 392              	.LVL28:
+ 393 00e8 95E7     		b	.L15
+ 394              	.L28:
+  80:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+ 395              		.loc 1 80 17 view .LVU119
+  80:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL1_GPIO_Port, PUL1_Pin, GPIO_PIN_RESET);
+ 396              		.loc 1 80 40 is_stmt 0 view .LVU120
+ 397 00ea 0022     		movs	r2, #0
+ 398 00ec 404B     		ldr	r3, .L31+4
+ 399 00ee 5A73     		strb	r2, [r3, #13]
+  81:App/Src/stepMotor.c ****             }
+ 400              		.loc 1 81 17 is_stmt 1 view .LVU121
+ 401 00f0 4FF40071 		mov	r1, #512
+ 402 00f4 4248     		ldr	r0, .L31+20
+ 403 00f6 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 404              	.LVL29:
+ 405 00fa DCE7     		b	.L16
+ 406              	.L25:
+ 100:App/Src/stepMotor.c ****             step_motor2_pos.current_half_pos += step_motor2_pos.dir;
+ 407              		.loc 1 100 13 view .LVU122
+ 408 00fc 4FF40061 		mov	r1, #2048
+ 409 0100 3F48     		ldr	r0, .L31+20
+ 410 0102 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 411              	.LVL30:
+ 101:App/Src/stepMotor.c ****             step_motor2_pos.current_pos = step_motor2_pos.current_half_pos / 2;
+ 412              		.loc 1 101 13 view .LVU123
+ 101:App/Src/stepMotor.c ****             step_motor2_pos.current_pos = step_motor2_pos.current_half_pos / 2;
+ 413              		.loc 1 101 28 is_stmt 0 view .LVU124
+ 414 0106 3B4A     		ldr	r2, .L31+8
+ 415 0108 1368     		ldr	r3, [r2]
+ 101:App/Src/stepMotor.c ****             step_motor2_pos.current_pos = step_motor2_pos.current_half_pos / 2;
+ 416              		.loc 1 101 64 view .LVU125
+ 417 010a 92F90C10 		ldrsb	r1, [r2, #12]
+ 101:App/Src/stepMotor.c ****             step_motor2_pos.current_pos = step_motor2_pos.current_half_pos / 2;
+ 418              		.loc 1 101 46 view .LVU126
+ 419 010e 0B44     		add	r3, r3, r1
+ 420 0110 1360     		str	r3, [r2]
+ 102:App/Src/stepMotor.c **** 
+ 421              		.loc 1 102 13 is_stmt 1 view .LVU127
+ 102:App/Src/stepMotor.c **** 
+ 422              		.loc 1 102 76 is_stmt 0 view .LVU128
+ 423 0112 03EBD373 		add	r3, r3, r3, lsr #31
+ 424 0116 5B10     		asrs	r3, r3, #1
+ 102:App/Src/stepMotor.c **** 
+ 425              		.loc 1 102 41 view .LVU129
+ 426 0118 9360     		str	r3, [r2, #8]
+ 104:App/Src/stepMotor.c ****             {
+ 427              		.loc 1 104 13 is_stmt 1 view .LVU130
+ARM GAS  /tmp/ccbPUbiX.s 			page 13
+
+
+ 104:App/Src/stepMotor.c ****             {
+ 428              		.loc 1 104 63 is_stmt 0 view .LVU131
+ 429 011a 5268     		ldr	r2, [r2, #4]
+ 104:App/Src/stepMotor.c ****             {
+ 430              		.loc 1 104 16 view .LVU132
+ 431 011c 9342     		cmp	r3, r2
+ 432 011e 1BD0     		beq	.L29
+ 433              	.L18:
+ 109:App/Src/stepMotor.c ****             {
+ 434              		.loc 1 109 13 is_stmt 1 view .LVU133
+ 109:App/Src/stepMotor.c ****             {
+ 435              		.loc 1 109 31 is_stmt 0 view .LVU134
+ 436 0120 344B     		ldr	r3, .L31+8
+ 437 0122 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 109:App/Src/stepMotor.c ****             {
+ 438              		.loc 1 109 15 view .LVU135
+ 439 0124 002B     		cmp	r3, #0
+ 440 0126 3FF47BAF 		beq	.L17
+ 111:App/Src/stepMotor.c ****                 {
+ 441              		.loc 1 111 17 is_stmt 1 view .LVU136
+ 111:App/Src/stepMotor.c ****                 {
+ 442              		.loc 1 111 20 is_stmt 0 view .LVU137
+ 443 012a 4021     		movs	r1, #64
+ 444 012c 3548     		ldr	r0, .L31+24
+ 445 012e FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 446              	.LVL31:
+ 111:App/Src/stepMotor.c ****                 {
+ 447              		.loc 1 111 19 discriminator 1 view .LVU138
+ 448 0132 0028     		cmp	r0, #0
+ 449 0134 7FF474AF 		bne	.L17
+ 113:App/Src/stepMotor.c ****                     step_motor2_pos.return_origin = 0;
+ 450              		.loc 1 113 21 is_stmt 1 view .LVU139
+ 113:App/Src/stepMotor.c ****                     step_motor2_pos.return_origin = 0;
+ 451              		.loc 1 113 44 is_stmt 0 view .LVU140
+ 452 0138 2E4B     		ldr	r3, .L31+8
+ 453 013a 0246     		mov	r2, r0
+ 454 013c 5873     		strb	r0, [r3, #13]
+ 114:App/Src/stepMotor.c ****                     step_motor2_pos.current_half_pos = 0;
+ 455              		.loc 1 114 21 is_stmt 1 view .LVU141
+ 114:App/Src/stepMotor.c ****                     step_motor2_pos.current_half_pos = 0;
+ 456              		.loc 1 114 51 is_stmt 0 view .LVU142
+ 457 013e 9873     		strb	r0, [r3, #14]
+ 115:App/Src/stepMotor.c ****                     step_motor2_pos.current_pos = 0;
+ 458              		.loc 1 115 21 is_stmt 1 view .LVU143
+ 115:App/Src/stepMotor.c ****                     step_motor2_pos.current_pos = 0;
+ 459              		.loc 1 115 54 is_stmt 0 view .LVU144
+ 460 0140 1860     		str	r0, [r3]
+ 116:App/Src/stepMotor.c ****                     step_motor2_pos.target_pos = 0;
+ 461              		.loc 1 116 21 is_stmt 1 view .LVU145
+ 116:App/Src/stepMotor.c ****                     step_motor2_pos.target_pos = 0;
+ 462              		.loc 1 116 49 is_stmt 0 view .LVU146
+ 463 0142 9860     		str	r0, [r3, #8]
+ 117:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 464              		.loc 1 117 21 is_stmt 1 view .LVU147
+ 117:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 465              		.loc 1 117 48 is_stmt 0 view .LVU148
+ 466 0144 5860     		str	r0, [r3, #4]
+ARM GAS  /tmp/ccbPUbiX.s 			page 14
+
+
+ 118:App/Src/stepMotor.c ****                 }
+ 467              		.loc 1 118 21 is_stmt 1 view .LVU149
+ 468 0146 4FF40061 		mov	r1, #2048
+ 469 014a 00F18040 		add	r0, r0, #1073741824
+ 470 014e 00F50430 		add	r0, r0, #135168
+ 471 0152 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 472              	.LVL32:
+ 473 0156 63E7     		b	.L17
+ 474              	.L29:
+ 106:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 475              		.loc 1 106 17 view .LVU150
+ 106:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL2_GPIO_Port, PUL2_Pin, GPIO_PIN_RESET);
+ 476              		.loc 1 106 40 is_stmt 0 view .LVU151
+ 477 0158 0022     		movs	r2, #0
+ 478 015a 264B     		ldr	r3, .L31+8
+ 479 015c 5A73     		strb	r2, [r3, #13]
+ 107:App/Src/stepMotor.c ****             }
+ 480              		.loc 1 107 17 is_stmt 1 view .LVU152
+ 481 015e 4FF40061 		mov	r1, #2048
+ 482 0162 2748     		ldr	r0, .L31+20
+ 483 0164 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 484              	.LVL33:
+ 485 0168 DAE7     		b	.L18
+ 486              	.L26:
+ 126:App/Src/stepMotor.c ****             step_motor3_pos.current_half_pos += step_motor3_pos.dir;
+ 487              		.loc 1 126 13 view .LVU153
+ 488 016a 4FF48051 		mov	r1, #4096
+ 489 016e 2448     		ldr	r0, .L31+20
+ 490 0170 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 491              	.LVL34:
+ 127:App/Src/stepMotor.c ****             step_motor3_pos.current_pos = step_motor3_pos.current_half_pos / 2;
+ 492              		.loc 1 127 13 view .LVU154
+ 127:App/Src/stepMotor.c ****             step_motor3_pos.current_pos = step_motor3_pos.current_half_pos / 2;
+ 493              		.loc 1 127 28 is_stmt 0 view .LVU155
+ 494 0174 204A     		ldr	r2, .L31+12
+ 495 0176 1368     		ldr	r3, [r2]
+ 127:App/Src/stepMotor.c ****             step_motor3_pos.current_pos = step_motor3_pos.current_half_pos / 2;
+ 496              		.loc 1 127 64 view .LVU156
+ 497 0178 92F90C10 		ldrsb	r1, [r2, #12]
+ 127:App/Src/stepMotor.c ****             step_motor3_pos.current_pos = step_motor3_pos.current_half_pos / 2;
+ 498              		.loc 1 127 46 view .LVU157
+ 499 017c 0B44     		add	r3, r3, r1
+ 500 017e 1360     		str	r3, [r2]
+ 128:App/Src/stepMotor.c **** 
+ 501              		.loc 1 128 13 is_stmt 1 view .LVU158
+ 128:App/Src/stepMotor.c **** 
+ 502              		.loc 1 128 76 is_stmt 0 view .LVU159
+ 503 0180 03EBD373 		add	r3, r3, r3, lsr #31
+ 504 0184 5B10     		asrs	r3, r3, #1
+ 128:App/Src/stepMotor.c **** 
+ 505              		.loc 1 128 41 view .LVU160
+ 506 0186 9360     		str	r3, [r2, #8]
+ 130:App/Src/stepMotor.c ****             {
+ 507              		.loc 1 130 13 is_stmt 1 view .LVU161
+ 130:App/Src/stepMotor.c ****             {
+ 508              		.loc 1 130 63 is_stmt 0 view .LVU162
+ 509 0188 5268     		ldr	r2, [r2, #4]
+ARM GAS  /tmp/ccbPUbiX.s 			page 15
+
+
+ 130:App/Src/stepMotor.c ****             {
+ 510              		.loc 1 130 16 view .LVU163
+ 511 018a 9342     		cmp	r3, r2
+ 512 018c 1CD0     		beq	.L30
+ 513              	.L20:
+ 135:App/Src/stepMotor.c ****             {
+ 514              		.loc 1 135 13 is_stmt 1 view .LVU164
+ 135:App/Src/stepMotor.c ****             {
+ 515              		.loc 1 135 31 is_stmt 0 view .LVU165
+ 516 018e 1A4B     		ldr	r3, .L31+12
+ 517 0190 9B7B     		ldrb	r3, [r3, #14]	@ zero_extendqisi2
+ 135:App/Src/stepMotor.c ****             {
+ 518              		.loc 1 135 15 view .LVU166
+ 519 0192 002B     		cmp	r3, #0
+ 520 0194 3FF44AAF 		beq	.L19
+ 137:App/Src/stepMotor.c ****                 {
+ 521              		.loc 1 137 17 is_stmt 1 view .LVU167
+ 137:App/Src/stepMotor.c ****                 {
+ 522              		.loc 1 137 20 is_stmt 0 view .LVU168
+ 523 0198 8021     		movs	r1, #128
+ 524 019a 1A48     		ldr	r0, .L31+24
+ 525 019c FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 526              	.LVL35:
+ 137:App/Src/stepMotor.c ****                 {
+ 527              		.loc 1 137 19 discriminator 1 view .LVU169
+ 528 01a0 0028     		cmp	r0, #0
+ 529 01a2 7FF443AF 		bne	.L19
+ 139:App/Src/stepMotor.c ****                     step_motor3_pos.return_origin = 0;
+ 530              		.loc 1 139 21 is_stmt 1 view .LVU170
+ 139:App/Src/stepMotor.c ****                     step_motor3_pos.return_origin = 0;
+ 531              		.loc 1 139 44 is_stmt 0 view .LVU171
+ 532 01a6 144B     		ldr	r3, .L31+12
+ 533 01a8 0246     		mov	r2, r0
+ 534 01aa 5873     		strb	r0, [r3, #13]
+ 140:App/Src/stepMotor.c ****                     step_motor3_pos.current_half_pos = 0;
+ 535              		.loc 1 140 21 is_stmt 1 view .LVU172
+ 140:App/Src/stepMotor.c ****                     step_motor3_pos.current_half_pos = 0;
+ 536              		.loc 1 140 51 is_stmt 0 view .LVU173
+ 537 01ac 9873     		strb	r0, [r3, #14]
+ 141:App/Src/stepMotor.c ****                     step_motor3_pos.current_pos = 0;
+ 538              		.loc 1 141 21 is_stmt 1 view .LVU174
+ 141:App/Src/stepMotor.c ****                     step_motor3_pos.current_pos = 0;
+ 539              		.loc 1 141 54 is_stmt 0 view .LVU175
+ 540 01ae 1860     		str	r0, [r3]
+ 142:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+ 541              		.loc 1 142 21 is_stmt 1 view .LVU176
+ 142:App/Src/stepMotor.c ****                     step_motor1_pos.target_pos = 0;
+ 542              		.loc 1 142 49 is_stmt 0 view .LVU177
+ 543 01b0 9860     		str	r0, [r3, #8]
+ 143:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 544              		.loc 1 143 21 is_stmt 1 view .LVU178
+ 143:App/Src/stepMotor.c ****                     HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 545              		.loc 1 143 48 is_stmt 0 view .LVU179
+ 546 01b2 0F4B     		ldr	r3, .L31+4
+ 547 01b4 5860     		str	r0, [r3, #4]
+ 144:App/Src/stepMotor.c ****                 }
+ 548              		.loc 1 144 21 is_stmt 1 view .LVU180
+ARM GAS  /tmp/ccbPUbiX.s 			page 16
+
+
+ 549 01b6 4FF48051 		mov	r1, #4096
+ 550 01ba 00F18040 		add	r0, r0, #1073741824
+ 551 01be 00F50430 		add	r0, r0, #135168
+ 552 01c2 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 553              	.LVL36:
+ 554 01c6 31E7     		b	.L19
+ 555              	.L30:
+ 132:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 556              		.loc 1 132 17 view .LVU181
+ 132:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL3_GPIO_Port, PUL3_Pin, GPIO_PIN_RESET);
+ 557              		.loc 1 132 40 is_stmt 0 view .LVU182
+ 558 01c8 0022     		movs	r2, #0
+ 559 01ca 0B4B     		ldr	r3, .L31+12
+ 560 01cc 5A73     		strb	r2, [r3, #13]
+ 133:App/Src/stepMotor.c ****             }
+ 561              		.loc 1 133 17 is_stmt 1 view .LVU183
+ 562 01ce 4FF48051 		mov	r1, #4096
+ 563 01d2 0B48     		ldr	r0, .L31+20
+ 564 01d4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 565              	.LVL37:
+ 566 01d8 D9E7     		b	.L20
+ 567              	.L27:
+ 158:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 568              		.loc 1 158 17 view .LVU184
+ 158:App/Src/stepMotor.c ****                 HAL_GPIO_WritePin(PUL4_GPIO_Port, PUL4_Pin, GPIO_PIN_RESET);
+ 569              		.loc 1 158 40 is_stmt 0 view .LVU185
+ 570 01da 0022     		movs	r2, #0
+ 571 01dc 074B     		ldr	r3, .L31+16
+ 572 01de 5A73     		strb	r2, [r3, #13]
+ 159:App/Src/stepMotor.c ****             }
+ 573              		.loc 1 159 17 is_stmt 1 view .LVU186
+ 574 01e0 4FF40051 		mov	r1, #8192
+ 575 01e4 0648     		ldr	r0, .L31+20
+ 576 01e6 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 577              	.LVL38:
+ 578 01ea 37E7     		b	.L21
+ 579              	.L32:
+ 580              		.align	2
+ 581              	.L31:
+ 582 01ec 00000140 		.word	1073807360
+ 583 01f0 00000000 		.word	step_motor1_pos
+ 584 01f4 00000000 		.word	step_motor2_pos
+ 585 01f8 00000000 		.word	step_motor3_pos
+ 586 01fc 00000000 		.word	step_motor4_pos
+ 587 0200 00100240 		.word	1073876992
+ 588 0204 00180240 		.word	1073879040
+ 589              		.cfi_endproc
+ 590              	.LFE137:
+ 592              		.section	.text.setMotorPos1,"ax",%progbits
+ 593              		.align	1
+ 594              		.global	setMotorPos1
+ 595              		.syntax unified
+ 596              		.thumb
+ 597              		.thumb_func
+ 599              	setMotorPos1:
+ 600              	.LVL39:
+ 601              	.LFB138:
+ARM GAS  /tmp/ccbPUbiX.s 			page 17
+
+
+ 176:App/Src/stepMotor.c **** 
+ 177:App/Src/stepMotor.c **** void setMotorPos1(int32_t pos)
+ 178:App/Src/stepMotor.c **** {
+ 602              		.loc 1 178 1 view -0
+ 603              		.cfi_startproc
+ 604              		@ args = 0, pretend = 0, frame = 0
+ 605              		@ frame_needed = 0, uses_anonymous_args = 0
+ 606              		.loc 1 178 1 is_stmt 0 view .LVU188
+ 607 0000 08B5     		push	{r3, lr}
+ 608              		.cfi_def_cfa_offset 8
+ 609              		.cfi_offset 3, -8
+ 610              		.cfi_offset 14, -4
+ 179:App/Src/stepMotor.c ****     step_motor1_pos.target_pos = pos;
+ 611              		.loc 1 179 5 is_stmt 1 view .LVU189
+ 612              		.loc 1 179 32 is_stmt 0 view .LVU190
+ 613 0002 0E4B     		ldr	r3, .L39
+ 614 0004 5860     		str	r0, [r3, #4]
+ 180:App/Src/stepMotor.c ****     if(step_motor1_pos.target_pos - step_motor1_pos.current_pos > 0)
+ 615              		.loc 1 180 5 is_stmt 1 view .LVU191
+ 616              		.loc 1 180 52 is_stmt 0 view .LVU192
+ 617 0006 9B68     		ldr	r3, [r3, #8]
+ 618              		.loc 1 180 35 view .LVU193
+ 619 0008 C01A     		subs	r0, r0, r3
+ 620              	.LVL40:
+ 621              		.loc 1 180 7 view .LVU194
+ 622 000a 0028     		cmp	r0, #0
+ 623 000c 02DC     		bgt	.L37
+ 181:App/Src/stepMotor.c ****     {
+ 182:App/Src/stepMotor.c ****         step_motor1_pos.dir = 1;
+ 183:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 184:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_SET);
+ 185:App/Src/stepMotor.c ****     }
+ 186:App/Src/stepMotor.c ****     else if(step_motor1_pos.target_pos - step_motor1_pos.current_pos < 0)
+ 624              		.loc 1 186 10 is_stmt 1 view .LVU195
+ 625              		.loc 1 186 12 is_stmt 0 view .LVU196
+ 626 000e 0028     		cmp	r0, #0
+ 627 0010 09DB     		blt	.L38
+ 628              	.LVL41:
+ 629              	.L33:
+ 187:App/Src/stepMotor.c ****     {
+ 188:App/Src/stepMotor.c ****         step_motor1_pos.dir = -1;
+ 189:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 190:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_RESET);
+ 191:App/Src/stepMotor.c ****     }
+ 192:App/Src/stepMotor.c **** }
+ 630              		.loc 1 192 1 view .LVU197
+ 631 0012 08BD     		pop	{r3, pc}
+ 632              	.LVL42:
+ 633              	.L37:
+ 182:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 634              		.loc 1 182 9 is_stmt 1 view .LVU198
+ 182:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 635              		.loc 1 182 29 is_stmt 0 view .LVU199
+ 636 0014 094B     		ldr	r3, .L39
+ 182:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 637              		.loc 1 182 29 view .LVU200
+ 638 0016 0121     		movs	r1, #1
+ARM GAS  /tmp/ccbPUbiX.s 			page 18
+
+
+ 639 0018 1973     		strb	r1, [r3, #12]
+ 183:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_SET);
+ 640              		.loc 1 183 9 is_stmt 1 view .LVU201
+ 183:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_SET);
+ 641              		.loc 1 183 32 is_stmt 0 view .LVU202
+ 642 001a 5973     		strb	r1, [r3, #13]
+ 184:App/Src/stepMotor.c ****     }
+ 643              		.loc 1 184 9 is_stmt 1 view .LVU203
+ 644 001c 0A46     		mov	r2, r1
+ 645 001e 0848     		ldr	r0, .L39+4
+ 646 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 647              	.LVL43:
+ 184:App/Src/stepMotor.c ****     }
+ 648              		.loc 1 184 9 is_stmt 0 view .LVU204
+ 649 0024 F5E7     		b	.L33
+ 650              	.LVL44:
+ 651              	.L38:
+ 188:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 652              		.loc 1 188 9 is_stmt 1 view .LVU205
+ 188:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 653              		.loc 1 188 29 is_stmt 0 view .LVU206
+ 654 0026 054B     		ldr	r3, .L39
+ 188:App/Src/stepMotor.c ****         step_motor1_pos.active = 1;
+ 655              		.loc 1 188 29 view .LVU207
+ 656 0028 FF22     		movs	r2, #255
+ 657 002a 1A73     		strb	r2, [r3, #12]
+ 189:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_RESET);
+ 658              		.loc 1 189 9 is_stmt 1 view .LVU208
+ 189:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, GPIO_PIN_RESET);
+ 659              		.loc 1 189 32 is_stmt 0 view .LVU209
+ 660 002c 0121     		movs	r1, #1
+ 661 002e 5973     		strb	r1, [r3, #13]
+ 190:App/Src/stepMotor.c ****     }
+ 662              		.loc 1 190 9 is_stmt 1 view .LVU210
+ 663 0030 0022     		movs	r2, #0
+ 664 0032 0348     		ldr	r0, .L39+4
+ 665 0034 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 666              	.LVL45:
+ 667              		.loc 1 192 1 is_stmt 0 view .LVU211
+ 668 0038 EBE7     		b	.L33
+ 669              	.L40:
+ 670 003a 00BF     		.align	2
+ 671              	.L39:
+ 672 003c 00000000 		.word	step_motor1_pos
+ 673 0040 00100240 		.word	1073876992
+ 674              		.cfi_endproc
+ 675              	.LFE138:
+ 677              		.section	.text.setMotorPos2,"ax",%progbits
+ 678              		.align	1
+ 679              		.global	setMotorPos2
+ 680              		.syntax unified
+ 681              		.thumb
+ 682              		.thumb_func
+ 684              	setMotorPos2:
+ 685              	.LVL46:
+ 686              	.LFB139:
+ 193:App/Src/stepMotor.c **** 
+ARM GAS  /tmp/ccbPUbiX.s 			page 19
+
+
+ 194:App/Src/stepMotor.c **** void setMotorPos2(int32_t pos)
+ 195:App/Src/stepMotor.c **** {
+ 687              		.loc 1 195 1 is_stmt 1 view -0
+ 688              		.cfi_startproc
+ 689              		@ args = 0, pretend = 0, frame = 0
+ 690              		@ frame_needed = 0, uses_anonymous_args = 0
+ 691              		.loc 1 195 1 is_stmt 0 view .LVU213
+ 692 0000 08B5     		push	{r3, lr}
+ 693              		.cfi_def_cfa_offset 8
+ 694              		.cfi_offset 3, -8
+ 695              		.cfi_offset 14, -4
+ 196:App/Src/stepMotor.c ****     step_motor2_pos.target_pos = pos;
+ 696              		.loc 1 196 5 is_stmt 1 view .LVU214
+ 697              		.loc 1 196 32 is_stmt 0 view .LVU215
+ 698 0002 0E4B     		ldr	r3, .L47
+ 699 0004 5860     		str	r0, [r3, #4]
+ 197:App/Src/stepMotor.c ****     if(step_motor2_pos.target_pos - step_motor2_pos.current_pos > 0)
+ 700              		.loc 1 197 5 is_stmt 1 view .LVU216
+ 701              		.loc 1 197 52 is_stmt 0 view .LVU217
+ 702 0006 9B68     		ldr	r3, [r3, #8]
+ 703              		.loc 1 197 35 view .LVU218
+ 704 0008 C01A     		subs	r0, r0, r3
+ 705              	.LVL47:
+ 706              		.loc 1 197 7 view .LVU219
+ 707 000a 0028     		cmp	r0, #0
+ 708 000c 02DC     		bgt	.L45
+ 198:App/Src/stepMotor.c ****     {
+ 199:App/Src/stepMotor.c ****         step_motor2_pos.dir = 1;
+ 200:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 201:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_SET);
+ 202:App/Src/stepMotor.c ****     }
+ 203:App/Src/stepMotor.c ****     else if(step_motor2_pos.target_pos - step_motor2_pos.current_pos < 0)
+ 709              		.loc 1 203 10 is_stmt 1 view .LVU220
+ 710              		.loc 1 203 12 is_stmt 0 view .LVU221
+ 711 000e 0028     		cmp	r0, #0
+ 712 0010 09DB     		blt	.L46
+ 713              	.LVL48:
+ 714              	.L41:
+ 204:App/Src/stepMotor.c ****     {
+ 205:App/Src/stepMotor.c ****         step_motor2_pos.dir = -1;
+ 206:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 207:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_RESET);
+ 208:App/Src/stepMotor.c ****     }
+ 209:App/Src/stepMotor.c **** }
+ 715              		.loc 1 209 1 view .LVU222
+ 716 0012 08BD     		pop	{r3, pc}
+ 717              	.LVL49:
+ 718              	.L45:
+ 199:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 719              		.loc 1 199 9 is_stmt 1 view .LVU223
+ 199:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 720              		.loc 1 199 29 is_stmt 0 view .LVU224
+ 721 0014 094B     		ldr	r3, .L47
+ 199:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 722              		.loc 1 199 29 view .LVU225
+ 723 0016 0122     		movs	r2, #1
+ 724 0018 1A73     		strb	r2, [r3, #12]
+ARM GAS  /tmp/ccbPUbiX.s 			page 20
+
+
+ 200:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_SET);
+ 725              		.loc 1 200 9 is_stmt 1 view .LVU226
+ 200:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_SET);
+ 726              		.loc 1 200 32 is_stmt 0 view .LVU227
+ 727 001a 5A73     		strb	r2, [r3, #13]
+ 201:App/Src/stepMotor.c ****     }
+ 728              		.loc 1 201 9 is_stmt 1 view .LVU228
+ 729 001c 0421     		movs	r1, #4
+ 730 001e 0848     		ldr	r0, .L47+4
+ 731 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 732              	.LVL50:
+ 201:App/Src/stepMotor.c ****     }
+ 733              		.loc 1 201 9 is_stmt 0 view .LVU229
+ 734 0024 F5E7     		b	.L41
+ 735              	.LVL51:
+ 736              	.L46:
+ 205:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 737              		.loc 1 205 9 is_stmt 1 view .LVU230
+ 205:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 738              		.loc 1 205 29 is_stmt 0 view .LVU231
+ 739 0026 054B     		ldr	r3, .L47
+ 205:App/Src/stepMotor.c ****         step_motor2_pos.active = 1;
+ 740              		.loc 1 205 29 view .LVU232
+ 741 0028 FF22     		movs	r2, #255
+ 742 002a 1A73     		strb	r2, [r3, #12]
+ 206:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_RESET);
+ 743              		.loc 1 206 9 is_stmt 1 view .LVU233
+ 206:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, GPIO_PIN_RESET);
+ 744              		.loc 1 206 32 is_stmt 0 view .LVU234
+ 745 002c 0122     		movs	r2, #1
+ 746 002e 5A73     		strb	r2, [r3, #13]
+ 207:App/Src/stepMotor.c ****     }
+ 747              		.loc 1 207 9 is_stmt 1 view .LVU235
+ 748 0030 0022     		movs	r2, #0
+ 749 0032 0421     		movs	r1, #4
+ 750 0034 0248     		ldr	r0, .L47+4
+ 751 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 752              	.LVL52:
+ 753              		.loc 1 209 1 is_stmt 0 view .LVU236
+ 754 003a EAE7     		b	.L41
+ 755              	.L48:
+ 756              		.align	2
+ 757              	.L47:
+ 758 003c 00000000 		.word	step_motor2_pos
+ 759 0040 00100240 		.word	1073876992
+ 760              		.cfi_endproc
+ 761              	.LFE139:
+ 763              		.section	.text.setMotorPos3,"ax",%progbits
+ 764              		.align	1
+ 765              		.global	setMotorPos3
+ 766              		.syntax unified
+ 767              		.thumb
+ 768              		.thumb_func
+ 770              	setMotorPos3:
+ 771              	.LVL53:
+ 772              	.LFB140:
+ 210:App/Src/stepMotor.c **** 
+ARM GAS  /tmp/ccbPUbiX.s 			page 21
+
+
+ 211:App/Src/stepMotor.c **** void setMotorPos3(int32_t pos)
+ 212:App/Src/stepMotor.c **** {
+ 773              		.loc 1 212 1 is_stmt 1 view -0
+ 774              		.cfi_startproc
+ 775              		@ args = 0, pretend = 0, frame = 0
+ 776              		@ frame_needed = 0, uses_anonymous_args = 0
+ 777              		.loc 1 212 1 is_stmt 0 view .LVU238
+ 778 0000 08B5     		push	{r3, lr}
+ 779              		.cfi_def_cfa_offset 8
+ 780              		.cfi_offset 3, -8
+ 781              		.cfi_offset 14, -4
+ 213:App/Src/stepMotor.c ****     step_motor3_pos.target_pos = pos;
+ 782              		.loc 1 213 5 is_stmt 1 view .LVU239
+ 783              		.loc 1 213 32 is_stmt 0 view .LVU240
+ 784 0002 0E4B     		ldr	r3, .L55
+ 785 0004 5860     		str	r0, [r3, #4]
+ 214:App/Src/stepMotor.c ****     if(step_motor3_pos.target_pos - step_motor3_pos.current_pos > 0)
+ 786              		.loc 1 214 5 is_stmt 1 view .LVU241
+ 787              		.loc 1 214 52 is_stmt 0 view .LVU242
+ 788 0006 9B68     		ldr	r3, [r3, #8]
+ 789              		.loc 1 214 35 view .LVU243
+ 790 0008 C01A     		subs	r0, r0, r3
+ 791              	.LVL54:
+ 792              		.loc 1 214 7 view .LVU244
+ 793 000a 0028     		cmp	r0, #0
+ 794 000c 02DC     		bgt	.L53
+ 215:App/Src/stepMotor.c ****     {
+ 216:App/Src/stepMotor.c ****         step_motor3_pos.dir = 1;
+ 217:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 218:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_SET);
+ 219:App/Src/stepMotor.c ****     }
+ 220:App/Src/stepMotor.c ****     else if(step_motor3_pos.target_pos - step_motor3_pos.current_pos < 0)
+ 795              		.loc 1 220 10 is_stmt 1 view .LVU245
+ 796              		.loc 1 220 12 is_stmt 0 view .LVU246
+ 797 000e 0028     		cmp	r0, #0
+ 798 0010 09DB     		blt	.L54
+ 799              	.LVL55:
+ 800              	.L49:
+ 221:App/Src/stepMotor.c ****     {
+ 222:App/Src/stepMotor.c ****         step_motor3_pos.dir = -1;
+ 223:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 224:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_RESET);
+ 225:App/Src/stepMotor.c ****     }
+ 226:App/Src/stepMotor.c **** }
+ 801              		.loc 1 226 1 view .LVU247
+ 802 0012 08BD     		pop	{r3, pc}
+ 803              	.LVL56:
+ 804              	.L53:
+ 216:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 805              		.loc 1 216 9 is_stmt 1 view .LVU248
+ 216:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 806              		.loc 1 216 29 is_stmt 0 view .LVU249
+ 807 0014 094B     		ldr	r3, .L55
+ 216:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 808              		.loc 1 216 29 view .LVU250
+ 809 0016 0122     		movs	r2, #1
+ 810 0018 1A73     		strb	r2, [r3, #12]
+ARM GAS  /tmp/ccbPUbiX.s 			page 22
+
+
+ 217:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_SET);
+ 811              		.loc 1 217 9 is_stmt 1 view .LVU251
+ 217:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_SET);
+ 812              		.loc 1 217 32 is_stmt 0 view .LVU252
+ 813 001a 5A73     		strb	r2, [r3, #13]
+ 218:App/Src/stepMotor.c ****     }
+ 814              		.loc 1 218 9 is_stmt 1 view .LVU253
+ 815 001c 1021     		movs	r1, #16
+ 816 001e 0848     		ldr	r0, .L55+4
+ 817 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 818              	.LVL57:
+ 218:App/Src/stepMotor.c ****     }
+ 819              		.loc 1 218 9 is_stmt 0 view .LVU254
+ 820 0024 F5E7     		b	.L49
+ 821              	.LVL58:
+ 822              	.L54:
+ 222:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 823              		.loc 1 222 9 is_stmt 1 view .LVU255
+ 222:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 824              		.loc 1 222 29 is_stmt 0 view .LVU256
+ 825 0026 054B     		ldr	r3, .L55
+ 222:App/Src/stepMotor.c ****         step_motor3_pos.active = 1;
+ 826              		.loc 1 222 29 view .LVU257
+ 827 0028 FF22     		movs	r2, #255
+ 828 002a 1A73     		strb	r2, [r3, #12]
+ 223:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_RESET);
+ 829              		.loc 1 223 9 is_stmt 1 view .LVU258
+ 223:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR3_GPIO_Port, DIR3_Pin, GPIO_PIN_RESET);
+ 830              		.loc 1 223 32 is_stmt 0 view .LVU259
+ 831 002c 0122     		movs	r2, #1
+ 832 002e 5A73     		strb	r2, [r3, #13]
+ 224:App/Src/stepMotor.c ****     }
+ 833              		.loc 1 224 9 is_stmt 1 view .LVU260
+ 834 0030 0022     		movs	r2, #0
+ 835 0032 1021     		movs	r1, #16
+ 836 0034 0248     		ldr	r0, .L55+4
+ 837 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 838              	.LVL59:
+ 839              		.loc 1 226 1 is_stmt 0 view .LVU261
+ 840 003a EAE7     		b	.L49
+ 841              	.L56:
+ 842              		.align	2
+ 843              	.L55:
+ 844 003c 00000000 		.word	step_motor3_pos
+ 845 0040 00100240 		.word	1073876992
+ 846              		.cfi_endproc
+ 847              	.LFE140:
+ 849              		.section	.text.setMotorPos4,"ax",%progbits
+ 850              		.align	1
+ 851              		.global	setMotorPos4
+ 852              		.syntax unified
+ 853              		.thumb
+ 854              		.thumb_func
+ 856              	setMotorPos4:
+ 857              	.LVL60:
+ 858              	.LFB141:
+ 227:App/Src/stepMotor.c **** 
+ARM GAS  /tmp/ccbPUbiX.s 			page 23
+
+
+ 228:App/Src/stepMotor.c **** void setMotorPos4(int32_t pos)
+ 229:App/Src/stepMotor.c **** {
+ 859              		.loc 1 229 1 is_stmt 1 view -0
+ 860              		.cfi_startproc
+ 861              		@ args = 0, pretend = 0, frame = 0
+ 862              		@ frame_needed = 0, uses_anonymous_args = 0
+ 863              		.loc 1 229 1 is_stmt 0 view .LVU263
+ 864 0000 08B5     		push	{r3, lr}
+ 865              		.cfi_def_cfa_offset 8
+ 866              		.cfi_offset 3, -8
+ 867              		.cfi_offset 14, -4
+ 230:App/Src/stepMotor.c ****     step_motor4_pos.target_pos = pos;
+ 868              		.loc 1 230 5 is_stmt 1 view .LVU264
+ 869              		.loc 1 230 32 is_stmt 0 view .LVU265
+ 870 0002 0E4B     		ldr	r3, .L63
+ 871 0004 5860     		str	r0, [r3, #4]
+ 231:App/Src/stepMotor.c ****     if(step_motor4_pos.target_pos - step_motor4_pos.current_pos > 0)
+ 872              		.loc 1 231 5 is_stmt 1 view .LVU266
+ 873              		.loc 1 231 52 is_stmt 0 view .LVU267
+ 874 0006 9B68     		ldr	r3, [r3, #8]
+ 875              		.loc 1 231 35 view .LVU268
+ 876 0008 C01A     		subs	r0, r0, r3
+ 877              	.LVL61:
+ 878              		.loc 1 231 7 view .LVU269
+ 879 000a 0028     		cmp	r0, #0
+ 880 000c 02DC     		bgt	.L61
+ 232:App/Src/stepMotor.c ****     {
+ 233:App/Src/stepMotor.c ****         step_motor4_pos.dir = 1;
+ 234:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 235:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_SET);
+ 236:App/Src/stepMotor.c ****     }
+ 237:App/Src/stepMotor.c ****     else if(step_motor4_pos.target_pos - step_motor4_pos.current_pos < 0)
+ 881              		.loc 1 237 10 is_stmt 1 view .LVU270
+ 882              		.loc 1 237 12 is_stmt 0 view .LVU271
+ 883 000e 0028     		cmp	r0, #0
+ 884 0010 09DB     		blt	.L62
+ 885              	.LVL62:
+ 886              	.L57:
+ 238:App/Src/stepMotor.c ****     {
+ 239:App/Src/stepMotor.c ****         step_motor4_pos.dir = -1;
+ 240:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 241:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_RESET);
+ 242:App/Src/stepMotor.c ****     }
+ 243:App/Src/stepMotor.c **** }
+ 887              		.loc 1 243 1 view .LVU272
+ 888 0012 08BD     		pop	{r3, pc}
+ 889              	.LVL63:
+ 890              	.L61:
+ 233:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 891              		.loc 1 233 9 is_stmt 1 view .LVU273
+ 233:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 892              		.loc 1 233 29 is_stmt 0 view .LVU274
+ 893 0014 094B     		ldr	r3, .L63
+ 233:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 894              		.loc 1 233 29 view .LVU275
+ 895 0016 0122     		movs	r2, #1
+ 896 0018 1A73     		strb	r2, [r3, #12]
+ARM GAS  /tmp/ccbPUbiX.s 			page 24
+
+
+ 234:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_SET);
+ 897              		.loc 1 234 9 is_stmt 1 view .LVU276
+ 234:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_SET);
+ 898              		.loc 1 234 32 is_stmt 0 view .LVU277
+ 899 001a 5A73     		strb	r2, [r3, #13]
+ 235:App/Src/stepMotor.c ****     }
+ 900              		.loc 1 235 9 is_stmt 1 view .LVU278
+ 901 001c 4021     		movs	r1, #64
+ 902 001e 0848     		ldr	r0, .L63+4
+ 903 0020 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 904              	.LVL64:
+ 235:App/Src/stepMotor.c ****     }
+ 905              		.loc 1 235 9 is_stmt 0 view .LVU279
+ 906 0024 F5E7     		b	.L57
+ 907              	.LVL65:
+ 908              	.L62:
+ 239:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 909              		.loc 1 239 9 is_stmt 1 view .LVU280
+ 239:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 910              		.loc 1 239 29 is_stmt 0 view .LVU281
+ 911 0026 054B     		ldr	r3, .L63
+ 239:App/Src/stepMotor.c ****         step_motor4_pos.active = 1;
+ 912              		.loc 1 239 29 view .LVU282
+ 913 0028 FF22     		movs	r2, #255
+ 914 002a 1A73     		strb	r2, [r3, #12]
+ 240:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_RESET);
+ 915              		.loc 1 240 9 is_stmt 1 view .LVU283
+ 240:App/Src/stepMotor.c ****         HAL_GPIO_WritePin(DIR4_GPIO_Port, DIR4_Pin, GPIO_PIN_RESET);
+ 916              		.loc 1 240 32 is_stmt 0 view .LVU284
+ 917 002c 0122     		movs	r2, #1
+ 918 002e 5A73     		strb	r2, [r3, #13]
+ 241:App/Src/stepMotor.c ****     }
+ 919              		.loc 1 241 9 is_stmt 1 view .LVU285
+ 920 0030 0022     		movs	r2, #0
+ 921 0032 4021     		movs	r1, #64
+ 922 0034 0248     		ldr	r0, .L63+4
+ 923 0036 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 924              	.LVL66:
+ 925              		.loc 1 243 1 is_stmt 0 view .LVU286
+ 926 003a EAE7     		b	.L57
+ 927              	.L64:
+ 928              		.align	2
+ 929              	.L63:
+ 930 003c 00000000 		.word	step_motor4_pos
+ 931 0040 00100240 		.word	1073876992
+ 932              		.cfi_endproc
+ 933              	.LFE141:
+ 935              		.section	.text.setSteeringAngle,"ax",%progbits
+ 936              		.align	1
+ 937              		.global	setSteeringAngle
+ 938              		.syntax unified
+ 939              		.thumb
+ 940              		.thumb_func
+ 942              	setSteeringAngle:
+ 943              	.LVL67:
+ 944              	.LFB142:
+ 244:App/Src/stepMotor.c **** 
+ARM GAS  /tmp/ccbPUbiX.s 			page 25
+
+
+ 245:App/Src/stepMotor.c **** 
+ 246:App/Src/stepMotor.c **** void setSteeringAngle(int8_t index, float angle)
+ 247:App/Src/stepMotor.c **** {
+ 945              		.loc 1 247 1 is_stmt 1 view -0
+ 946              		.cfi_startproc
+ 947              		@ args = 0, pretend = 0, frame = 0
+ 948              		@ frame_needed = 0, uses_anonymous_args = 0
+ 949              		.loc 1 247 1 is_stmt 0 view .LVU288
+ 950 0000 10B5     		push	{r4, lr}
+ 951              		.cfi_def_cfa_offset 8
+ 952              		.cfi_offset 4, -8
+ 953              		.cfi_offset 14, -4
+ 954 0002 0446     		mov	r4, r0
+ 248:App/Src/stepMotor.c ****     int32_t target_pos = (int32_t)(angle*PULSE_PER_REV*SCALE_FACTOR/PI);
+ 955              		.loc 1 248 5 is_stmt 1 view .LVU289
+ 956              		.loc 1 248 41 is_stmt 0 view .LVU290
+ 957 0004 DFED187A 		vldr.32	s15, .L73+16
+ 958 0008 60EE277A 		vmul.f32	s15, s0, s15
+ 959 000c 17EE900A 		vmov	r0, s15
+ 960              	.LVL68:
+ 961              		.loc 1 248 41 view .LVU291
+ 962 0010 FFF7FEFF 		bl	__aeabi_f2d
+ 963              	.LVL69:
+ 964              		.loc 1 248 55 view .LVU292
+ 965 0014 10A3     		adr	r3, .L73
+ 966 0016 D3E90023 		ldrd	r2, [r3]
+ 967 001a FFF7FEFF 		bl	__aeabi_dmul
+ 968              	.LVL70:
+ 969              		.loc 1 248 68 view .LVU293
+ 970 001e 10A3     		adr	r3, .L73+8
+ 971 0020 D3E90023 		ldrd	r2, [r3]
+ 972 0024 FFF7FEFF 		bl	__aeabi_ddiv
+ 973              	.LVL71:
+ 974              		.loc 1 248 13 view .LVU294
+ 975 0028 FFF7FEFF 		bl	__aeabi_d2iz
+ 976              	.LVL72:
+ 249:App/Src/stepMotor.c ****     switch (index)
+ 977              		.loc 1 249 5 is_stmt 1 view .LVU295
+ 978 002c 032C     		cmp	r4, #3
+ 979 002e 0FD0     		beq	.L66
+ 980 0030 06DC     		bgt	.L67
+ 981 0032 012C     		cmp	r4, #1
+ 982 0034 09D0     		beq	.L68
+ 983 0036 022C     		cmp	r4, #2
+ 984 0038 09D1     		bne	.L65
+ 250:App/Src/stepMotor.c ****     {
+ 251:App/Src/stepMotor.c ****         case 1:
+ 252:App/Src/stepMotor.c ****             setMotorPos1(target_pos);
+ 253:App/Src/stepMotor.c ****             break;
+ 254:App/Src/stepMotor.c ****         case 2:
+ 255:App/Src/stepMotor.c ****             setMotorPos2(target_pos);
+ 985              		.loc 1 255 13 view .LVU296
+ 986 003a FFF7FEFF 		bl	setMotorPos2
+ 987              	.LVL73:
+ 256:App/Src/stepMotor.c ****             break;
+ 988              		.loc 1 256 13 view .LVU297
+ 989 003e 06E0     		b	.L65
+ARM GAS  /tmp/ccbPUbiX.s 			page 26
+
+
+ 990              	.LVL74:
+ 991              	.L67:
+ 249:App/Src/stepMotor.c ****     switch (index)
+ 992              		.loc 1 249 5 is_stmt 0 view .LVU298
+ 993 0040 042C     		cmp	r4, #4
+ 994 0042 04D1     		bne	.L65
+ 257:App/Src/stepMotor.c ****         case 3:
+ 258:App/Src/stepMotor.c ****             setMotorPos3(target_pos);
+ 259:App/Src/stepMotor.c ****             break;
+ 260:App/Src/stepMotor.c ****         case 4:
+ 261:App/Src/stepMotor.c ****             setMotorPos4(target_pos);
+ 995              		.loc 1 261 13 is_stmt 1 view .LVU299
+ 996 0044 FFF7FEFF 		bl	setMotorPos4
+ 997              	.LVL75:
+ 262:App/Src/stepMotor.c ****             break;
+ 998              		.loc 1 262 13 view .LVU300
+ 263:App/Src/stepMotor.c ****         default:
+ 264:App/Src/stepMotor.c ****             break;
+ 265:App/Src/stepMotor.c ****      }
+ 266:App/Src/stepMotor.c **** }
+ 999              		.loc 1 266 1 is_stmt 0 view .LVU301
+ 1000 0048 01E0     		b	.L65
+ 1001              	.LVL76:
+ 1002              	.L68:
+ 252:App/Src/stepMotor.c ****             break;
+ 1003              		.loc 1 252 13 is_stmt 1 view .LVU302
+ 1004 004a FFF7FEFF 		bl	setMotorPos1
+ 1005              	.LVL77:
+ 253:App/Src/stepMotor.c ****         case 2:
+ 1006              		.loc 1 253 13 view .LVU303
+ 1007              	.L65:
+ 1008              		.loc 1 266 1 is_stmt 0 view .LVU304
+ 1009 004e 10BD     		pop	{r4, pc}
+ 1010              	.LVL78:
+ 1011              	.L66:
+ 258:App/Src/stepMotor.c ****             break;
+ 1012              		.loc 1 258 13 is_stmt 1 view .LVU305
+ 1013 0050 FFF7FEFF 		bl	setMotorPos3
+ 1014              	.LVL79:
+ 259:App/Src/stepMotor.c ****         case 4:
+ 1015              		.loc 1 259 13 view .LVU306
+ 1016 0054 FBE7     		b	.L65
+ 1017              	.L74:
+ 1018 0056 00BF     		.align	3
+ 1019              	.L73:
+ 1020 0058 4B4B4B4B 		.word	1263225675
+ 1021 005c 4B4B5740 		.word	1079462731
+ 1022 0060 00000020 		.word	536870912
+ 1023 0064 FF210940 		.word	1074340351
+ 1024 0068 0000C843 		.word	1137180672
+ 1025              		.cfi_endproc
+ 1026              	.LFE142:
+ 1028              		.section	.text.returnOrigin1,"ax",%progbits
+ 1029              		.align	1
+ 1030              		.global	returnOrigin1
+ 1031              		.syntax unified
+ 1032              		.thumb
+ARM GAS  /tmp/ccbPUbiX.s 			page 27
+
+
+ 1033              		.thumb_func
+ 1035              	returnOrigin1:
+ 1036              	.LFB143:
+ 267:App/Src/stepMotor.c **** 
+ 268:App/Src/stepMotor.c **** void returnOrigin1(void)
+ 269:App/Src/stepMotor.c **** {
+ 1037              		.loc 1 269 1 view -0
+ 1038              		.cfi_startproc
+ 1039              		@ args = 0, pretend = 0, frame = 0
+ 1040              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1041 0000 08B5     		push	{r3, lr}
+ 1042              		.cfi_def_cfa_offset 8
+ 1043              		.cfi_offset 3, -8
+ 1044              		.cfi_offset 14, -4
+ 270:App/Src/stepMotor.c ****     step_motor1_pos.return_origin = 1;
+ 1045              		.loc 1 270 5 view .LVU308
+ 1046              		.loc 1 270 35 is_stmt 0 view .LVU309
+ 1047 0002 044B     		ldr	r3, .L77
+ 1048 0004 0122     		movs	r2, #1
+ 1049 0006 9A73     		strb	r2, [r3, #14]
+ 271:App/Src/stepMotor.c ****     setMotorPos1(1<<31);
+ 1050              		.loc 1 271 5 is_stmt 1 view .LVU310
+ 1051 0008 4FF00040 		mov	r0, #-2147483648
+ 1052 000c FFF7FEFF 		bl	setMotorPos1
+ 1053              	.LVL80:
+ 272:App/Src/stepMotor.c **** }
+ 1054              		.loc 1 272 1 is_stmt 0 view .LVU311
+ 1055 0010 08BD     		pop	{r3, pc}
+ 1056              	.L78:
+ 1057 0012 00BF     		.align	2
+ 1058              	.L77:
+ 1059 0014 00000000 		.word	step_motor1_pos
+ 1060              		.cfi_endproc
+ 1061              	.LFE143:
+ 1063              		.section	.text.returnOrigin2,"ax",%progbits
+ 1064              		.align	1
+ 1065              		.global	returnOrigin2
+ 1066              		.syntax unified
+ 1067              		.thumb
+ 1068              		.thumb_func
+ 1070              	returnOrigin2:
+ 1071              	.LFB144:
+ 273:App/Src/stepMotor.c **** 
+ 274:App/Src/stepMotor.c **** void returnOrigin2(void)
+ 275:App/Src/stepMotor.c **** {
+ 1072              		.loc 1 275 1 is_stmt 1 view -0
+ 1073              		.cfi_startproc
+ 1074              		@ args = 0, pretend = 0, frame = 0
+ 1075              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1076 0000 08B5     		push	{r3, lr}
+ 1077              		.cfi_def_cfa_offset 8
+ 1078              		.cfi_offset 3, -8
+ 1079              		.cfi_offset 14, -4
+ 276:App/Src/stepMotor.c ****     step_motor2_pos.return_origin = 1;
+ 1080              		.loc 1 276 5 view .LVU313
+ 1081              		.loc 1 276 35 is_stmt 0 view .LVU314
+ 1082 0002 044B     		ldr	r3, .L81
+ARM GAS  /tmp/ccbPUbiX.s 			page 28
+
+
+ 1083 0004 0122     		movs	r2, #1
+ 1084 0006 9A73     		strb	r2, [r3, #14]
+ 277:App/Src/stepMotor.c ****     setMotorPos2(1<<31);
+ 1085              		.loc 1 277 5 is_stmt 1 view .LVU315
+ 1086 0008 4FF00040 		mov	r0, #-2147483648
+ 1087 000c FFF7FEFF 		bl	setMotorPos2
+ 1088              	.LVL81:
+ 278:App/Src/stepMotor.c **** }
+ 1089              		.loc 1 278 1 is_stmt 0 view .LVU316
+ 1090 0010 08BD     		pop	{r3, pc}
+ 1091              	.L82:
+ 1092 0012 00BF     		.align	2
+ 1093              	.L81:
+ 1094 0014 00000000 		.word	step_motor2_pos
+ 1095              		.cfi_endproc
+ 1096              	.LFE144:
+ 1098              		.section	.text.returnOrigin3,"ax",%progbits
+ 1099              		.align	1
+ 1100              		.global	returnOrigin3
+ 1101              		.syntax unified
+ 1102              		.thumb
+ 1103              		.thumb_func
+ 1105              	returnOrigin3:
+ 1106              	.LFB145:
+ 279:App/Src/stepMotor.c **** 
+ 280:App/Src/stepMotor.c **** void returnOrigin3(void)
+ 281:App/Src/stepMotor.c **** {
+ 1107              		.loc 1 281 1 is_stmt 1 view -0
+ 1108              		.cfi_startproc
+ 1109              		@ args = 0, pretend = 0, frame = 0
+ 1110              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1111 0000 08B5     		push	{r3, lr}
+ 1112              		.cfi_def_cfa_offset 8
+ 1113              		.cfi_offset 3, -8
+ 1114              		.cfi_offset 14, -4
+ 282:App/Src/stepMotor.c ****     step_motor3_pos.return_origin = 1;
+ 1115              		.loc 1 282 5 view .LVU318
+ 1116              		.loc 1 282 35 is_stmt 0 view .LVU319
+ 1117 0002 044B     		ldr	r3, .L85
+ 1118 0004 0122     		movs	r2, #1
+ 1119 0006 9A73     		strb	r2, [r3, #14]
+ 283:App/Src/stepMotor.c ****     setMotorPos3(1<<31);
+ 1120              		.loc 1 283 5 is_stmt 1 view .LVU320
+ 1121 0008 4FF00040 		mov	r0, #-2147483648
+ 1122 000c FFF7FEFF 		bl	setMotorPos3
+ 1123              	.LVL82:
+ 284:App/Src/stepMotor.c **** }
+ 1124              		.loc 1 284 1 is_stmt 0 view .LVU321
+ 1125 0010 08BD     		pop	{r3, pc}
+ 1126              	.L86:
+ 1127 0012 00BF     		.align	2
+ 1128              	.L85:
+ 1129 0014 00000000 		.word	step_motor3_pos
+ 1130              		.cfi_endproc
+ 1131              	.LFE145:
+ 1133              		.section	.text.returnOrigin4,"ax",%progbits
+ 1134              		.align	1
+ARM GAS  /tmp/ccbPUbiX.s 			page 29
+
+
+ 1135              		.global	returnOrigin4
+ 1136              		.syntax unified
+ 1137              		.thumb
+ 1138              		.thumb_func
+ 1140              	returnOrigin4:
+ 1141              	.LFB146:
+ 285:App/Src/stepMotor.c **** 
+ 286:App/Src/stepMotor.c **** void returnOrigin4(void)
+ 287:App/Src/stepMotor.c **** {
+ 1142              		.loc 1 287 1 is_stmt 1 view -0
+ 1143              		.cfi_startproc
+ 1144              		@ args = 0, pretend = 0, frame = 0
+ 1145              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1146 0000 08B5     		push	{r3, lr}
+ 1147              		.cfi_def_cfa_offset 8
+ 1148              		.cfi_offset 3, -8
+ 1149              		.cfi_offset 14, -4
+ 288:App/Src/stepMotor.c ****     step_motor4_pos.return_origin = 1;
+ 1150              		.loc 1 288 5 view .LVU323
+ 1151              		.loc 1 288 35 is_stmt 0 view .LVU324
+ 1152 0002 044B     		ldr	r3, .L89
+ 1153 0004 0122     		movs	r2, #1
+ 1154 0006 9A73     		strb	r2, [r3, #14]
+ 289:App/Src/stepMotor.c ****     setMotorPos4(1<<31);
+ 1155              		.loc 1 289 5 is_stmt 1 view .LVU325
+ 1156 0008 4FF00040 		mov	r0, #-2147483648
+ 1157 000c FFF7FEFF 		bl	setMotorPos4
+ 1158              	.LVL83:
+ 290:App/Src/stepMotor.c **** }
+ 1159              		.loc 1 290 1 is_stmt 0 view .LVU326
+ 1160 0010 08BD     		pop	{r3, pc}
+ 1161              	.L90:
+ 1162 0012 00BF     		.align	2
+ 1163              	.L89:
+ 1164 0014 00000000 		.word	step_motor4_pos
+ 1165              		.cfi_endproc
+ 1166              	.LFE146:
+ 1168              		.global	step_motor4_pos
+ 1169              		.section	.data.step_motor4_pos,"aw"
+ 1170              		.align	2
+ 1173              	step_motor4_pos:
+ 1174 0000 00000000 		.word	0
+ 1175 0004 00000000 		.word	0
+ 1176 0008 00000000 		.word	0
+ 1177 000c 01       		.byte	1
+ 1178 000d 00       		.byte	0
+ 1179 000e 00       		.byte	0
+ 1180 000f 00       		.space	1
+ 1181              		.global	step_motor3_pos
+ 1182              		.section	.data.step_motor3_pos,"aw"
+ 1183              		.align	2
+ 1186              	step_motor3_pos:
+ 1187 0000 00000000 		.word	0
+ 1188 0004 00000000 		.word	0
+ 1189 0008 00000000 		.word	0
+ 1190 000c 01       		.byte	1
+ 1191 000d 00       		.byte	0
+ARM GAS  /tmp/ccbPUbiX.s 			page 30
+
+
+ 1192 000e 00       		.byte	0
+ 1193 000f 00       		.space	1
+ 1194              		.global	step_motor2_pos
+ 1195              		.section	.data.step_motor2_pos,"aw"
+ 1196              		.align	2
+ 1199              	step_motor2_pos:
+ 1200 0000 00000000 		.word	0
+ 1201 0004 00000000 		.word	0
+ 1202 0008 00000000 		.word	0
+ 1203 000c 01       		.byte	1
+ 1204 000d 00       		.byte	0
+ 1205 000e 00       		.byte	0
+ 1206 000f 00       		.space	1
+ 1207              		.global	step_motor1_pos
+ 1208              		.section	.data.step_motor1_pos,"aw"
+ 1209              		.align	2
+ 1212              	step_motor1_pos:
+ 1213 0000 00000000 		.word	0
+ 1214 0004 00000000 		.word	0
+ 1215 0008 00000000 		.word	0
+ 1216 000c 01       		.byte	1
+ 1217 000d 00       		.byte	0
+ 1218 000e 00       		.byte	0
+ 1219 000f 00       		.space	1
+ 1220              		.global	steering_pos
+ 1221              		.section	.bss.steering_pos,"aw",%nobits
+ 1222              		.align	2
+ 1225              	steering_pos:
+ 1226 0000 00000000 		.space	4
+ 1227              		.global	step_motor_timer
+ 1228              		.section	.bss.step_motor_timer,"aw",%nobits
+ 1229              		.align	2
+ 1232              	step_motor_timer:
+ 1233 0000 00000000 		.space	4
+ 1234              		.text
+ 1235              	.Letext0:
+ 1236              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 1237              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 1238              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 1239              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 1240              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h"
+ 1241              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 1242              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ARM GAS  /tmp/ccbPUbiX.s 			page 31
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stepMotor.c
+     /tmp/ccbPUbiX.s:21     .text.pwm_set_frequency:00000000 $t
+     /tmp/ccbPUbiX.s:27     .text.pwm_set_frequency:00000000 pwm_set_frequency
+     /tmp/ccbPUbiX.s:100    .text.pwm_set_frequency:00000050 $d
+     /tmp/ccbPUbiX.s:105    .text.setRPM:00000000 $t
+     /tmp/ccbPUbiX.s:111    .text.setRPM:00000000 setRPM
+     /tmp/ccbPUbiX.s:144    .text.setRPM:0000001c $d
+     /tmp/ccbPUbiX.s:149    .text.stepMotorInit:00000000 $t
+     /tmp/ccbPUbiX.s:155    .text.stepMotorInit:00000000 stepMotorInit
+     /tmp/ccbPUbiX.s:187    .text.stepMotorInit:00000018 $d
+     /tmp/ccbPUbiX.s:1232   .bss.step_motor_timer:00000000 step_motor_timer
+     /tmp/ccbPUbiX.s:192    .text.posCallback:00000000 $t
+     /tmp/ccbPUbiX.s:198    .text.posCallback:00000000 posCallback
+     /tmp/ccbPUbiX.s:582    .text.posCallback:000001ec $d
+     /tmp/ccbPUbiX.s:1212   .data.step_motor1_pos:00000000 step_motor1_pos
+     /tmp/ccbPUbiX.s:1199   .data.step_motor2_pos:00000000 step_motor2_pos
+     /tmp/ccbPUbiX.s:1186   .data.step_motor3_pos:00000000 step_motor3_pos
+     /tmp/ccbPUbiX.s:1173   .data.step_motor4_pos:00000000 step_motor4_pos
+     /tmp/ccbPUbiX.s:593    .text.setMotorPos1:00000000 $t
+     /tmp/ccbPUbiX.s:599    .text.setMotorPos1:00000000 setMotorPos1
+     /tmp/ccbPUbiX.s:672    .text.setMotorPos1:0000003c $d
+     /tmp/ccbPUbiX.s:678    .text.setMotorPos2:00000000 $t
+     /tmp/ccbPUbiX.s:684    .text.setMotorPos2:00000000 setMotorPos2
+     /tmp/ccbPUbiX.s:758    .text.setMotorPos2:0000003c $d
+     /tmp/ccbPUbiX.s:764    .text.setMotorPos3:00000000 $t
+     /tmp/ccbPUbiX.s:770    .text.setMotorPos3:00000000 setMotorPos3
+     /tmp/ccbPUbiX.s:844    .text.setMotorPos3:0000003c $d
+     /tmp/ccbPUbiX.s:850    .text.setMotorPos4:00000000 $t
+     /tmp/ccbPUbiX.s:856    .text.setMotorPos4:00000000 setMotorPos4
+     /tmp/ccbPUbiX.s:930    .text.setMotorPos4:0000003c $d
+     /tmp/ccbPUbiX.s:936    .text.setSteeringAngle:00000000 $t
+     /tmp/ccbPUbiX.s:942    .text.setSteeringAngle:00000000 setSteeringAngle
+     /tmp/ccbPUbiX.s:1020   .text.setSteeringAngle:00000058 $d
+     /tmp/ccbPUbiX.s:1029   .text.returnOrigin1:00000000 $t
+     /tmp/ccbPUbiX.s:1035   .text.returnOrigin1:00000000 returnOrigin1
+     /tmp/ccbPUbiX.s:1059   .text.returnOrigin1:00000014 $d
+     /tmp/ccbPUbiX.s:1064   .text.returnOrigin2:00000000 $t
+     /tmp/ccbPUbiX.s:1070   .text.returnOrigin2:00000000 returnOrigin2
+     /tmp/ccbPUbiX.s:1094   .text.returnOrigin2:00000014 $d
+     /tmp/ccbPUbiX.s:1099   .text.returnOrigin3:00000000 $t
+     /tmp/ccbPUbiX.s:1105   .text.returnOrigin3:00000000 returnOrigin3
+     /tmp/ccbPUbiX.s:1129   .text.returnOrigin3:00000014 $d
+     /tmp/ccbPUbiX.s:1134   .text.returnOrigin4:00000000 $t
+     /tmp/ccbPUbiX.s:1140   .text.returnOrigin4:00000000 returnOrigin4
+     /tmp/ccbPUbiX.s:1164   .text.returnOrigin4:00000014 $d
+     /tmp/ccbPUbiX.s:1170   .data.step_motor4_pos:00000000 $d
+     /tmp/ccbPUbiX.s:1183   .data.step_motor3_pos:00000000 $d
+     /tmp/ccbPUbiX.s:1196   .data.step_motor2_pos:00000000 $d
+     /tmp/ccbPUbiX.s:1209   .data.step_motor1_pos:00000000 $d
+     /tmp/ccbPUbiX.s:1225   .bss.steering_pos:00000000 steering_pos
+     /tmp/ccbPUbiX.s:1222   .bss.steering_pos:00000000 $d
+     /tmp/ccbPUbiX.s:1229   .bss.step_motor_timer:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_TIM_Base_Start_IT
+HAL_GPIO_TogglePin
+ARM GAS  /tmp/ccbPUbiX.s 			page 32
+
+
+HAL_GPIO_ReadPin
+HAL_GPIO_WritePin
+__aeabi_f2d
+__aeabi_dmul
+__aeabi_ddiv
+__aeabi_d2iz

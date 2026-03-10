@@ -1,0 +1,204 @@
+ARM GAS  /tmp/ccnTluEP.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bldcMotor.c"
+  16              		.text
+  17              		.section	.text.BLDC_Motor_Init,"ax",%progbits
+  18              		.align	1
+  19              		.global	BLDC_Motor_Init
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	BLDC_Motor_Init:
+  25              		@ args = 0, pretend = 0, frame = 0
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27 0000 10B5     		push	{r4, lr}
+  28 0002 094C     		ldr	r4, .L3
+  29 0004 2060     		str	r0, [r4]
+  30 0006 0021     		movs	r1, #0
+  31 0008 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  32 000c 0421     		movs	r1, #4
+  33 000e 2068     		ldr	r0, [r4]
+  34 0010 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  35 0014 0821     		movs	r1, #8
+  36 0016 2068     		ldr	r0, [r4]
+  37 0018 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  38 001c 0C21     		movs	r1, #12
+  39 001e 2068     		ldr	r0, [r4]
+  40 0020 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  41 0024 10BD     		pop	{r4, pc}
+  42              	.L4:
+  43 0026 00BF     		.align	2
+  44              	.L3:
+  45 0028 00000000 		.word	bldc_motor_timer
+  47              		.section	.text.setBLDCMotorDutyCycle,"ax",%progbits
+  48              		.align	1
+  49              		.global	setBLDCMotorDutyCycle
+  50              		.syntax unified
+  51              		.thumb
+  52              		.thumb_func
+  54              	setBLDCMotorDutyCycle:
+  55              		@ args = 0, pretend = 0, frame = 0
+  56              		@ frame_needed = 0, uses_anonymous_args = 0
+  57 0000 08B5     		push	{r3, lr}
+  58 0002 11F1640F 		cmn	r1, #100
+  59 0006 03DB     		blt	.L23
+  60 0008 6429     		cmp	r1, #100
+ARM GAS  /tmp/ccnTluEP.s 			page 2
+
+
+  61 000a 03DD     		ble	.L6
+  62 000c 6421     		movs	r1, #100
+  63 000e 01E0     		b	.L6
+  64              	.L23:
+  65 0010 6FF06301 		mvn	r1, #99
+  66              	.L6:
+  67 0014 314B     		ldr	r3, .L28
+  68 0016 1B68     		ldr	r3, [r3]
+  69 0018 D3F800C0 		ldr	ip, [r3]
+  70 001c DCF82C20 		ldr	r2, [ip, #44]
+  71 0020 81EAE173 		eor	r3, r1, r1, asr #31
+  72 0024 A3EBE173 		sub	r3, r3, r1, asr #31
+  73 0028 DBB2     		uxtb	r3, r3
+  74 002a 02FB0333 		mla	r3, r2, r3, r3
+  75 002e 2C4A     		ldr	r2, .L28+4
+  76 0030 A2FB0323 		umull	r2, r3, r2, r3
+  77 0034 5B09     		lsrs	r3, r3, #5
+  78 0036 78B9     		cbnz	r0, .L7
+  79 0038 CCF83430 		str	r3, [ip, #52]
+  80              	.L8:
+  81 003c 0029     		cmp	r1, #0
+  82 003e 2CDB     		blt	.L11
+  83 0040 0828     		cmp	r0, #8
+  84 0042 24D0     		beq	.L12
+  85 0044 15D8     		bhi	.L13
+  86 0046 E0B1     		cbz	r0, .L14
+  87 0048 0428     		cmp	r0, #4
+  88 004a 1FD1     		bne	.L5
+  89 004c 0122     		movs	r2, #1
+  90 004e 0421     		movs	r1, #4
+  91 0050 2448     		ldr	r0, .L28+8
+  92 0052 FFF7FEFF 		bl	HAL_GPIO_WritePin
+  93 0056 19E0     		b	.L5
+  94              	.L7:
+  95 0058 0428     		cmp	r0, #4
+  96 005a 04D0     		beq	.L26
+  97 005c 0828     		cmp	r0, #8
+  98 005e 05D0     		beq	.L27
+  99 0060 CCF84030 		str	r3, [ip, #64]
+ 100 0064 EAE7     		b	.L8
+ 101              	.L26:
+ 102 0066 CCF83830 		str	r3, [ip, #56]
+ 103 006a E7E7     		b	.L8
+ 104              	.L27:
+ 105 006c CCF83C30 		str	r3, [ip, #60]
+ 106 0070 E4E7     		b	.L8
+ 107              	.L13:
+ 108 0072 0C28     		cmp	r0, #12
+ 109 0074 0AD1     		bne	.L5
+ 110 0076 0122     		movs	r2, #1
+ 111 0078 4021     		movs	r1, #64
+ 112 007a 1A48     		ldr	r0, .L28+8
+ 113 007c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 114 0080 04E0     		b	.L5
+ 115              	.L14:
+ 116 0082 0122     		movs	r2, #1
+ 117 0084 1146     		mov	r1, r2
+ARM GAS  /tmp/ccnTluEP.s 			page 3
+
+
+ 118 0086 1748     		ldr	r0, .L28+8
+ 119 0088 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 120              	.L5:
+ 121 008c 08BD     		pop	{r3, pc}
+ 122              	.L12:
+ 123 008e 0122     		movs	r2, #1
+ 124 0090 1021     		movs	r1, #16
+ 125 0092 1448     		ldr	r0, .L28+8
+ 126 0094 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 127 0098 F8E7     		b	.L5
+ 128              	.L11:
+ 129 009a 0828     		cmp	r0, #8
+ 130 009c 17D0     		beq	.L18
+ 131 009e 08D8     		bhi	.L19
+ 132 00a0 78B1     		cbz	r0, .L20
+ 133 00a2 0428     		cmp	r0, #4
+ 134 00a4 F2D1     		bne	.L5
+ 135 00a6 0022     		movs	r2, #0
+ 136 00a8 0421     		movs	r1, #4
+ 137 00aa 0E48     		ldr	r0, .L28+8
+ 138 00ac FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 139 00b0 ECE7     		b	.L5
+ 140              	.L19:
+ 141 00b2 0C28     		cmp	r0, #12
+ 142 00b4 EAD1     		bne	.L5
+ 143 00b6 0022     		movs	r2, #0
+ 144 00b8 4021     		movs	r1, #64
+ 145 00ba 0A48     		ldr	r0, .L28+8
+ 146 00bc FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 147 00c0 E4E7     		b	.L5
+ 148              	.L20:
+ 149 00c2 0246     		mov	r2, r0
+ 150 00c4 0121     		movs	r1, #1
+ 151 00c6 0748     		ldr	r0, .L28+8
+ 152 00c8 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 153 00cc DEE7     		b	.L5
+ 154              	.L18:
+ 155 00ce 0022     		movs	r2, #0
+ 156 00d0 1021     		movs	r1, #16
+ 157 00d2 0448     		ldr	r0, .L28+8
+ 158 00d4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 159 00d8 D8E7     		b	.L5
+ 160              	.L29:
+ 161 00da 00BF     		.align	2
+ 162              	.L28:
+ 163 00dc 00000000 		.word	bldc_motor_timer
+ 164 00e0 1F85EB51 		.word	1374389535
+ 165 00e4 00140240 		.word	1073878016
+ 167              		.global	throttle_pos
+ 168              		.section	.bss.throttle_pos,"aw",%nobits
+ 169              		.align	2
+ 172              	throttle_pos:
+ 173 0000 00000000 		.space	4
+ 174              		.global	bldc_motor_timer
+ 175              		.section	.bss.bldc_motor_timer,"aw",%nobits
+ 176              		.align	2
+ 179              	bldc_motor_timer:
+ARM GAS  /tmp/ccnTluEP.s 			page 4
+
+
+ 180 0000 00000000 		.space	4
+ 181              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/ccnTluEP.s 			page 5
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bldcMotor.c
+     /tmp/ccnTluEP.s:18     .text.BLDC_Motor_Init:00000000 $t
+     /tmp/ccnTluEP.s:24     .text.BLDC_Motor_Init:00000000 BLDC_Motor_Init
+     /tmp/ccnTluEP.s:45     .text.BLDC_Motor_Init:00000028 $d
+     /tmp/ccnTluEP.s:179    .bss.bldc_motor_timer:00000000 bldc_motor_timer
+     /tmp/ccnTluEP.s:48     .text.setBLDCMotorDutyCycle:00000000 $t
+     /tmp/ccnTluEP.s:54     .text.setBLDCMotorDutyCycle:00000000 setBLDCMotorDutyCycle
+     /tmp/ccnTluEP.s:163    .text.setBLDCMotorDutyCycle:000000dc $d
+     /tmp/ccnTluEP.s:172    .bss.throttle_pos:00000000 throttle_pos
+     /tmp/ccnTluEP.s:169    .bss.throttle_pos:00000000 $d
+     /tmp/ccnTluEP.s:176    .bss.bldc_motor_timer:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_TIM_PWM_Start
+HAL_GPIO_WritePin

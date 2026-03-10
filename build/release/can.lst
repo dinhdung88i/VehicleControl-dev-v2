@@ -1,0 +1,512 @@
+ARM GAS  /tmp/cc9w1jYW.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"can.c"
+  16              		.text
+  17              		.section	.text.CAN_Send_Data,"ax",%progbits
+  18              		.align	1
+  19              		.global	CAN_Send_Data
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  24              	CAN_Send_Data:
+  25              		@ args = 0, pretend = 0, frame = 32
+  26              		@ frame_needed = 0, uses_anonymous_args = 0
+  27 0000 10B5     		push	{r4, lr}
+  28 0002 88B0     		sub	sp, sp, #32
+  29 0004 0C46     		mov	r4, r1
+  30 0006 0290     		str	r0, [sp, #8]
+  31 0008 0023     		movs	r3, #0
+  32 000a 0393     		str	r3, [sp, #12]
+  33 000c 0593     		str	r3, [sp, #20]
+  34 000e 0493     		str	r3, [sp, #16]
+  35 0010 0692     		str	r2, [sp, #24]
+  36 0012 8DF81C30 		strb	r3, [sp, #28]
+  37 0016 0648     		ldr	r0, .L5
+  38 0018 FFF7FEFF 		bl	HAL_CAN_GetTxMailboxesFreeLevel
+  39 001c 08B9     		cbnz	r0, .L4
+  40              	.L1:
+  41 001e 08B0     		add	sp, sp, #32
+  42              		@ sp needed
+  43 0020 10BD     		pop	{r4, pc}
+  44              	.L4:
+  45 0022 01AB     		add	r3, sp, #4
+  46 0024 2246     		mov	r2, r4
+  47 0026 02A9     		add	r1, sp, #8
+  48 0028 0148     		ldr	r0, .L5
+  49 002a FFF7FEFF 		bl	HAL_CAN_AddTxMessage
+  50 002e F6E7     		b	.L1
+  51              	.L6:
+  52              		.align	2
+  53              	.L5:
+  54 0030 00000000 		.word	hcan1
+  56              		.section	.text.CAN_Send_SystemStatus,"ax",%progbits
+  57              		.align	1
+  58              		.global	CAN_Send_SystemStatus
+  59              		.syntax unified
+ARM GAS  /tmp/cc9w1jYW.s 			page 2
+
+
+  60              		.thumb
+  61              		.thumb_func
+  63              	CAN_Send_SystemStatus:
+  64              		@ args = 0, pretend = 0, frame = 8
+  65              		@ frame_needed = 0, uses_anonymous_args = 0
+  66 0000 00B5     		push	{lr}
+  67 0002 83B0     		sub	sp, sp, #12
+  68 0004 8446     		mov	ip, r0
+  69 0006 0A46     		mov	r2, r1
+  70 0008 6946     		mov	r1, sp
+  71 000a 0020     		movs	r0, #0
+  72 000c 0090     		str	r0, [sp]
+  73 000e 0190     		str	r0, [sp, #4]
+  74 0010 F2EE047A 		vmov.f32	s15, #1.0e+1
+  75 0014 20EE270A 		vmul.f32	s0, s0, s15
+  76 0018 FCEEC07A 		vcvt.u32.f32	s15, s0
+  77 001c 17EE903A 		vmov	r3, s15	@ int
+  78 0020 8DF800C0 		strb	ip, [sp]
+  79 0024 8DF80120 		strb	r2, [sp, #1]
+  80 0028 C3F30722 		ubfx	r2, r3, #8, #8
+  81 002c 8DF80220 		strb	r2, [sp, #2]
+  82 0030 8DF80330 		strb	r3, [sp, #3]
+  83 0034 0822     		movs	r2, #8
+  84 0036 FFF7FEFF 		bl	CAN_Send_Data
+  85 003a 03B0     		add	sp, sp, #12
+  86              		@ sp needed
+  87 003c 00BD     		pop	{pc}
+  89              		.section	.text.CAN_Send_MotionFeedback,"ax",%progbits
+  90              		.align	1
+  91              		.global	CAN_Send_MotionFeedback
+  92              		.syntax unified
+  93              		.thumb
+  94              		.thumb_func
+  96              	CAN_Send_MotionFeedback:
+  97              		@ args = 0, pretend = 0, frame = 8
+  98              		@ frame_needed = 0, uses_anonymous_args = 0
+  99 0000 00B5     		push	{lr}
+ 100 0002 83B0     		sub	sp, sp, #12
+ 101 0004 6946     		mov	r1, sp
+ 102 0006 0023     		movs	r3, #0
+ 103 0008 0093     		str	r3, [sp]
+ 104 000a 0193     		str	r3, [sp, #4]
+ 105 000c DFED117A 		vldr.32	s15, .L11
+ 106 0010 20EE270A 		vmul.f32	s0, s0, s15
+ 107 0014 FDEEC07A 		vcvt.s32.f32	s15, s0
+ 108 0018 17EE902A 		vmov	r2, s15	@ int
+ 109 001c DFED0E7A 		vldr.32	s15, .L11+4
+ 110 0020 60EEA70A 		vmul.f32	s1, s1, s15
+ 111 0024 FDEEE07A 		vcvt.s32.f32	s15, s1
+ 112 0028 17EE903A 		vmov	r3, s15	@ int
+ 113 002c C2F30720 		ubfx	r0, r2, #8, #8
+ 114 0030 8DF80000 		strb	r0, [sp]
+ 115 0034 8DF80120 		strb	r2, [sp, #1]
+ 116 0038 C3F30722 		ubfx	r2, r3, #8, #8
+ 117 003c 8DF80620 		strb	r2, [sp, #6]
+ 118 0040 8DF80730 		strb	r3, [sp, #7]
+ 119 0044 0822     		movs	r2, #8
+ARM GAS  /tmp/cc9w1jYW.s 			page 3
+
+
+ 120 0046 40F22120 		movw	r0, #545
+ 121 004a FFF7FEFF 		bl	CAN_Send_Data
+ 122 004e 03B0     		add	sp, sp, #12
+ 123              		@ sp needed
+ 124 0050 00BD     		pop	{pc}
+ 125              	.L12:
+ 126 0052 00BF     		.align	2
+ 127              	.L11:
+ 128 0054 00007A44 		.word	1148846080
+ 129 0058 0000C842 		.word	1120403456
+ 131              		.section	.text.CAN_Send_MotionModeFeedback,"ax",%progbits
+ 132              		.align	1
+ 133              		.global	CAN_Send_MotionModeFeedback
+ 134              		.syntax unified
+ 135              		.thumb
+ 136              		.thumb_func
+ 138              	CAN_Send_MotionModeFeedback:
+ 139              		@ args = 0, pretend = 0, frame = 8
+ 140              		@ frame_needed = 0, uses_anonymous_args = 0
+ 141 0000 00B5     		push	{lr}
+ 142 0002 83B0     		sub	sp, sp, #12
+ 143 0004 0023     		movs	r3, #0
+ 144 0006 ADF80430 		strh	r3, [sp, #4]	@ movhi
+ 145 000a 0128     		cmp	r0, #1
+ 146 000c 05D0     		beq	.L14
+ 147 000e 0228     		cmp	r0, #2
+ 148 0010 06D1     		bne	.L16
+ 149 0012 0223     		movs	r3, #2
+ 150 0014 8DF80430 		strb	r3, [sp, #4]
+ 151 0018 02E0     		b	.L16
+ 152              	.L14:
+ 153 001a 0123     		movs	r3, #1
+ 154 001c 8DF80430 		strb	r3, [sp, #4]
+ 155              	.L16:
+ 156 0020 0039     		subs	r1, r1, #0
+ 157 0022 18BF     		it	ne
+ 158 0024 0121     		movne	r1, #1
+ 159 0026 8DF80510 		strb	r1, [sp, #5]
+ 160 002a 0222     		movs	r2, #2
+ 161 002c 01A9     		add	r1, sp, #4
+ 162 002e 40F29120 		movw	r0, #657
+ 163 0032 FFF7FEFF 		bl	CAN_Send_Data
+ 164 0036 03B0     		add	sp, sp, #12
+ 165              		@ sp needed
+ 166 0038 00BD     		pop	{pc}
+ 168              		.section	.text.cantask,"ax",%progbits
+ 169              		.align	1
+ 170              		.global	cantask
+ 171              		.syntax unified
+ 172              		.thumb
+ 173              		.thumb_func
+ 175              	cantask:
+ 176              		@ args = 0, pretend = 0, frame = 16
+ 177              		@ frame_needed = 0, uses_anonymous_args = 0
+ 178 0000 10B5     		push	{r4, lr}
+ 179 0002 84B0     		sub	sp, sp, #16
+ 180 0004 1BE0     		b	.L22
+ARM GAS  /tmp/cc9w1jYW.s 			page 4
+
+
+ 181              	.L23:
+ 182 0006 0324     		movs	r4, #3
+ 183              	.L20:
+ 184 0008 013B     		subs	r3, r3, #1
+ 185 000a DBB2     		uxtb	r3, r3
+ 186 000c 012B     		cmp	r3, #1
+ 187 000e 06D8     		bhi	.L21
+ 188 0010 174B     		ldr	r3, .L26
+ 189 0012 D3ED090A 		vldr.32	s1, [r3, #36]
+ 190 0016 93ED080A 		vldr.32	s0, [r3, #32]
+ 191 001a FFF7FEFF 		bl	CAN_Send_MotionFeedback
+ 192              	.L21:
+ 193 001e 0021     		movs	r1, #0
+ 194 0020 134B     		ldr	r3, .L26
+ 195 0022 5878     		ldrb	r0, [r3, #1]	@ zero_extendqisi2
+ 196 0024 FFF7FEFF 		bl	CAN_Send_MotionModeFeedback
+ 197 0028 124B     		ldr	r3, .L26+4
+ 198 002a 93ED000A 		vldr.32	s0, [r3]
+ 199 002e 2146     		mov	r1, r4
+ 200 0030 114B     		ldr	r3, .L26+8
+ 201 0032 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 202 0034 FFF7FEFF 		bl	CAN_Send_SystemStatus
+ 203 0038 1420     		movs	r0, #20
+ 204 003a FFF7FEFF 		bl	osDelay
+ 205              	.L22:
+ 206 003e 0023     		movs	r3, #0
+ 207 0040 1A46     		mov	r2, r3
+ 208 0042 6946     		mov	r1, sp
+ 209 0044 0D48     		ldr	r0, .L26+12
+ 210 0046 0068     		ldr	r0, [r0]
+ 211 0048 FFF7FEFF 		bl	osMessageQueueGet
+ 212 004c 28B9     		cbnz	r0, .L19
+ 213 004e 0C4C     		ldr	r4, .L26+16
+ 214 0050 04AB     		add	r3, sp, #16
+ 215 0052 13E90F00 		ldmdb	r3, {r0, r1, r2, r3}
+ 216 0056 84E80F00 		stm	r4, {r0, r1, r2, r3}
+ 217              	.L19:
+ 218 005a 054B     		ldr	r3, .L26
+ 219 005c 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 220 005e 012B     		cmp	r3, #1
+ 221 0060 D1D0     		beq	.L23
+ 222 0062 022B     		cmp	r3, #2
+ 223 0064 01D1     		bne	.L24
+ 224 0066 0124     		movs	r4, #1
+ 225 0068 CEE7     		b	.L20
+ 226              	.L24:
+ 227 006a 0024     		movs	r4, #0
+ 228 006c CCE7     		b	.L20
+ 229              	.L27:
+ 230 006e 00BF     		.align	2
+ 231              	.L26:
+ 232 0070 00000000 		.word	rc_cmd
+ 233 0074 00000000 		.word	battery_voltage
+ 234 0078 00000000 		.word	check_rc_on_off
+ 235 007c 00000000 		.word	canCmdQueueHandle
+ 236 0080 00000000 		.word	can_cmd_received
+ 238              		.section	.rodata.CAN_Init.str1.4,"aMS",%progbits,1
+ARM GAS  /tmp/cc9w1jYW.s 			page 5
+
+
+ 239              		.align	2
+ 240              	.LC0:
+ 241 0000 63616E54 		.ascii	"canTask\000"
+ 241      61736B00 
+ 242              		.section	.text.CAN_Init,"ax",%progbits
+ 243              		.align	1
+ 244              		.global	CAN_Init
+ 245              		.syntax unified
+ 246              		.thumb
+ 247              		.thumb_func
+ 249              	CAN_Init:
+ 250              		@ args = 0, pretend = 0, frame = 40
+ 251              		@ frame_needed = 0, uses_anonymous_args = 0
+ 252 0000 10B5     		push	{r4, lr}
+ 253 0002 8AB0     		sub	sp, sp, #40
+ 254 0004 0022     		movs	r2, #0
+ 255 0006 1021     		movs	r1, #16
+ 256 0008 0820     		movs	r0, #8
+ 257 000a FFF7FEFF 		bl	osMessageQueueNew
+ 258 000e 0C4B     		ldr	r3, .L30
+ 259 0010 1860     		str	r0, [r3]
+ 260 0012 01AC     		add	r4, sp, #4
+ 261 0014 2422     		movs	r2, #36
+ 262 0016 0021     		movs	r1, #0
+ 263 0018 2046     		mov	r0, r4
+ 264 001a FFF7FEFF 		bl	memset
+ 265 001e 094B     		ldr	r3, .L30+4
+ 266 0020 0193     		str	r3, [sp, #4]
+ 267 0022 4FF40073 		mov	r3, #512
+ 268 0026 0693     		str	r3, [sp, #24]
+ 269 0028 1823     		movs	r3, #24
+ 270 002a 0793     		str	r3, [sp, #28]
+ 271 002c 2246     		mov	r2, r4
+ 272 002e 0021     		movs	r1, #0
+ 273 0030 0548     		ldr	r0, .L30+8
+ 274 0032 FFF7FEFF 		bl	osThreadNew
+ 275 0036 054B     		ldr	r3, .L30+12
+ 276 0038 1860     		str	r0, [r3]
+ 277 003a 0AB0     		add	sp, sp, #40
+ 278              		@ sp needed
+ 279 003c 10BD     		pop	{r4, pc}
+ 280              	.L31:
+ 281 003e 00BF     		.align	2
+ 282              	.L30:
+ 283 0040 00000000 		.word	canCmdQueueHandle
+ 284 0044 00000000 		.word	.LC0
+ 285 0048 00000000 		.word	cantask
+ 286 004c 00000000 		.word	canTaskHandle
+ 288              		.section	.text.HAL_CAN_RxFifo0MsgPendingCallback,"ax",%progbits
+ 289              		.align	1
+ 290              		.global	HAL_CAN_RxFifo0MsgPendingCallback
+ 291              		.syntax unified
+ 292              		.thumb
+ 293              		.thumb_func
+ 295              	HAL_CAN_RxFifo0MsgPendingCallback:
+ 296              		@ args = 0, pretend = 0, frame = 56
+ 297              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  /tmp/cc9w1jYW.s 			page 6
+
+
+ 298 0000 0268     		ldr	r2, [r0]
+ 299 0002 444B     		ldr	r3, .L51
+ 300 0004 9A42     		cmp	r2, r3
+ 301 0006 00D0     		beq	.L47
+ 302 0008 7047     		bx	lr
+ 303              	.L47:
+ 304 000a 00B5     		push	{lr}
+ 305 000c 8FB0     		sub	sp, sp, #60
+ 306 000e 05AB     		add	r3, sp, #20
+ 307 0010 07AA     		add	r2, sp, #28
+ 308 0012 0021     		movs	r1, #0
+ 309 0014 FFF7FEFF 		bl	HAL_CAN_GetRxMessage
+ 310 0018 60B9     		cbnz	r0, .L32
+ 311 001a 079B     		ldr	r3, [sp, #28]
+ 312 001c 40F21112 		movw	r2, #273
+ 313 0020 9342     		cmp	r3, r2
+ 314 0022 09D0     		beq	.L48
+ 315 0024 40F22142 		movw	r2, #1057
+ 316 0028 9342     		cmp	r3, r2
+ 317 002a 44D0     		beq	.L49
+ 318              	.L38:
+ 319 002c 40F24112 		movw	r2, #321
+ 320 0030 9342     		cmp	r3, r2
+ 321 0032 57D0     		beq	.L50
+ 322              	.L32:
+ 323 0034 0FB0     		add	sp, sp, #60
+ 324              		@ sp needed
+ 325 0036 00BD     		pop	{pc}
+ 326              	.L48:
+ 327 0038 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 328 003c 9DF81520 		ldrb	r2, [sp, #21]	@ zero_extendqisi2
+ 329 0040 1202     		lsls	r2, r2, #8
+ 330 0042 12B2     		sxth	r2, r2
+ 331 0044 1343     		orrs	r3, r3, r2
+ 332 0046 07EE103A 		vmov	s14, r3	@ int
+ 333 004a 9DF81830 		ldrb	r3, [sp, #24]	@ zero_extendqisi2
+ 334 004e 9DF81920 		ldrb	r2, [sp, #25]	@ zero_extendqisi2
+ 335 0052 1202     		lsls	r2, r2, #8
+ 336 0054 12B2     		sxth	r2, r2
+ 337 0056 1343     		orrs	r3, r3, r2
+ 338 0058 07EE903A 		vmov	s15, r3	@ int
+ 339 005c 9DF81A30 		ldrb	r3, [sp, #26]	@ zero_extendqisi2
+ 340 0060 9DF81B20 		ldrb	r2, [sp, #27]	@ zero_extendqisi2
+ 341 0064 1202     		lsls	r2, r2, #8
+ 342 0066 12B2     		sxth	r2, r2
+ 343 0068 1343     		orrs	r3, r3, r2
+ 344 006a B8EEC77A 		vcvt.f32.s32	s14, s14
+ 345 006e DFED2A6A 		vldr.32	s13, .L51+4
+ 346 0072 87EE266A 		vdiv.f32	s12, s14, s13
+ 347 0076 8DED026A 		vstr.32	s12, [sp, #8]
+ 348 007a F8EEE77A 		vcvt.f32.s32	s15, s15
+ 349 007e 87EEA67A 		vdiv.f32	s14, s15, s13
+ 350 0082 8DED047A 		vstr.32	s14, [sp, #16]
+ 351 0086 07EE903A 		vmov	s15, r3	@ int
+ 352 008a F8EEE77A 		vcvt.f32.s32	s15, s15
+ 353 008e DFED236A 		vldr.32	s13, .L51+8
+ 354 0092 87EEA67A 		vdiv.f32	s14, s15, s13
+ARM GAS  /tmp/cc9w1jYW.s 			page 7
+
+
+ 355 0096 8DED037A 		vstr.32	s14, [sp, #12]
+ 356 009a 214B     		ldr	r3, .L51+12
+ 357 009c 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 358 009e 8DF80530 		strb	r3, [sp, #5]
+ 359 00a2 204B     		ldr	r3, .L51+16
+ 360 00a4 1868     		ldr	r0, [r3]
+ 361 00a6 0028     		cmp	r0, #0
+ 362 00a8 C4D0     		beq	.L32
+ 363 00aa 0023     		movs	r3, #0
+ 364 00ac 1A46     		mov	r2, r3
+ 365 00ae 01A9     		add	r1, sp, #4
+ 366 00b0 FFF7FEFF 		bl	osMessageQueuePut
+ 367 00b4 BEE7     		b	.L32
+ 368              	.L49:
+ 369 00b6 0B9A     		ldr	r2, [sp, #44]
+ 370 00b8 002A     		cmp	r2, #0
+ 371 00ba B7D0     		beq	.L38
+ 372 00bc 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 373 00c0 012B     		cmp	r3, #1
+ 374 00c2 07D0     		beq	.L39
+ 375 00c4 032B     		cmp	r3, #3
+ 376 00c6 09D0     		beq	.L40
+ 377 00c8 002B     		cmp	r3, #0
+ 378 00ca B3D1     		bne	.L32
+ 379 00cc 164B     		ldr	r3, .L51+20
+ 380 00ce 0022     		movs	r2, #0
+ 381 00d0 1A70     		strb	r2, [r3]
+ 382 00d2 AFE7     		b	.L32
+ 383              	.L39:
+ 384 00d4 144B     		ldr	r3, .L51+20
+ 385 00d6 0222     		movs	r2, #2
+ 386 00d8 1A70     		strb	r2, [r3]
+ 387 00da ABE7     		b	.L32
+ 388              	.L40:
+ 389 00dc 124B     		ldr	r3, .L51+20
+ 390 00de 0122     		movs	r2, #1
+ 391 00e0 1A70     		strb	r2, [r3]
+ 392 00e2 A7E7     		b	.L32
+ 393              	.L50:
+ 394 00e4 0B9B     		ldr	r3, [sp, #44]
+ 395 00e6 002B     		cmp	r3, #0
+ 396 00e8 A4D0     		beq	.L32
+ 397 00ea 9DF81430 		ldrb	r3, [sp, #20]	@ zero_extendqisi2
+ 398 00ee 012B     		cmp	r3, #1
+ 399 00f0 07D0     		beq	.L41
+ 400 00f2 022B     		cmp	r3, #2
+ 401 00f4 09D0     		beq	.L42
+ 402 00f6 002B     		cmp	r3, #0
+ 403 00f8 9CD1     		bne	.L32
+ 404 00fa 094B     		ldr	r3, .L51+12
+ 405 00fc 0022     		movs	r2, #0
+ 406 00fe 1A70     		strb	r2, [r3]
+ 407 0100 98E7     		b	.L32
+ 408              	.L41:
+ 409 0102 074B     		ldr	r3, .L51+12
+ 410 0104 0122     		movs	r2, #1
+ 411 0106 1A70     		strb	r2, [r3]
+ARM GAS  /tmp/cc9w1jYW.s 			page 8
+
+
+ 412 0108 94E7     		b	.L32
+ 413              	.L42:
+ 414 010a 054B     		ldr	r3, .L51+12
+ 415 010c 0222     		movs	r2, #2
+ 416 010e 1A70     		strb	r2, [r3]
+ 417 0110 90E7     		b	.L32
+ 418              	.L52:
+ 419 0112 00BF     		.align	2
+ 420              	.L51:
+ 421 0114 00640040 		.word	1073767424
+ 422 0118 00007A44 		.word	1148846080
+ 423 011c 0000C842 		.word	1120403456
+ 424 0120 00000000 		.word	system_motion_mode
+ 425 0124 00000000 		.word	canCmdQueueHandle
+ 426 0128 00000000 		.word	system_control_mode
+ 428              		.global	battery_voltage
+ 429              		.section	.data.battery_voltage,"aw"
+ 430              		.align	2
+ 433              	battery_voltage:
+ 434 0000 0000C041 		.word	1103101952
+ 435              		.global	system_motion_mode
+ 436              		.section	.bss.system_motion_mode,"aw",%nobits
+ 439              	system_motion_mode:
+ 440 0000 00       		.space	1
+ 441              		.global	system_control_mode
+ 442              		.section	.bss.system_control_mode,"aw",%nobits
+ 445              	system_control_mode:
+ 446 0000 00       		.space	1
+ 447              		.global	canCmdQueueHandle
+ 448              		.section	.bss.canCmdQueueHandle,"aw",%nobits
+ 449              		.align	2
+ 452              	canCmdQueueHandle:
+ 453 0000 00000000 		.space	4
+ 454              		.global	canTaskHandle
+ 455              		.section	.bss.canTaskHandle,"aw",%nobits
+ 456              		.align	2
+ 459              	canTaskHandle:
+ 460 0000 00000000 		.space	4
+ 461              		.ident	"GCC: (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+ARM GAS  /tmp/cc9w1jYW.s 			page 9
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 can.c
+     /tmp/cc9w1jYW.s:18     .text.CAN_Send_Data:00000000 $t
+     /tmp/cc9w1jYW.s:24     .text.CAN_Send_Data:00000000 CAN_Send_Data
+     /tmp/cc9w1jYW.s:54     .text.CAN_Send_Data:00000030 $d
+     /tmp/cc9w1jYW.s:57     .text.CAN_Send_SystemStatus:00000000 $t
+     /tmp/cc9w1jYW.s:63     .text.CAN_Send_SystemStatus:00000000 CAN_Send_SystemStatus
+     /tmp/cc9w1jYW.s:90     .text.CAN_Send_MotionFeedback:00000000 $t
+     /tmp/cc9w1jYW.s:96     .text.CAN_Send_MotionFeedback:00000000 CAN_Send_MotionFeedback
+     /tmp/cc9w1jYW.s:128    .text.CAN_Send_MotionFeedback:00000054 $d
+     /tmp/cc9w1jYW.s:132    .text.CAN_Send_MotionModeFeedback:00000000 $t
+     /tmp/cc9w1jYW.s:138    .text.CAN_Send_MotionModeFeedback:00000000 CAN_Send_MotionModeFeedback
+     /tmp/cc9w1jYW.s:169    .text.cantask:00000000 $t
+     /tmp/cc9w1jYW.s:175    .text.cantask:00000000 cantask
+     /tmp/cc9w1jYW.s:232    .text.cantask:00000070 $d
+     /tmp/cc9w1jYW.s:433    .data.battery_voltage:00000000 battery_voltage
+     /tmp/cc9w1jYW.s:452    .bss.canCmdQueueHandle:00000000 canCmdQueueHandle
+     /tmp/cc9w1jYW.s:239    .rodata.CAN_Init.str1.4:00000000 $d
+     /tmp/cc9w1jYW.s:243    .text.CAN_Init:00000000 $t
+     /tmp/cc9w1jYW.s:249    .text.CAN_Init:00000000 CAN_Init
+     /tmp/cc9w1jYW.s:283    .text.CAN_Init:00000040 $d
+     /tmp/cc9w1jYW.s:459    .bss.canTaskHandle:00000000 canTaskHandle
+     /tmp/cc9w1jYW.s:289    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 $t
+     /tmp/cc9w1jYW.s:295    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 HAL_CAN_RxFifo0MsgPendingCallback
+     /tmp/cc9w1jYW.s:421    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000114 $d
+     /tmp/cc9w1jYW.s:439    .bss.system_motion_mode:00000000 system_motion_mode
+     /tmp/cc9w1jYW.s:445    .bss.system_control_mode:00000000 system_control_mode
+     /tmp/cc9w1jYW.s:430    .data.battery_voltage:00000000 $d
+     /tmp/cc9w1jYW.s:440    .bss.system_motion_mode:00000000 $d
+     /tmp/cc9w1jYW.s:446    .bss.system_control_mode:00000000 $d
+     /tmp/cc9w1jYW.s:449    .bss.canCmdQueueHandle:00000000 $d
+     /tmp/cc9w1jYW.s:456    .bss.canTaskHandle:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_CAN_GetTxMailboxesFreeLevel
+HAL_CAN_AddTxMessage
+hcan1
+osDelay
+osMessageQueueGet
+rc_cmd
+check_rc_on_off
+can_cmd_received
+osMessageQueueNew
+memset
+osThreadNew
+HAL_CAN_GetRxMessage
+osMessageQueuePut

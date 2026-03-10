@@ -1,0 +1,462 @@
+ARM GAS  /tmp/ccgW3xWC.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bldcMotor.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/Src/bldcMotor.c"
+  20              		.section	.text.BLDC_Motor_Init,"ax",%progbits
+  21              		.align	1
+  22              		.global	BLDC_Motor_Init
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	BLDC_Motor_Init:
+  28              	.LVL0:
+  29              	.LFB134:
+   1:App/Src/bldcMotor.c **** #include "bldcMotor.h"
+   2:App/Src/bldcMotor.c **** #include <stdlib.h>
+   3:App/Src/bldcMotor.c **** #include "main.h"
+   4:App/Src/bldcMotor.c **** 
+   5:App/Src/bldcMotor.c **** TIM_HandleTypeDef *bldc_motor_timer;
+   6:App/Src/bldcMotor.c **** int32_t throttle_pos = 0;
+   7:App/Src/bldcMotor.c **** 
+   8:App/Src/bldcMotor.c **** void BLDC_Motor_Init(TIM_HandleTypeDef *htim)
+   9:App/Src/bldcMotor.c **** {
+  30              		.loc 1 9 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 9 1 is_stmt 0 view .LVU1
+  35 0000 10B5     		push	{r4, lr}
+  36              		.cfi_def_cfa_offset 8
+  37              		.cfi_offset 4, -8
+  38              		.cfi_offset 14, -4
+  10:App/Src/bldcMotor.c ****     // Initialization code for BLDC motor (if any)
+  11:App/Src/bldcMotor.c ****     bldc_motor_timer = htim;
+  39              		.loc 1 11 5 is_stmt 1 view .LVU2
+  40              		.loc 1 11 22 is_stmt 0 view .LVU3
+  41 0002 094C     		ldr	r4, .L3
+  42 0004 2060     		str	r0, [r4]
+  12:App/Src/bldcMotor.c ****     HAL_TIM_PWM_Start(bldc_motor_timer, TIM_CHANNEL_1);
+  43              		.loc 1 12 5 is_stmt 1 view .LVU4
+  44 0006 0021     		movs	r1, #0
+  45 0008 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  46              	.LVL1:
+ARM GAS  /tmp/ccgW3xWC.s 			page 2
+
+
+  13:App/Src/bldcMotor.c ****     HAL_TIM_PWM_Start(bldc_motor_timer, TIM_CHANNEL_2);
+  47              		.loc 1 13 5 view .LVU5
+  48 000c 0421     		movs	r1, #4
+  49 000e 2068     		ldr	r0, [r4]
+  50 0010 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  51              	.LVL2:
+  14:App/Src/bldcMotor.c ****     HAL_TIM_PWM_Start(bldc_motor_timer, TIM_CHANNEL_3);
+  52              		.loc 1 14 5 view .LVU6
+  53 0014 0821     		movs	r1, #8
+  54 0016 2068     		ldr	r0, [r4]
+  55 0018 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  56              	.LVL3:
+  15:App/Src/bldcMotor.c ****     HAL_TIM_PWM_Start(bldc_motor_timer, TIM_CHANNEL_4);
+  57              		.loc 1 15 5 view .LVU7
+  58 001c 0C21     		movs	r1, #12
+  59 001e 2068     		ldr	r0, [r4]
+  60 0020 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+  61              	.LVL4:
+  16:App/Src/bldcMotor.c ****     
+  17:App/Src/bldcMotor.c **** }
+  62              		.loc 1 17 1 is_stmt 0 view .LVU8
+  63 0024 10BD     		pop	{r4, pc}
+  64              	.L4:
+  65 0026 00BF     		.align	2
+  66              	.L3:
+  67 0028 00000000 		.word	bldc_motor_timer
+  68              		.cfi_endproc
+  69              	.LFE134:
+  71              		.section	.text.setBLDCMotorDutyCycle,"ax",%progbits
+  72              		.align	1
+  73              		.global	setBLDCMotorDutyCycle
+  74              		.syntax unified
+  75              		.thumb
+  76              		.thumb_func
+  78              	setBLDCMotorDutyCycle:
+  79              	.LVL5:
+  80              	.LFB135:
+  18:App/Src/bldcMotor.c **** 
+  19:App/Src/bldcMotor.c **** void setBLDCMotorDutyCycle(uint32_t channel, int8_t dutyCycle) 
+  20:App/Src/bldcMotor.c **** {
+  81              		.loc 1 20 1 is_stmt 1 view -0
+  82              		.cfi_startproc
+  83              		@ args = 0, pretend = 0, frame = 0
+  84              		@ frame_needed = 0, uses_anonymous_args = 0
+  85              		.loc 1 20 1 is_stmt 0 view .LVU10
+  86 0000 08B5     		push	{r3, lr}
+  87              		.cfi_def_cfa_offset 8
+  88              		.cfi_offset 3, -8
+  89              		.cfi_offset 14, -4
+  21:App/Src/bldcMotor.c ****     if(dutyCycle < -100) {
+  90              		.loc 1 21 5 is_stmt 1 view .LVU11
+  91              		.loc 1 21 7 is_stmt 0 view .LVU12
+  92 0002 11F1640F 		cmn	r1, #100
+  93 0006 03DB     		blt	.L23
+  22:App/Src/bldcMotor.c ****         dutyCycle = -100;
+  23:App/Src/bldcMotor.c ****     } else if(dutyCycle > 100)
+  94              		.loc 1 23 12 is_stmt 1 view .LVU13
+ARM GAS  /tmp/ccgW3xWC.s 			page 3
+
+
+  95              		.loc 1 23 14 is_stmt 0 view .LVU14
+  96 0008 6429     		cmp	r1, #100
+  97 000a 03DD     		ble	.L6
+  24:App/Src/bldcMotor.c ****     {
+  25:App/Src/bldcMotor.c ****         dutyCycle = 100;
+  98              		.loc 1 25 19 view .LVU15
+  99 000c 6421     		movs	r1, #100
+ 100              	.LVL6:
+ 101              		.loc 1 25 19 view .LVU16
+ 102 000e 01E0     		b	.L6
+ 103              	.LVL7:
+ 104              	.L23:
+  22:App/Src/bldcMotor.c ****         dutyCycle = -100;
+ 105              		.loc 1 22 19 view .LVU17
+ 106 0010 6FF06301 		mvn	r1, #99
+ 107              	.LVL8:
+ 108              	.L6:
+  26:App/Src/bldcMotor.c ****     }
+  27:App/Src/bldcMotor.c ****     uint32_t arr = bldc_motor_timer->Instance->ARR;
+ 109              		.loc 1 27 5 is_stmt 1 view .LVU18
+ 110              		.loc 1 27 36 is_stmt 0 view .LVU19
+ 111 0014 314B     		ldr	r3, .L28
+ 112 0016 1B68     		ldr	r3, [r3]
+ 113 0018 D3F800C0 		ldr	ip, [r3]
+ 114              		.loc 1 27 14 view .LVU20
+ 115 001c DCF82C20 		ldr	r2, [ip, #44]
+ 116              	.LVL9:
+  28:App/Src/bldcMotor.c ****     uint32_t ccrValue = (arr + 1) * (uint32_t)(abs(dutyCycle)) / 100;
+ 117              		.loc 1 28 5 is_stmt 1 view .LVU21
+ 118              		.loc 1 28 48 is_stmt 0 view .LVU22
+ 119 0020 81EAE173 		eor	r3, r1, r1, asr #31
+ 120 0024 A3EBE173 		sub	r3, r3, r1, asr #31
+ 121 0028 DBB2     		uxtb	r3, r3
+ 122              		.loc 1 28 35 view .LVU23
+ 123 002a 02FB0333 		mla	r3, r2, r3, r3
+ 124              		.loc 1 28 14 view .LVU24
+ 125 002e 2C4A     		ldr	r2, .L28+4
+ 126              	.LVL10:
+ 127              		.loc 1 28 14 view .LVU25
+ 128 0030 A2FB0323 		umull	r2, r3, r2, r3
+ 129 0034 5B09     		lsrs	r3, r3, #5
+ 130              	.LVL11:
+  29:App/Src/bldcMotor.c ****     __HAL_TIM_SET_COMPARE(bldc_motor_timer, channel, ccrValue);
+ 131              		.loc 1 29 5 is_stmt 1 view .LVU26
+ 132 0036 78B9     		cbnz	r0, .L7
+ 133              		.loc 1 29 5 is_stmt 0 discriminator 1 view .LVU27
+ 134 0038 CCF83430 		str	r3, [ip, #52]
+ 135              	.L8:
+  30:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 136              		.loc 1 30 5 is_stmt 1 view .LVU28
+ 137              		.loc 1 30 7 is_stmt 0 view .LVU29
+ 138 003c 0029     		cmp	r1, #0
+ 139 003e 2CDB     		blt	.L11
+  31:App/Src/bldcMotor.c ****     {
+  32:App/Src/bldcMotor.c ****         // Set direction pin high for forward direction
+  33:App/Src/bldcMotor.c ****         switch(channel) 
+ 140              		.loc 1 33 9 is_stmt 1 view .LVU30
+ARM GAS  /tmp/ccgW3xWC.s 			page 4
+
+
+ 141 0040 0828     		cmp	r0, #8
+ 142 0042 24D0     		beq	.L12
+ 143 0044 15D8     		bhi	.L13
+ 144 0046 E0B1     		cbz	r0, .L14
+ 145 0048 0428     		cmp	r0, #4
+ 146 004a 1FD1     		bne	.L5
+  34:App/Src/bldcMotor.c ****         {
+  35:App/Src/bldcMotor.c ****             case TIM_CHANNEL_1:
+  36:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR1_GPIO_Port, MOTOR_DIR1_Pin, GPIO_PIN_SET);
+  37:App/Src/bldcMotor.c ****                 break;
+  38:App/Src/bldcMotor.c ****             case TIM_CHANNEL_2:
+  39:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR2_GPIO_Port, MOTOR_DIR2_Pin, GPIO_PIN_SET);
+ 147              		.loc 1 39 17 view .LVU31
+ 148 004c 0122     		movs	r2, #1
+ 149 004e 0421     		movs	r1, #4
+ 150              	.LVL12:
+ 151              		.loc 1 39 17 is_stmt 0 view .LVU32
+ 152 0050 2448     		ldr	r0, .L28+8
+ 153              	.LVL13:
+ 154              		.loc 1 39 17 view .LVU33
+ 155 0052 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 156              	.LVL14:
+  40:App/Src/bldcMotor.c ****                 break;
+ 157              		.loc 1 40 17 is_stmt 1 view .LVU34
+ 158 0056 19E0     		b	.L5
+ 159              	.LVL15:
+ 160              	.L7:
+  29:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 161              		.loc 1 29 5 is_stmt 0 discriminator 2 view .LVU35
+ 162 0058 0428     		cmp	r0, #4
+ 163 005a 04D0     		beq	.L26
+  29:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 164              		.loc 1 29 5 discriminator 4 view .LVU36
+ 165 005c 0828     		cmp	r0, #8
+ 166 005e 05D0     		beq	.L27
+  29:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 167              		.loc 1 29 5 discriminator 6 view .LVU37
+ 168 0060 CCF84030 		str	r3, [ip, #64]
+ 169 0064 EAE7     		b	.L8
+ 170              	.L26:
+  29:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 171              		.loc 1 29 5 discriminator 3 view .LVU38
+ 172 0066 CCF83830 		str	r3, [ip, #56]
+ 173 006a E7E7     		b	.L8
+ 174              	.L27:
+  29:App/Src/bldcMotor.c ****     if(dutyCycle >= 0) 
+ 175              		.loc 1 29 5 discriminator 5 view .LVU39
+ 176 006c CCF83C30 		str	r3, [ip, #60]
+ 177 0070 E4E7     		b	.L8
+ 178              	.L13:
+  33:App/Src/bldcMotor.c ****         {
+ 179              		.loc 1 33 9 view .LVU40
+ 180 0072 0C28     		cmp	r0, #12
+ 181 0074 0AD1     		bne	.L5
+  41:App/Src/bldcMotor.c ****             case TIM_CHANNEL_3:
+  42:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR3_GPIO_Port, MOTOR_DIR3_Pin, GPIO_PIN_SET);
+  43:App/Src/bldcMotor.c ****                 break;
+ARM GAS  /tmp/ccgW3xWC.s 			page 5
+
+
+  44:App/Src/bldcMotor.c ****             case TIM_CHANNEL_4:
+  45:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR4_GPIO_Port, MOTOR_DIR4_Pin, GPIO_PIN_SET);
+ 182              		.loc 1 45 17 is_stmt 1 view .LVU41
+ 183 0076 0122     		movs	r2, #1
+ 184 0078 4021     		movs	r1, #64
+ 185              	.LVL16:
+ 186              		.loc 1 45 17 is_stmt 0 view .LVU42
+ 187 007a 1A48     		ldr	r0, .L28+8
+ 188              	.LVL17:
+ 189              		.loc 1 45 17 view .LVU43
+ 190 007c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 191              	.LVL18:
+  46:App/Src/bldcMotor.c ****                 break;
+ 192              		.loc 1 46 17 is_stmt 1 view .LVU44
+ 193 0080 04E0     		b	.L5
+ 194              	.LVL19:
+ 195              	.L14:
+  36:App/Src/bldcMotor.c ****                 break;
+ 196              		.loc 1 36 17 view .LVU45
+ 197 0082 0122     		movs	r2, #1
+ 198 0084 1146     		mov	r1, r2
+ 199              	.LVL20:
+  36:App/Src/bldcMotor.c ****                 break;
+ 200              		.loc 1 36 17 is_stmt 0 view .LVU46
+ 201 0086 1748     		ldr	r0, .L28+8
+ 202              	.LVL21:
+  36:App/Src/bldcMotor.c ****                 break;
+ 203              		.loc 1 36 17 view .LVU47
+ 204 0088 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 205              	.LVL22:
+  37:App/Src/bldcMotor.c ****             case TIM_CHANNEL_2:
+ 206              		.loc 1 37 17 is_stmt 1 view .LVU48
+ 207              	.L5:
+  47:App/Src/bldcMotor.c ****             default:
+  48:App/Src/bldcMotor.c ****                 break;
+  49:App/Src/bldcMotor.c ****         }
+  50:App/Src/bldcMotor.c ****     } 
+  51:App/Src/bldcMotor.c ****     else 
+  52:App/Src/bldcMotor.c ****     {
+  53:App/Src/bldcMotor.c ****         // Set direction pin low for reverse direction
+  54:App/Src/bldcMotor.c ****         switch(channel) 
+  55:App/Src/bldcMotor.c ****         {
+  56:App/Src/bldcMotor.c ****             case TIM_CHANNEL_1:
+  57:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR1_GPIO_Port, MOTOR_DIR1_Pin, GPIO_PIN_RESET);
+  58:App/Src/bldcMotor.c ****                 break;
+  59:App/Src/bldcMotor.c ****             case TIM_CHANNEL_2:
+  60:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR2_GPIO_Port, MOTOR_DIR2_Pin, GPIO_PIN_RESET);
+  61:App/Src/bldcMotor.c ****                 break;
+  62:App/Src/bldcMotor.c ****             case TIM_CHANNEL_3:
+  63:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR3_GPIO_Port, MOTOR_DIR3_Pin, GPIO_PIN_RESET);
+  64:App/Src/bldcMotor.c ****                 break;
+  65:App/Src/bldcMotor.c ****             case TIM_CHANNEL_4:
+  66:App/Src/bldcMotor.c ****                 HAL_GPIO_WritePin(MOTOR_DIR4_GPIO_Port, MOTOR_DIR4_Pin, GPIO_PIN_RESET);
+  67:App/Src/bldcMotor.c ****                 break;
+  68:App/Src/bldcMotor.c ****             default:
+  69:App/Src/bldcMotor.c ****                 break;
+  70:App/Src/bldcMotor.c ****         }
+ARM GAS  /tmp/ccgW3xWC.s 			page 6
+
+
+  71:App/Src/bldcMotor.c ****     }
+  72:App/Src/bldcMotor.c **** }
+ 208              		.loc 1 72 1 is_stmt 0 view .LVU49
+ 209 008c 08BD     		pop	{r3, pc}
+ 210              	.LVL23:
+ 211              	.L12:
+  42:App/Src/bldcMotor.c ****                 break;
+ 212              		.loc 1 42 17 is_stmt 1 view .LVU50
+ 213 008e 0122     		movs	r2, #1
+ 214 0090 1021     		movs	r1, #16
+ 215              	.LVL24:
+  42:App/Src/bldcMotor.c ****                 break;
+ 216              		.loc 1 42 17 is_stmt 0 view .LVU51
+ 217 0092 1448     		ldr	r0, .L28+8
+ 218              	.LVL25:
+  42:App/Src/bldcMotor.c ****                 break;
+ 219              		.loc 1 42 17 view .LVU52
+ 220 0094 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 221              	.LVL26:
+  43:App/Src/bldcMotor.c ****             case TIM_CHANNEL_4:
+ 222              		.loc 1 43 17 is_stmt 1 view .LVU53
+ 223 0098 F8E7     		b	.L5
+ 224              	.LVL27:
+ 225              	.L11:
+  54:App/Src/bldcMotor.c ****         {
+ 226              		.loc 1 54 9 view .LVU54
+ 227 009a 0828     		cmp	r0, #8
+ 228 009c 17D0     		beq	.L18
+ 229 009e 08D8     		bhi	.L19
+ 230 00a0 78B1     		cbz	r0, .L20
+ 231 00a2 0428     		cmp	r0, #4
+ 232 00a4 F2D1     		bne	.L5
+  60:App/Src/bldcMotor.c ****                 break;
+ 233              		.loc 1 60 17 view .LVU55
+ 234 00a6 0022     		movs	r2, #0
+ 235 00a8 0421     		movs	r1, #4
+ 236              	.LVL28:
+  60:App/Src/bldcMotor.c ****                 break;
+ 237              		.loc 1 60 17 is_stmt 0 view .LVU56
+ 238 00aa 0E48     		ldr	r0, .L28+8
+ 239              	.LVL29:
+  60:App/Src/bldcMotor.c ****                 break;
+ 240              		.loc 1 60 17 view .LVU57
+ 241 00ac FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 242              	.LVL30:
+  61:App/Src/bldcMotor.c ****             case TIM_CHANNEL_3:
+ 243              		.loc 1 61 17 is_stmt 1 view .LVU58
+ 244 00b0 ECE7     		b	.L5
+ 245              	.LVL31:
+ 246              	.L19:
+  54:App/Src/bldcMotor.c ****         {
+ 247              		.loc 1 54 9 is_stmt 0 view .LVU59
+ 248 00b2 0C28     		cmp	r0, #12
+ 249 00b4 EAD1     		bne	.L5
+  66:App/Src/bldcMotor.c ****                 break;
+ 250              		.loc 1 66 17 is_stmt 1 view .LVU60
+ 251 00b6 0022     		movs	r2, #0
+ARM GAS  /tmp/ccgW3xWC.s 			page 7
+
+
+ 252 00b8 4021     		movs	r1, #64
+ 253              	.LVL32:
+  66:App/Src/bldcMotor.c ****                 break;
+ 254              		.loc 1 66 17 is_stmt 0 view .LVU61
+ 255 00ba 0A48     		ldr	r0, .L28+8
+ 256              	.LVL33:
+  66:App/Src/bldcMotor.c ****                 break;
+ 257              		.loc 1 66 17 view .LVU62
+ 258 00bc FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 259              	.LVL34:
+  67:App/Src/bldcMotor.c ****             default:
+ 260              		.loc 1 67 17 is_stmt 1 view .LVU63
+ 261              		.loc 1 72 1 is_stmt 0 view .LVU64
+ 262 00c0 E4E7     		b	.L5
+ 263              	.LVL35:
+ 264              	.L20:
+  57:App/Src/bldcMotor.c ****                 break;
+ 265              		.loc 1 57 17 is_stmt 1 view .LVU65
+ 266 00c2 0246     		mov	r2, r0
+ 267 00c4 0121     		movs	r1, #1
+ 268              	.LVL36:
+  57:App/Src/bldcMotor.c ****                 break;
+ 269              		.loc 1 57 17 is_stmt 0 view .LVU66
+ 270 00c6 0748     		ldr	r0, .L28+8
+ 271              	.LVL37:
+  57:App/Src/bldcMotor.c ****                 break;
+ 272              		.loc 1 57 17 view .LVU67
+ 273 00c8 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 274              	.LVL38:
+  58:App/Src/bldcMotor.c ****             case TIM_CHANNEL_2:
+ 275              		.loc 1 58 17 is_stmt 1 view .LVU68
+ 276 00cc DEE7     		b	.L5
+ 277              	.LVL39:
+ 278              	.L18:
+  63:App/Src/bldcMotor.c ****                 break;
+ 279              		.loc 1 63 17 view .LVU69
+ 280 00ce 0022     		movs	r2, #0
+ 281 00d0 1021     		movs	r1, #16
+ 282              	.LVL40:
+  63:App/Src/bldcMotor.c ****                 break;
+ 283              		.loc 1 63 17 is_stmt 0 view .LVU70
+ 284 00d2 0448     		ldr	r0, .L28+8
+ 285              	.LVL41:
+  63:App/Src/bldcMotor.c ****                 break;
+ 286              		.loc 1 63 17 view .LVU71
+ 287 00d4 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 288              	.LVL42:
+  64:App/Src/bldcMotor.c ****             case TIM_CHANNEL_4:
+ 289              		.loc 1 64 17 is_stmt 1 view .LVU72
+ 290 00d8 D8E7     		b	.L5
+ 291              	.L29:
+ 292 00da 00BF     		.align	2
+ 293              	.L28:
+ 294 00dc 00000000 		.word	bldc_motor_timer
+ 295 00e0 1F85EB51 		.word	1374389535
+ 296 00e4 00140240 		.word	1073878016
+ 297              		.cfi_endproc
+ARM GAS  /tmp/ccgW3xWC.s 			page 8
+
+
+ 298              	.LFE135:
+ 300              		.global	throttle_pos
+ 301              		.section	.bss.throttle_pos,"aw",%nobits
+ 302              		.align	2
+ 305              	throttle_pos:
+ 306 0000 00000000 		.space	4
+ 307              		.global	bldc_motor_timer
+ 308              		.section	.bss.bldc_motor_timer,"aw",%nobits
+ 309              		.align	2
+ 312              	bldc_motor_timer:
+ 313 0000 00000000 		.space	4
+ 314              		.text
+ 315              	.Letext0:
+ 316              		.file 2 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 317              		.file 3 "/home/dinhdung/.config/Code/User/globalStorage/bmd.stm32-for-vscode/@xpack-dev-tools/arm-
+ 318              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 319              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 320              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h"
+ 321              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 322              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ARM GAS  /tmp/ccgW3xWC.s 			page 9
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bldcMotor.c
+     /tmp/ccgW3xWC.s:21     .text.BLDC_Motor_Init:00000000 $t
+     /tmp/ccgW3xWC.s:27     .text.BLDC_Motor_Init:00000000 BLDC_Motor_Init
+     /tmp/ccgW3xWC.s:67     .text.BLDC_Motor_Init:00000028 $d
+     /tmp/ccgW3xWC.s:312    .bss.bldc_motor_timer:00000000 bldc_motor_timer
+     /tmp/ccgW3xWC.s:72     .text.setBLDCMotorDutyCycle:00000000 $t
+     /tmp/ccgW3xWC.s:78     .text.setBLDCMotorDutyCycle:00000000 setBLDCMotorDutyCycle
+     /tmp/ccgW3xWC.s:294    .text.setBLDCMotorDutyCycle:000000dc $d
+     /tmp/ccgW3xWC.s:305    .bss.throttle_pos:00000000 throttle_pos
+     /tmp/ccgW3xWC.s:302    .bss.throttle_pos:00000000 $d
+     /tmp/ccgW3xWC.s:309    .bss.bldc_motor_timer:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_TIM_PWM_Start
+HAL_GPIO_WritePin
